@@ -394,3 +394,6 @@ function initIndustryView(){
   $('#indExport').onclick=exportIndXlsx;
   $('#indExportPng').onclick=exportIndPpt;
 }
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('industry', { title: '产业看板', init: initIndustryView, render(){ if(state.dims.length){ if(!ind.data) initIndustry(); else setTimeout(()=>ind.chart&&ind.chart.resize(),50); } else $('#indEmpty').classList.remove('hidden'); } });

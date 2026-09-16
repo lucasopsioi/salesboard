@@ -2,6 +2,10 @@
 
 > 每次 `npm run release` 自动追加一段；`--note "…"` 给人话说明，不给就按改动文件自动汇总。回滚：`node scripts/rollback.js <N>`。
 
+## v162 — 2026-09-15 20:55 · 497c7cf
+- 视图生命周期注册表（init/render/destroy，各看板自己注册，switchView 不再摸看板全局，一个看板炸不拖死其它）；跨视图读全局 lint（基线只许减不许增）；index.html 内联 CSS 拆成 app.css（逐字节一致）
+- 改动文件 27：app/app.js、app/index.html、app/pricing-lib.js、app/pricing-ui.js、app/roadmap-ui.js、app/ux-guide.js、app/views/agentchat-view.js、app/views/audio-view.js、app/views/country-view.js、app/views/custom-view.js、app/views/designer-view.js、app/views/finance-view.js 等
+
 ## v161 — 2026-09-15 20:42 · 216d368
 - 解析挪到 utilityProcess 子进程：大表解析不再卡主进程，可取消（保留上一次数据）；解析逻辑一字未动，字节级比对（快照 sha256 / 每个缓存文件 / meta / 质量报告）全等；子进程异常自动回退老路径
 - 改动文件 12：app/app.js、app/index.html、engine-core.js、main.js、package.json、preload.js、scripts/release.js、scripts/ui-smoke/smoke-report.json、parse-host.js、parse-worker.js、scripts/ui-smoke/cdp-worker.js、scripts/worker-parse.test.js

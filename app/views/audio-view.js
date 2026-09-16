@@ -1335,3 +1335,6 @@ function renderAuBlocks() {
 
 // Node 冒烟需要:文件可被 require 而不执行任何 DOM 逻辑(全部函数定义,顶层零副作用)
 if (typeof module !== 'undefined' && module.exports) module.exports = { auDefaultData };
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('audio', { title: '产业周报', render(){ if(typeof renderAudio==='function') renderAudio(); } });

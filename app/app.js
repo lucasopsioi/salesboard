@@ -127,25 +127,10 @@ function switchView(v){
   $$('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===v));
   $$('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+v));
   renderDataBar(v);
-  $('#viewTitle').textContent={stockflow:'进销存数据分析',industry:'产业看板',finance:'经营分析',country:'国家看板',report:'汇总表',custom:'自定义图表',designer:'看板设计器',source:'数据源',pricing:'定价测算',pricinglib:'产品定价库',roadmap:'路线图管理',pptoutput:'PPT output',inventory:'库存管理',textout:'文字输出',audio:'产业周报',fob:'Floor FOB',forecast:'SO 推演',agentchat:'Agent 对话'}[v]||v;
-  if(v==='source'){ try{ if(typeof renderQualityCard==='function') renderQualityCard().then(()=>{ if(typeof renderDiagCard==='function') return renderDiagCard(); }).then(()=>{ if(typeof renderUserDataCard==='function') renderUserDataCard(); }).catch(()=>{}); }catch(e){} }   // 数据质量/诊断卡进页即刷新（2026-09-15）
-  if(v==='pricing'&&typeof renderPricing==='function') renderPricing();
-  if(v==='pricinglib'&&typeof renderPricingLib==='function') renderPricingLib();
-  if(v==='roadmap'&&typeof renderRoadmap==='function') renderRoadmap();
-  if(v==='pptoutput'&&typeof renderPptOutput==='function') renderPptOutput();
-  if(v==='inventory'&&typeof renderInventory==='function') renderInventory();
-  if(v==='textout'&&typeof renderTextout==='function') renderTextout();
-  if(v==='audio'&&typeof renderAudio==='function') renderAudio();
-  if(v==='fob'&&typeof renderFob==='function') renderFob();
-  if(v==='forecast'&&typeof renderForecast==='function') renderForecast();
-  if(v==='agentchat'&&typeof renderAgentChat==='function') renderAgentChat();
-  if(v==='stockflow'&&chart) setTimeout(()=>chart.resize(),50);
-  if(v==='industry'){ if(state.dims.length){ if(!ind.data) initIndustry(); else setTimeout(()=>ind.chart&&ind.chart.resize(),50); } else $('#indEmpty').classList.remove('hidden'); }
-  if(v==='report' && state.dims.length && !rep.last) drawReport();
-  if(v==='country' && state.dims.length && !cb.last.length){ buildCbDimOptions(); renderCbFilters(); drawCountryBoard(); }
-  if(v==='custom' && (state.dims.length || state.idcMeta || state.finMeta)){ buildCuPalette(); setTimeout(()=>{drawCustom();},30); }
-  if(v==='finance'){ if(state.finMeta){ buildFinControls(); drawFinanceAchieve(); } else $('#finEmpty').classList.remove('hidden'); }
-  if(v==='designer'){ buildDesigner(); setTimeout(()=>dz.tiles.forEach(t=>t.chart&&t.chart.resize()),60); }
+  /* 2026-09-15 里程碑 7：各看板的进页逻辑搬进各自文件的 ViewRegistry.register（离开上一个看板先调它的 destroy），
+     app.js 不再摸任何看板的全局。标题也由注册表给。 */
+  $('#viewTitle').textContent = (window.ViewRegistry && ViewRegistry.title(v)) || v;
+  if(!(window.ViewRegistry && ViewRegistry.render(v))){ try{ api.log && api.log('warn','views','switchView: 未注册的看板 '+v); }catch(e){} }
 }
 
 /* ============================================================
@@ -255,22 +240,8 @@ async function init(){
   $('#btnAnchor2').onclick=anchorFolder;
   $('#btnRefresh').onclick=refresh;
   $('#btnSample').onclick=loadSample;
-  // 进销存视图事件绑定已移至 views/stockflow-view.js
-  initStockflowView();
-  // 数据源视图事件绑定已移至 views/source-view.js
-  initSourceView();
-  // 汇总表视图事件绑定已移至 views/report-view.js
-  initReportView();
-  // 国家看板视图事件绑定已移至 views/country-view.js
-  initCountryView();
-  // 自定义图表视图事件绑定已移至 views/custom-view.js
-  initCustomView();
-  // 看板设计器视图事件绑定已移至 views/designer-view.js
-  initDesignerView();
-  // 产业看板视图事件绑定已移至 views/industry-view.js
-  initIndustryView();
-  // 经营分析视图事件绑定已移至 views/finance-view.js
-  initFinanceView();
+  // 各看板的事件绑定（init）由各自文件的 ViewRegistry.register 声明，这里统一跑一遍；一个看板 init 炸了不影响其它（2026-09-15）
+  try{ const n=window.ViewRegistry ? ViewRegistry.initAll() : 0; api.log && api.log('info','views','initAll '+n+' views'); }catch(e){}
   api.onProgress(d=>{
     const tp=$('#topProg'), fill=$('#topProgFill'), txt=$('#topProgTxt');
     const showTP=(pct,label,done)=>{ if(!tp)return; tp.classList.remove('hidden'); tp.classList.toggle('done',!!done);

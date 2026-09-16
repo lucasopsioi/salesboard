@@ -1696,3 +1696,6 @@ function invDiagPairing() {
    恢复请走 数据源→存档卡片→「导入存档」选旧版本文件 sb-存档-v{N}.json(旧版本文件从不删除)。
    引擎级 round-trip(SoSimExport.parseWorkbook)保留(有测试),仅移除 UI 入口;main.js 的
    sosimLoad IPC 留存不再被调用。 */
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('inventory', { title: '库存管理', render(){ if(typeof renderInventory==='function') renderInventory(); } });

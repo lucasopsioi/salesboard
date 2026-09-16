@@ -688,3 +688,6 @@ if(typeof module!=='undefined' && module.exports){
     cuDefAgg, cuIsTimeField, CU_VISUALS, CU_NATIVE, cuIsNative,
   };
 }
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('custom', { title: '自定义图表', init: initCustomView, render(){ if(state.dims.length || state.idcMeta || state.finMeta){ buildCuPalette(); setTimeout(()=>{ drawCustom(); },30); } } });

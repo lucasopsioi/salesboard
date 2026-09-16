@@ -364,3 +364,6 @@ function ensureRepPreviewBtn(){
 
 /* 供单测 require（浏览器端 module 未定义，自动跳过；不影响运行时） */
 if(typeof module!=='undefined'&&module.exports){ module.exports={rep,repSortRows,repVisibleRows,repHideRow,repUnhideRow,repHiddenList,repSetHidden}; }
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('report', { title: '汇总表', init: initReportView, render(){ if(state.dims.length && !rep.last) drawReport(); } });

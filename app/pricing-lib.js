@@ -316,3 +316,6 @@
   window.renderPricingLib = renderPricingLib;
   window.PXLIB_API = { importConcept, importCost, stats };
 })();
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('pricinglib', { title: '产品定价库', render(){ if(typeof renderPricingLib==='function') renderPricingLib(); } });

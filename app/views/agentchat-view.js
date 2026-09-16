@@ -728,3 +728,6 @@
   // 自动化测试钩子（与 📎/拖拽同一条入列链）：按路径附加文件到当前会话
   window.AgentChat = { addFileByPath: async (p) => { const s = curS() || newSession(); return addFileRecord(s, await window.sb.readDocByPath(p)); }, cur: () => curS() };
 })();
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('agentchat', { title: 'Agent 对话', render(){ if(typeof renderAgentChat==='function') renderAgentChat(); } });

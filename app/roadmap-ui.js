@@ -2053,3 +2053,6 @@
   // PPT 设计器消费：返回内存实时 state；未开过路线图视图时惰性加载持久化数据后再返回
   window.roadmapData = () => { ensureLoaded(); return { products: state.products, samples: state.samples, launch: state.launch, battle: state.battle }; };
 })();
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('roadmap', { title: '路线图管理', render(){ if(typeof renderRoadmap==='function') renderRoadmap(); } });

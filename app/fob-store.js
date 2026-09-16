@@ -38,7 +38,7 @@
     serialize() { return this.s; }
 
     /* ---------------- settings ---------------- */
-    getSettings() { return Object.assign({ decimals: 0, dropZeroTail: true, bareIsPercent: false, pngScale: 2, rowsPerSlide: 16, exportPctSheet: true, boardOrder: 'series_value' }, this.s.settings || {}); }
+    getSettings() { return Object.assign({ decimals: 0, dropZeroTail: true, bareIsPercent: false, pngScale: 2, rowsPerSlide: 16, exportPctSheet: true, boardOrder: 'series_value', showCfg: true }, this.s.settings || {}); }
     setSettings(patch) { this.s.settings = Object.assign(this.s.settings || {}, patch); this._dirty(); }
 
     /* ---------------- 别名 ---------------- */
@@ -58,11 +58,13 @@
     _info(key) {
       let r = this.s.modelInfo[key];
       if (!r) {
-        r = this.s.modelInfo[key] = { display: key, region: '', bu: '', series: '', product: '', currency: '', lastPrice: null, lastSeen: '', sortOrder: 1000, category: '', manualPos: null, hidden: 0, manualAdded: 0 };
+        r = this.s.modelInfo[key] = { display: key, region: '', bu: '', series: '', product: '', currency: '', lastPrice: null, lastSeen: '', sortOrder: 1000, category: '', manualPos: null, hidden: 0, manualAdded: 0, cfg: { ram: '', rom: '', text: '', ts: '' } };
       }
       return r;
     }
     modelInfo() { return this.s.modelInfo; }
+    /* 产品配置手工值（2026-09-16）：旧存档记录没有 cfg，读取一律走这里补默认，永不 TypeError */
+    modelCfg(key) { const r = this.s.modelInfo[key]; return Object.assign({ ram: '', rom: '', text: '', ts: '' }, (r && r.cfg) || {}); }
     ensureModel(display) {
       const key = this.resolveKey(this.core.normalizeModelKey(display));
       if (!key) return key;
@@ -76,9 +78,21 @@
     /* 系列写进 modelInfo 而不是快照:快照是导出原样留档不该被人改。
        手填不会被后续导入的空值冲掉,但会被导出真值覆盖——导出才是权威。 */
     setModelSeries(key, series) {
-      this._info(key).series = String(series || '').trim();
+      const s = String(series || '').trim();
+      this._info(key).series = (s === '（未填）' || s === '(未填)' || s === '手动填写') ? '' : s;   // 占位符被复制粘贴回来时当空值
       this._dirty();
     }
+    /* 配置列手工值：只收 ram/rom/text；路线图有值时视图不会让用户改到这里（只读紫底），但手工值永远保留（路线图撤了自动露出）。
+       导入 upsertModelInfo 故意不碰 cfg——导出列里没有配置，patch 不含 cfg 就永远不会被导入覆盖。 */
+    setModelCfg(key, patch) {
+      const r = this._info(key); if (!r.cfg) r.cfg = { ram: '', rom: '', text: '', ts: '' };
+      const FC = (typeof window !== 'undefined' && window.FobConfigCore) || (typeof require === 'function' ? (() => { try { return require('./fob-config-core.js'); } catch (e) { return null; } })() : null);
+      // RAM/ROM 规整（8g → 8GB）；占位符「（未填）/手动填写」被复制粘贴回来时当空值，不落库
+      ['ram', 'rom', 'text'].forEach(f => { if (patch && f in patch) { const raw = String(patch[f] == null ? '' : patch[f]).trim(); r.cfg[f] = FC ? (f === 'text' ? FC.cleanText(raw) : FC.canonMem(raw)) : raw; } });
+      r.cfg.ts = this._now();
+      this._dirty();
+    }
+    clearModelCfg(key) { const r = this.s.modelInfo[key]; if (r && r.cfg) { r.cfg = { ram: '', rom: '', text: '', ts: this._now() }; this._dirty(); } }
     setModelCategory(key, category) {
       this._info(key).category = String(category || '').trim();
       this._dirty();
@@ -339,6 +353,8 @@
         ['series', 'product', 'bu', 'region', 'currency', 'category'].forEach(c => {
           if (!dstRow[c] && srcRow[c]) dstRow[c] = srcRow[c];
         });
+        // 手工配置同规则搬运：dst 空才从 src 补（合并不可撤销，不加这一段 src 上手填的配置会永久丢）
+        if (srcRow.cfg) { if (!dstRow.cfg) dstRow.cfg = { ram: '', rom: '', text: '', ts: '' }; ['ram', 'rom', 'text'].forEach(c => { if (!dstRow.cfg[c] && srcRow.cfg[c]) dstRow.cfg[c] = srcRow.cfg[c]; }); }
         delete this.s.modelInfo[src];
       }
       // 原来指向 src 的别名跟着改指 dst,避免 A→B→C 链

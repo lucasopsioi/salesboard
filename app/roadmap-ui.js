@@ -60,7 +60,7 @@
   }
   // 供 roadmapData() 在路线图视图未打开时也能拿到持久化数据（PPT 设计器会先调用）
   function ensureLoaded() { if (!state.loaded) { try { load(); } catch (e) { state.loaded = true; } } }
-  function save() { try { localStorage.setItem(PKEY, JSON.stringify({ products: state.products })); return true; } catch (e) { alert('保存失败：' + (e && e.name === 'QuotaExceededError' ? '本地存储空间不足（产品ID图可能过大）。请删减图片或先导出JSON备份。' : (e && e.message || e))); return false; } }
+  function save() { try { localStorage.setItem(PKEY, JSON.stringify({ products: state.products })); try { window.dispatchEvent(new CustomEvent('sb-roadmap-updated', { detail: { n: state.products.length } })); } catch (e2) {} return true; } catch (e) { alert('保存失败：' + (e && e.name === 'QuotaExceededError' ? '本地存储空间不足（产品ID图可能过大）。请删减图片或先导出JSON备份。' : (e && e.message || e))); return false; } }
   function purgePredecessor(id) { state.products.forEach(p => { if (p.predecessorId === id) p.predecessorId = ''; }); }
   function purgeSamplesOfProduct(id) { const before = state.samples.length; state.samples = state.samples.filter(s => s.productId !== id); if (state.samples.length !== before) saveSamples(); }
   function saveMenus() { try { localStorage.setItem(MKEY, JSON.stringify(state.menus)); } catch (e) {} }

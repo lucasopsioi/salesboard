@@ -39,6 +39,8 @@
       same: ['FFFFFF', '6E7682'],
       none: ['FFFFFF', '202630'],
       manual: ['E8F5EC', '156B37'],  // 手工值=绿底(与 down 同色,语义"人工敲定")
+      roadmap: ['F3F0FA', '4B3F8E'], // 配置来自产品路线图=淡紫底(RAM/ROM 只读)
+      hint: ['F8F6FC', '6E6A8E'],    // 路线图推测值(前缀/多卡)=更淡的紫,可改
     },
   };
 
@@ -83,6 +85,43 @@
 
   /* ---------------- 看板 spec ----------------
      pending: 界面上没保存的编辑(蓝底);markManual: 手工覆盖格染绿。导出时都不传。 */
+  /* 行首属性列（2026-09-16 配置列）：型号 | RAM | ROM | 配置 | 系列。界面/PNG/PPT/Excel/差异表同一份定义。
+     opt.roadmapCfg = FobConfigCore.mapModels 的结果（key → 路线图推导），opt.showCfg=false 关掉三列，opt.blankCfg 空值占位（导出留空） */
+  const CFG_FIELDS = ['ram', 'rom', 'text'];
+  const CFG_HEAD = { ram: 'RAM', rom: 'ROM', text: '配置' };
+  function headCols(store, opt) {
+    const showSeries = opt.showSeries !== false, showCfg = opt.showCfg !== false;
+    const fields = ['model'].concat(showCfg ? CFG_FIELDS : []).concat(showSeries ? ['series'] : []);
+    const columns = fields.map(f => f === 'model' ? '产品型号' : f === 'series' ? '产品系列' : CFG_HEAD[f]);
+    const FC = (typeof window !== 'undefined' && window.FobConfigCore) || (typeof module !== 'undefined' ? (() => { try { return require('./fob-config-core.js'); } catch (e) { return null; } })() : null);
+    const rmCfg = opt.roadmapCfg || {};
+    const blankCfg = opt.blankCfg != null ? opt.blankCfg : '手动填写';
+    const info = store.modelInfo();
+    const mark = opt.markRoadmap !== false;   // 导出态不带来源标记（与 markManual 同口径：绿底/紫底都是界面提示，不进交付物）
+    const cells = (k) => {
+      const rec = info[k];
+      const row = [{ text: (rec && rec.display) || k, align: 'l', bold: true, status: 'none', field: 'model' }];
+      if (showCfg) {
+        const eff = FC ? FC.effective(rec, rmCfg[k] || null) : null;
+        CFG_FIELDS.forEach(f => {
+          const e = eff ? eff[f] : { v: ((rec && rec.cfg && rec.cfg[f]) || ''), src: 'manual', readonly: false };
+          const v = String(e.v || '');
+          let status = v ? 'none' : (mark ? 'gone' : 'none');   // 导出态空格不打灰（差异图例里灰=本次未刷新，别混淆）
+          if (v && mark && (e.src === 'roadmap' || e.src === 'hint')) status = e.src;
+          let tip = eff ? eff.tip : '';
+          if (e.hint) tip = (tip ? tip + ' ' : '') + '路线图推测 ' + f.toUpperCase() + '=' + e.hint + '，当前用的是手工值。';
+          if (!tip && !(rmCfg[k])) tip = '路线图里没有找到「' + ((rec && rec.display) || k) + '」。在【路线图管理】该产品的 SKU名 / 内部代号 / 进销存关联 / 认证型号 任一栏填上这个型号（或内部代号填代号前缀，如 Tovik），保存后自动带出；也可以在这里双击手填。';
+          row.push({ text: v || blankCfg, align: 'l', bold: false, status, field: f, src: v ? e.src : '', readonly: !!e.readonly, manual: f === 'text' ? (e.manual || '') : (e.src === 'manual' ? v : ''), tip: mark ? tip : '' });
+        });
+      }
+      if (showSeries) {
+        const s = ((rec && rec.series) || '').trim();
+        row.push({ text: s || (opt.blankSeries || NO_SERIES), align: 'l', bold: false, status: s ? 'none' : 'gone', field: 'series' });
+      }
+      return row;
+    };
+    return { fields, columns, align: fields.map(() => 'l'), cells, hasRoadmap: Object.keys(rmCfg).length > 0, mark };
+  }
   function boardSpec(store, opt) {
     opt = opt || {};
     const dec = opt.decimals || 0;
@@ -94,15 +133,13 @@
     const pending = opt.pending || {};
     const ms = mtx.months;
 
-    const cols = ['产品型号'].concat(showSeries ? ['产品系列'] : []).concat(ms.map(M.label));
+    const head = headCols(store, opt);
+    const cols = head.columns.concat(ms.map(M.label));
     const rows = [];
+    let nRoadmap = 0;
     for (const k of keys) {
-      const rec = info[k];
-      const row = [{ text: (rec && rec.display) || k, align: 'l', bold: true, status: 'none' }];
-      if (showSeries) {
-        const s = ((rec && rec.series) || '').trim();
-        row.push({ text: s || (opt.blankSeries || NO_SERIES), align: 'l', bold: false, status: s ? 'none' : 'gone' });
-      }
+      const row = head.cells(k);
+      if (row.some(c => c.src === 'roadmap' || c.src === 'hint')) nRoadmap++;
       for (const m of ms) {
         const key = k + '|' + m;
         let v, status;
@@ -120,10 +157,12 @@
       title: (opt.title || 'Floor FOB 看板') + (opt.category ? '　—　' + opt.category : ''),
       subtitle: opt.subtitle || ('共 ' + keys.length + ' 个型号 × ' + ms.length + ' 个月，币种以授权口径为准' + catNote),
       columns: cols,
-      colAlign: ['l'].concat(showSeries ? ['l'] : []).concat(ms.map(() => 'r')),
+      colAlign: head.align.concat(ms.map(() => 'r')),
+      colField: head.fields.slice(),
       rows,
-      freezeCols: showSeries ? 2 : 1,
-      legend: [],
+      freezeCols: head.fields.length,
+      nRoadmap,
+      legend: (nRoadmap && head.mark) ? [['roadmap', '配置来自产品路线图（RAM/ROM 只读，去路线图改）'], ['hint', '路线图推测值（可改）']] : [],
       footer: '生成于 ' + stamp() + '　|　Floor FOB = 授权价 × (1 − 销毛率)',
       rowMeta: keys.slice(),
       months: ms.slice(),
@@ -195,15 +234,11 @@
     keys = sortKeys(store, keys, view.new, ms, opt.order || DEFAULT_ORDER, !!opt.desc);
     const dmap = {}; view.diffs.forEach(d => { dmap[d.modelKey + '|' + d.month] = d; });
 
-    const cols = ['产品型号'].concat(showSeries ? ['产品系列'] : []).concat(ms.map(M.label));
+    const head = headCols(store, opt);
+    const cols = head.columns.concat(ms.map(M.label));
     const rows = [];
     for (const k of keys) {
-      const rec = info[k];
-      const row = [{ text: (rec && rec.display) || k, align: 'l', bold: true, status: 'none' }];
-      if (showSeries) {
-        const s = ((rec && rec.series) || '').trim();
-        row.push({ text: s || NO_SERIES, align: 'l', bold: false, status: s ? 'none' : 'gone' });
-      }
+      const row = head.cells(k);
       for (const m of ms) {
         const d = dmap[k + '|' + m];
         if (!d) { row.push({ text: '', align: 'r', bold: false, status: 'none' }); continue; }
@@ -225,9 +260,10 @@
       subtitle: (snap ? (snap.label + '　' + snap.monthRange + '　') : '')
         + '上升 ' + s.up + ' / 下降 ' + s.down + ' / 持平 ' + s.same + ' / 新增 ' + s.new + ' / 未刷新 ' + s.gone,
       columns: cols,
-      colAlign: ['l'].concat(showSeries ? ['l'] : []).concat(ms.map(() => 'r')),
+      colAlign: head.align.concat(ms.map(() => 'r')),
+      colField: head.fields.slice(),
       rows,
-      freezeCols: showSeries ? 2 : 1,
+      freezeCols: head.fields.length,
       legend: LEGEND_DIFF.slice(),
       footer: '生成于 ' + stamp() + '　|　正数 = Floor FOB 成本上升',
       rowMeta: keys.slice(),
@@ -259,6 +295,7 @@
     for (let i = 0; i < total; i++) {
       out.push(Object.assign({}, spec, {
         subtitle: (spec.subtitle ? spec.subtitle + '（' + (i + 1) + '/' + total + '）' : (i + 1) + '/' + total),
+        colField: spec.colField ? spec.colField.slice() : undefined,
         rows: spec.rows.slice(i * size, (i + 1) * size),
         rowMeta: spec.rowMeta.slice(i * size, (i + 1) * size),
       }));
@@ -279,6 +316,7 @@
   }
 
   return {
+    CFG_FIELDS, headCols,
     ORDERS, DEFAULT_ORDER, NO_SERIES, LEGEND_DIFF, THEME,
     fmtValue, fmtDelta, fmtPct, refValue, sortKeys,
     boardSpec, buildDiff, diffSpec, topMovers, chunkRows, specToTsv,

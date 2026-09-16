@@ -2,6 +2,10 @@
 
 > 每次 `npm run release` 自动追加一段；`--note "…"` 给人话说明，不给就按改动文件自动汇总。回滚：`node scripts/rollback.js <N>`。
 
+## v164 — 2026-09-16 18:06 · d3a49f1
+- Floor FOB 看板加 RAM / ROM / 配置 三列（型号与系列之间）：可手填、可粘贴、可隐藏；与路线图管理打通——型号在路线图里精确对上（SKU名/内部代号/进销存关联/认证型号）就自动带出 RAM、ROM、雾面屏、Inbox 键盘、芯片（紫底，RAM/ROM 只读去路线图改，配置列可补备注）；只按前缀推测的淡紫可改；没对上显示「手动填写」；路线图保存后自动刷新；导出不带颜色与占位符
+- 改动文件 13：app/fob-reports.js、app/fob-store.js、app/fob-store.test.js、app/index.html、app/roadmap-ui.js、app/views/fob-view.js、scripts/ui-smoke/smoke-report.json、scripts/ui-smoke/ui-roadmap-audio.png、app/fob-config-core.js、app/fob-config-core.test.js、app/fob-config-int.test.js、scripts/ui-smoke/cdp-fobcfg.js 等
+
 ## v163 — 2026-09-15 21:43 · f2a5538
 - 意图识别三层（正则快速路径→小模型固定 JSON→代码校验，模型只补空不新增意图）；派生数（占比/倍数/达成率）由代码挂回工具返回进溯源池；真实数据本机回归 run-real-local（独立重算口径、脱敏、只许本地模型）；判卷器两处误判修正
 - 改动文件 18：app/ai-orchestrator.js、app/ai-orchestrator.test.js、app/ai-panel.js、app/ai-trace.js、app/conclusion-check.js、app/conclusion-check.test.js、app/index.html、eval/README.md、eval/run-30.js、eval/run-composite.js、eval/run-strategy.js、app/derived-core.js 等

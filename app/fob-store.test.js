@@ -123,7 +123,7 @@ ok('M7 没有长出重复行', keysAfter.size === 22, 'got ' + keysAfter.size);
 /* ---------- spec 层 ---------- */
 const spec = R.boardSpec(st2, { decimals: 0 });
 ok('R1 看板 spec 行数 = 22', spec.rows.length === 22, 'got ' + spec.rows.length);
-ok('R2 冻结前两列(型号+系列)', spec.freezeCols === 2);
+ok('R2 冻结前五列(型号+RAM/ROM/配置+系列)', spec.freezeCols === 5 && spec.colField.join() === 'model,ram,rom,text,series');
 const v3 = R.buildDiff(st2);
 const ds = R.diffSpec(st2, v3, { mode: 'delta' });
 ok('R3 差异 spec 有图例', ds.legend.length === 4);
@@ -131,7 +131,7 @@ const [ups, downs] = R.topMovers(v3, st2, 5);
 ok('R4 topMovers 返回两组', Array.isArray(ups) && Array.isArray(downs));
 const chunks = R.chunkRows(spec, 10);
 ok('R5 chunkRows 分页', chunks.length === 3 && chunks[0].rows.length === 10 && chunks[2].rows.length === 2);
-ok('R6 TSV 首行=列头', R.specToTsv(spec).split('\n')[0].startsWith('产品型号\t产品系列'));
+ok('R6 TSV 首行=列头', R.specToTsv(spec).split('\n')[0].startsWith('产品型号\tRAM\tROM\t配置\t产品系列'));
 
 /* ---------- 序列化往返 ---------- */
 const st3 = new ST.Store(JSON.parse(JSON.stringify(st2.serialize())), { now: () => 'x' });

@@ -17,7 +17,36 @@ const fobW = {
   diffSnapId: null, diffMode: 'delta', diffCat: '',
   boardCat: '全部',
   saveTimer: null, catSeeded: false,
+  rmData: null,          // 测试注入口：{products:[...]}；线上为 null → 读 window.roadmapData()
+  rmCfg: {},             // 本次出表用的 路线图配置映射（key → {ram,rom,text,product,...}）
 };
+
+/* ---------------- 产品配置列 ↔ 产品路线图（2026-09-16）----------------
+   只读路线图的内存数据（window.roadmapData() 是路线图暴露的只读访问器，返回同一数组引用——这里绝不改它，只 map 出结果）。
+   路线图保存后广播 sb-roadmap-updated → FOB 看板若在显示就重画。 */
+function fobRoadmapProducts() {
+  try {
+    if (fobW.rmData && Array.isArray(fobW.rmData.products)) return fobW.rmData.products;
+    if (typeof window !== 'undefined' && typeof window.roadmapData === 'function') { const d = window.roadmapData(); return (d && Array.isArray(d.products)) ? d.products : []; }
+  } catch (e) { }
+  return [];
+}
+function fobRoadmapCfgMap() {
+  if (!fobW.store || typeof FobConfigCore === 'undefined') return {};
+  const info = fobW.store.modelInfo(); const names = {};
+  Object.keys(info).forEach(k => { names[k] = [(info[k] && info[k].display) || k]; });
+  try { const al = (fobW.store.serialize() || {}).aliases || {}; Object.keys(al).forEach(a => { const t = al[a] && al[a].target; if (t && names[t] && al[a].text) names[t].push(al[a].text); }); } catch (e) { }
+  try { return FobConfigCore.mapModels(fobRoadmapProducts(), names); } catch (e) { return {}; }
+}
+/* 出表选项：路线图映射 + 配置列开关；导出时空格留白（界面显示「手动填写」） */
+function fobSpecOpts(forExport) {
+  fobW.rmCfg = fobRoadmapCfgMap();
+  const o = { roadmapCfg: fobW.rmCfg, showCfg: fobW.store.getSettings().showCfg !== false, markRoadmap: !forExport };
+  if (forExport) o.blankCfg = '';
+  return o;
+}
+/* 路线图保存 → 重画；正在编辑某格时不打断（记 rmDirty，编辑框收起后由 fobPaintBoard 消费） */
+if (typeof window !== 'undefined') window.addEventListener('sb-roadmap-updated', () => { try { if (!fobW.store || !fobQ('#fobBoard')) return; if (fobQ('#fobBoard input')) { fobW.rmDirty = true; return; } fobPaintBoard(); } catch (e) { } });
 
 const FOB_PRESET_CATS = ['平板', '音频', '穿戴', '手机', 'PC', '配件'];
 const fobQ = sel => document.querySelector(sel);
@@ -64,6 +93,8 @@ function fobCSS() {
 #view-fob table.fob-t td.st-new{background:#E8F0FE!important;color:#1A4AA8}
 #view-fob table.fob-t td.st-gone{background:#F0F0F0!important;color:#787878}
 #view-fob table.fob-t td.st-manual{background:#E8F5EC!important;color:#156B37}
+#view-fob table.fob-t td.st-roadmap{background:#F3F0FA!important;color:#4B3F8E}
+#view-fob table.fob-t td.st-hint{background:#F8F6FC!important;color:#6E6A8E;font-style:italic}
 #view-fob table.fob-t td.st-same{color:#6E7682}
 #view-fob table.fob-t td.selcell{outline:2px solid #4464A5;outline-offset:-2px}
 #view-fob table.fob-t td.al{text-align:left}#view-fob table.fob-t td.ar{text-align:right}#view-fob table.fob-t td.ac{text-align:center}
@@ -356,7 +387,9 @@ function fobFilteredKeys() {
   const info = fobW.store.modelInfo();
   return Object.keys(info).filter(k => {
     const r = info[k];
-    const hay = ['display', 'series', 'product', 'bu', 'region', 'category'].map(f => String(r[f] || '')).join(' ').toLowerCase();
+    let hay = ['display', 'series', 'product', 'bu', 'region', 'category'].map(f => String(r[f] || '')).join(' ');
+    try { if (typeof FobConfigCore !== 'undefined' && fobW.store.getSettings().showCfg !== false) { const e = FobConfigCore.effective(r, fobW.rmCfg[k] || null); hay += ' ' + [e.ram.v, e.rom.v, e.text.v].join(' '); } } catch (e2) { }   // 配置列隐藏时不按看不见的列过滤
+    hay = hay.toLowerCase();
     return terms.every(t => hay.includes(t));
   });
 }
@@ -381,7 +414,8 @@ function fobRenderBoard(body) {
     + '<div class="fob-cattabs" id="fobCatTabs">' + cats.map(c => '<div class="fob-cattab' + (c === fobW.boardCat ? ' on' : '') + '" data-cat="' + fobEsc(c) + '">' + fobEsc(c) + '</div>').join('') + '</div>'
     + '<div class="fob-bar">排序 <select id="fobOrder">' + FobReports.ORDERS.map(o => '<option value="' + o[0] + '"' + (o[0] === fobOrder() ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>'
     + '  <button class="btn" id="fobAddRow" title="手工加一个还没有导出数据的型号（比如未来新品）">＋ 新增型号</button>'
-    + '  <span class="fob-note" id="fobInfo" title="产品系列为「（未填）」的可以双击直接写；绿底=手工值(右键可清除)；蓝底=未保存修改。右键行:设品类/移动/合并/删除。"></span></div>'
+    + '  <label style="font-size:12px;margin-left:8px" title="RAM / ROM / 配置 三列：路线图里对上的型号自动带出（紫底只读），没对上的双击手填"><input type="checkbox" id="fobShowCfg"' + (set.showCfg !== false ? ' checked' : '') + '> 配置列</label>'
+    + '  <span class="fob-note" id="fobInfo" title="产品系列为「（未填）」的可以双击直接写；RAM/ROM/配置：紫底=来自产品路线图(RAM/ROM 只读，去路线图改；配置列可补自己的备注)，淡紫斜体=路线图推测值(可改)，「手动填写」=双击填；绿底=手工值(右键可清除)；蓝底=未保存修改。右键行:设品类/移动/合并/删除。"></span></div>'
     + '<div class="fob-wrap" id="fobBoardWrap" tabindex="0"><table class="fob-t" id="fobBoard"></table></div>'
     + '<div class="fob-savebar" id="fobSaveBar"><span style="color:#1A4AA8;font-weight:600" id="fobPendingN"></span><span style="flex:1"></span>'
     + '  <button class="btn" id="fobRevert">放弃修改</button><button class="fob-primary" id="fobSave">保存修改</button></div>';
@@ -389,8 +423,9 @@ function fobRenderBoard(body) {
   fobQ('#fobMFrom').onchange = () => { fobW.monthFrom = +fobQ('#fobMFrom').value; fobPaintBoard(); };
   fobQ('#fobMTo').onchange = () => { fobW.monthTo = +fobQ('#fobMTo').value; fobPaintBoard(); };
   fobQ('#fobOrder').onchange = () => { st.setSettings({ boardOrder: fobQ('#fobOrder').value }); fobPaintBoard(); };
+  fobQ('#fobShowCfg').onchange = () => { st.setSettings({ showCfg: !!fobQ('#fobShowCfg').checked }); fobW.sel = null; fobPaintBoard(); };
   body.querySelectorAll('.fob-cattab').forEach(el => el.onclick = () => { fobW.boardCat = el.dataset.cat; renderFob(); });
-  fobQ('#fobCopy').onclick = () => { fobCopyText(FobReports.specToTsv(fobW.spec)); toast('看板已复制，可直接贴进 Excel', 'ok'); };
+  fobQ('#fobCopy').onclick = () => { fobCopyText(FobReports.specToTsv(fobBoardSpecNow(false, true))); toast('看板已复制，可直接贴进 Excel', 'ok'); };   // 复制：空配置留白，不带「手动填写」
   fobQ('#fobAddRow').onclick = fobAddModelDlg;
   fobQ('#fobExpPng').onclick = () => fobGuardPending(() => fobExportPng(fobExportBoardSpec(), 'Floor FOB看板.png'));
   fobQ('#fobExpXlsx').onclick = () => fobGuardPending(fobExportXlsx);
@@ -403,17 +438,20 @@ function fobRenderBoard(body) {
   fobPaintBoard();
 }
 
-function fobBoardSpecNow(forExport) {
-  return FobReports.boardSpec(fobW.store, {
+function fobBoardSpecNow(forExport, blankOnly) {
+  const so = fobSpecOpts(!!forExport);   // 先刷新路线图映射，再筛选（筛选要读 fobW.rmCfg）
+  if (blankOnly) so.blankCfg = '';
+  return FobReports.boardSpec(fobW.store, Object.assign({
     months: fobSelectedMonths(), modelKeys: fobFilteredKeys(),
     decimals: fobW.store.getSettings().decimals || 0,
     order: fobOrder(), category: fobBoardCat(),
     pending: forExport ? null : fobW.pending, markManual: !forExport,
-  });
+  }, so));
 }
 function fobExportBoardSpec() { return fobBoardSpecNow(true); }
 
 function fobPaintBoard() {
+  fobW.rmDirty = false;
   const spec = fobBoardSpecNow(false);
   fobW.spec = spec;
   const custom = fobOrder() === 'custom';
@@ -426,7 +464,7 @@ function fobPaintBoard() {
       + '<td style="color:' + (custom ? '#5B6A85' : '#C7CEDB') + ';cursor:' + (custom ? 'grab' : 'default') + '" title="' + (custom ? '按住整行拖动调顺序' : '切到「自定义」排序后才能拖动') + '">⠿</td>';
     row.forEach((cell, c) => {
       h += '<td class="a' + cell.align + (cell.status !== 'none' ? ' st-' + cell.status : '') + '" data-r="' + r + '" data-c="' + c + '"'
-        + (cell.bold ? ' style="font-weight:600"' : '') + '>' + fobEsc(cell.text) + '</td>';
+        + (cell.tip ? ' title="' + fobEsc(cell.tip) + '"' : '') + (cell.bold ? ' style="font-weight:600"' : '') + '>' + fobEsc(cell.text) + '</td>';
     });
     h += '</tr>';
   });
@@ -454,6 +492,14 @@ function fobPaintBoard() {
   const nOverride = new Set(Object.keys(fobW.store.overrideCells()).map(k => k.slice(0, k.lastIndexOf('|'))).filter(k => shown[k])).size;
   const bits = [spec.rows.length + ' 个型号 × ' + spec.months.length + ' 个月'];
   if (missing) bits.push(missing + ' 个缺产品系列');
+  if (spec.colField && spec.colField.indexOf('ram') >= 0) {
+    const ri = spec.colField.indexOf('ram');
+    const noCfg = spec.rows.filter(row => ['ram', 'rom', 'text'].every((f, i) => row[ri + i] && row[ri + i].status === 'gone')).length;
+    if (spec.nRoadmap) bits.push(spec.nRoadmap + ' 个配置来自路线图');
+    if (noCfg) bits.push(noCfg + ' 个配置待手填');
+    const shadowN = spec.rows.filter(row => ['ram', 'rom'].some((f, i) => { const c = row[ri + i]; return c && c.src === 'roadmap' && /手工值「/.test(c.tip || ''); })).length;
+    if (shadowN) bits.push(shadowN + ' 个手工配置被路线图值遮住');
+  }
   if (nOverride) bits.push(nOverride + ' 个含手工值');
   const el = fobQ('#fobInfo'); if (el) el.textContent = bits.join('　|　');
   const n = Object.keys(fobW.pending).length;
@@ -479,7 +525,16 @@ function fobPaintSel() {
     if (r >= s.r1 && r <= s.r2 && c >= s.c1 && c <= s.c2) td.classList.add('selcell');
   });
 }
-/* 表格坐标 → "key|month"(不是月份格返回 null;c 是 spec 列号,0=型号,1=系列) */
+/* 属性列（型号/RAM/ROM/配置/系列）坐标 → {key, field, readonly, tip}；月份格返回 null。列语义按 spec.colField 取，不写死列号 */
+function fobAttrTarget(r, c) {
+  const spec = fobW.spec;
+  if (!spec || !spec.colField || r < 0 || r >= spec.rowMeta.length || c < 0 || c >= spec.colField.length || !spec.rows[r] || !spec.rows[r][c]) return null;
+  const field = spec.colField[c];
+  const cell = spec.rows[r][c];
+  const readonly = field === 'model' || !!cell.readonly;
+  return { key: spec.rowMeta[r], field, readonly, tip: cell.tip || '', manual: cell.manual || '' };
+}
+/* 表格坐标 → "key|month"(不是月份格返回 null;c 是 spec 列号,前 freezeCols 列是属性列) */
 function fobCellTarget(r, c) {
   const spec = fobW.spec;
   if (!spec || r >= spec.rowMeta.length) return null;
@@ -495,10 +550,16 @@ function fobStage(cellKey, text) {
 }
 function fobEditCell(r, c, td) {
   const spec = fobW.spec;
-  const isSeries = spec.freezeCols === 2 && c === 1;
-  const target = fobCellTarget(r, c);
-  if (!isSeries && !target) return;
-  const cur = td.textContent === FobReports.NO_SERIES ? '' : td.textContent;
+  const attr = fobAttrTarget(r, c);
+  const target = attr ? null : fobCellTarget(r, c);
+  if (!attr && !target) return;
+  if (attr && attr.field === 'model') return;
+  if (attr && attr.readonly) { toast(attr.tip || '该值来自产品路线图，请到路线图看板修改', 'warn'); return; }
+  const isSeries = !!(attr && attr.field === 'series');
+  const isCfg = !!(attr && ['ram', 'rom', 'text'].indexOf(attr.field) >= 0);
+  const cellObj = spec.rows[r] && spec.rows[r][c];
+  // 配置列只编辑手工部分（路线图标签是叠加显示的，不进编辑框）；RAM/ROM 弱匹配的推测值也不预填
+  const cur = isCfg ? (attr.field === 'text' ? attr.manual : (cellObj && cellObj.src === 'manual' ? cellObj.text : '')) : ((cellObj && cellObj.status === 'gone') ? '' : (td.textContent === FobReports.NO_SERIES ? '' : td.textContent));
   const inp = document.createElement('input');
   inp.type = 'text'; inp.value = cur;
   inp.style.cssText = 'width:' + Math.max(60, td.offsetWidth - 10) + 'px;font-size:12px';
@@ -509,8 +570,10 @@ function fobEditCell(r, c, td) {
     const text = inp.value;
     if (okv) {
       if (isSeries) { fobW.store.setModelSeries(spec.rowMeta[r], text.trim()); }
+      else if (isCfg) { const patch = {}; patch[attr.field] = text; fobW.store.setModelCfg(attr.key, patch); }
       else fobStage(target, text);
     }
+    fobW.rmDirty = false;
     fobPaintBoard();
   };
   inp.onblur = () => commit(true);
@@ -525,11 +588,20 @@ function fobBoardKeydown(e) {
   if (e.key === 'Delete') {
     e.preventDefault();
     const s = fobW.sel;
+    let anyMonth = false; for (let r = s.r1; r <= s.r2 && !anyMonth; r++) for (let c = s.c1; c <= s.c2; c++) if (fobCellTarget(r, c)) { anyMonth = true; break; }
+    let clearedAttr = 0;
     for (let r = s.r1; r <= s.r2; r++) for (let c = s.c1; c <= s.c2; c++) {
       const t = fobCellTarget(r, c);
-      if (t) fobW.pending[t] = null;
+      if (t) { fobW.pending[t] = null; continue; }
+      if (anyMonth) continue;   // 选区里有月份格：属性列不动（与粘贴同规则，属性列改动立即落库不可撤销）
+      const a = fobAttrTarget(r, c);
+      if (!a || a.readonly || a.field === 'model') continue;
+      if (a.field === 'series') fobW.store.setModelSeries(a.key, '');
+      else { const p = {}; p[a.field] = ''; fobW.store.setModelCfg(a.key, p); }
+      clearedAttr++;
     }
     fobPaintBoard();
+    if (clearedAttr) toast('已清空 ' + clearedAttr + ' 个配置/系列格（直接落库）', 'ok');
   } else if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')) {
     e.preventDefault();
     const s = fobW.sel, lines = [];
@@ -543,6 +615,7 @@ function fobBoardKeydown(e) {
 }
 /* Excel 式粘贴:单个值填当前格/选区,一整块从当前格向右下铺开 */
 function fobBoardPaste(e) {
+  if (e && e.target && e.target.closest && e.target.closest('#fobBoard input')) return;   // 正在行内编辑：让 input 自己收粘贴，Enter/blur 统一提交
   if (!fobW.sel || !fobW.spec) return;
   const text = (e.clipboardData || window.clipboardData).getData('text');
   if (!text) return;
@@ -550,19 +623,30 @@ function fobBoardPaste(e) {
   const block = text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
   const s = fobW.sel;
   let skipped = 0;
+  let wroteAttr = 0, readonlyN = 0;
+  const put = (r, c, text, attrOk) => {
+    const t = fobCellTarget(r, c);
+    if (t) { fobStage(t, text); return; }
+    const a = fobAttrTarget(r, c);
+    if (!a || !attrOk || a.field === 'model') { skipped++; return; }   // 型号列不可粘贴（与路线图无关）
+    if (a.readonly) { readonlyN++; return; }
+    if (a.field === 'series') { fobW.store.setModelSeries(a.key, String(text).trim()); wroteAttr++; return; }
+    if (['ram', 'rom', 'text'].indexOf(a.field) >= 0) { const p = {}; p[a.field] = text; fobW.store.setModelCfg(a.key, p); wroteAttr++; return; }
+    skipped++;
+  };
   if (block.length === 1 && block[0].length === 1) {
-    for (let r = s.r1; r <= s.r2; r++) for (let c = s.c1; c <= s.c2; c++) {
-      const t = fobCellTarget(r, c);
-      if (t) fobStage(t, block[0][0]); else skipped++;
-    }
+    // 单值铺满：选区里有月份格就只灌月份格（属性列跳过不计），整个选区都是属性列时才写属性
+    let anyMonth = false; for (let r = s.r1; r <= s.r2 && !anyMonth; r++) for (let c = s.c1; c <= s.c2; c++) if (fobCellTarget(r, c)) { anyMonth = true; break; }
+    for (let r = s.r1; r <= s.r2; r++) for (let c = s.c1; c <= s.c2; c++) { if (anyMonth && !fobCellTarget(r, c)) continue; put(r, c, block[0][0], !anyMonth); }
   } else {
-    block.forEach((line, dr) => line.forEach((cell, dc) => {
-      const t = fobCellTarget(s.r1 + dr, s.c1 + dc);
-      if (t) fobStage(t, cell); else skipped++;
-    }));
+    block.forEach((line, dr) => line.forEach((cell, dc) => put(s.r1 + dr, s.c1 + dc, cell, true)));
   }
   fobPaintBoard();
-  if (skipped) toast('粘贴时 ' + skipped + ' 个格子超出范围，已忽略', 'warn');
+  const msgs = [];
+  if (wroteAttr) msgs.push('已直接写入 ' + wroteAttr + ' 个配置/系列格（不受「放弃修改」影响）');
+  if (readonlyN) msgs.push(readonlyN + ' 个格子来自路线图只读，已忽略');
+  if (skipped) msgs.push(skipped + ' 个格子超出范围，已忽略');
+  if (msgs.length) toast(msgs.join('；'), wroteAttr && !readonlyN && !skipped ? 'ok' : 'warn');
 }
 function fobSavePending() {
   const n = Object.keys(fobW.pending).length;
@@ -623,6 +707,7 @@ function fobRowMenu(e, r) {
       ['sep'],
       ['合并到另一个型号…（同一个产品两种写法）', () => fobMergeDlg(key)],
       ['清除该行的手工值（恢复成导出数据）', () => { const n = fobW.store.clearOverrides(key); fobPaintBoard(); toast('清掉了 ' + n + ' 个手工值', 'ok'); }],
+      ['清除该行手工配置（RAM/ROM/配置）', () => { fobW.store.clearModelCfg(key); fobPaintBoard(); toast('已清除手工配置' + (fobW.rmCfg[key] ? '（路线图值仍显示）' : ''), 'ok'); }],
       ['删除该行', () => fobDeleteRow(key)],
     ]);
   fobMenu(e.clientX, e.clientY, [['「' + name + '」', null], ['sep']].concat(items));
@@ -659,7 +744,7 @@ function fobRenderDiff(body) {
     return;
   }
   const cat = fobW.diffCat && fobW.diffCat !== '全部' ? fobW.diffCat : null;
-  const spec = FobReports.diffSpec(st, view, { decimals: st.getSettings().decimals || 0, mode: fobW.diffMode, order: fobOrder(), category: cat });
+  const spec = FobReports.diffSpec(st, view, Object.assign({ decimals: st.getSettings().decimals || 0, mode: fobW.diffMode, order: fobOrder(), category: cat }, fobSpecOpts(false)));
   fobFillPlainTable(fobQ('#fobDiffT'), spec);
   const s = view.summary;
   let text = view.snapshot.label + '　对比基准：' + view.prevLabel + '　月份 ' + view.snapshot.monthRange
@@ -669,8 +754,8 @@ function fobRenderDiff(body) {
     text += '\n本次导出里没有这些型号，看板沿用了旧值：' + goneModels.slice(0, 6).map(k => st.displayName(k)).join('、') + (goneModels.length > 6 ? '…' : '');
   }
   fobStatus('fobDStatus', text, s.gone ? 'warn' : 'ok');
-  fobQ('#fobDCopy').onclick = () => { fobCopyText(FobReports.specToTsv(spec)); toast('差异表已复制，可直接贴进 Excel', 'ok'); };
-  fobQ('#fobDPng').onclick = () => fobExportPng(spec, 'Floor FOB差异.png');
+  fobQ('#fobDCopy').onclick = () => { fobCopyText(FobReports.specToTsv(FobReports.diffSpec(st, view, Object.assign({ decimals: st.getSettings().decimals || 0, mode: fobW.diffMode, order: fobOrder(), category: cat }, fobSpecOpts(false), { blankCfg: '' })))); toast('差异表已复制，可直接贴进 Excel', 'ok'); };
+  fobQ('#fobDPng').onclick = () => fobExportPng(FobReports.diffSpec(st, view, Object.assign({ decimals: st.getSettings().decimals || 0, mode: fobW.diffMode, order: fobOrder(), category: cat }, fobSpecOpts(true))), 'Floor FOB差异.png');   // 导出态：空格留白、不带紫底
   fobQ('#fobDBundle').onclick = () => fobExportBundle(view);
 }
 
@@ -688,12 +773,13 @@ async function fobExportBundle(view) {
   let cats = catSel ? [catSel] : (st.categories().length ? st.categories() : [null]);
   if (cats.length > 1) cats = [null].concat(cats);
   const boards = [], deltas = [], pcts = [], pngJobs = [];
+  const so = fobSpecOpts(true);
   for (const cat of cats) {
     const suffix = cat ? '_' + cat : '';
-    const b = FobReports.boardSpec(st, { decimals: dec, order, category: cat, subtitle: '截至 ' + snap.label + '（' + snap.monthRange + '）' });
+    const b = FobReports.boardSpec(st, Object.assign({ decimals: dec, order, category: cat, subtitle: '截至 ' + snap.label + '（' + snap.monthRange + '）' }, so));
     if (!b.rows.length) continue;
-    const dd = FobReports.diffSpec(st, view, { decimals: dec, mode: 'delta', order, category: cat });
-    const dp = FobReports.diffSpec(st, view, { decimals: dec, mode: 'pct', order, category: cat });
+    const dd = FobReports.diffSpec(st, view, Object.assign({ decimals: dec, mode: 'delta', order, category: cat }, so));
+    const dp = FobReports.diffSpec(st, view, Object.assign({ decimals: dec, mode: 'pct', order, category: cat }, so));
     boards.push(b); deltas.push(dd); pcts.push(dp);
     pngJobs.push(['看板' + suffix, b], ['差值' + suffix, dd], ['变动幅度' + suffix, dp]);
   }
@@ -1025,6 +1111,7 @@ function fobShowHelp() {
     + '看板可直接编辑：双击改、Ctrl+C/V、Delete 清空；改动先攒着（蓝底），【保存修改】才落库；'
     + '保存后的手工值（绿底）叠在所有刷新之上，刷新时会点名提示哪些被挡。<br>'
     + '同一个产品两种写法 → 右键 →「合并到另一个型号」，搬数据 + 记别名一步完成，什么时候做都对。<br>'
+    + '<b>RAM / ROM / 配置</b> 三列：型号在【路线图管理】里有对应产品（按 SKU 名 / 内部代号 / 进销存关联 / 认证型号精确匹配）就自动带出 RAM、ROM、雾面屏、Inbox 键盘、芯片（紫底：RAM/ROM 只读要改去路线图；配置列可再补自己的备注，用「；」接在路线图标签后）；只按前缀推测出来的显示淡紫斜体、可改；没对上的显示「手动填写」，双击填、可粘贴；右键可清除手工配置。导出的 Excel/PPT/PNG 不带这些颜色。<br>'
     + '撤销安全：看板 = 基线 + 各次刷新按顺序叠加算出来的，撤销只是摘掉重算。</div>');
 }
 
@@ -1157,7 +1244,7 @@ async function fobBuildPptB64(view, boards, deltas, pcts) {
 async function fobExportPpt() {
   const view = FobReports.buildDiff(fobW.store);
   const spec = fobExportBoardSpec();
-  const diff = view.snapshot ? FobReports.diffSpec(fobW.store, view, { decimals: fobW.store.getSettings().decimals || 0, order: fobOrder(), category: fobBoardCat() }) : { rows: [], columns: [], legend: [], rowMeta: [], months: [] };
+  const diff = view.snapshot ? FobReports.diffSpec(fobW.store, view, Object.assign({ decimals: fobW.store.getSettings().decimals || 0, order: fobOrder(), category: fobBoardCat() }, fobSpecOpts(true))) : { rows: [], columns: [], legend: [], rowMeta: [], months: [] };
   const b64 = await fobBuildPptB64(view, [spec], view.snapshot ? [diff] : [], []);
   const r = await api.saveFile('Floor FOB看板.pptx', b64, 'pptx');
   if (r && r.path) toast('已导出 ' + r.path, 'ok');
@@ -1184,7 +1271,7 @@ function fobBuildXlsxB64(board, diff) {
 }
 async function fobExportXlsx() {
   const view = FobReports.buildDiff(fobW.store);
-  const diff = view.snapshot ? FobReports.diffSpec(fobW.store, view, { decimals: fobW.store.getSettings().decimals || 0, order: fobOrder(), category: fobBoardCat() }) : null;
+  const diff = view.snapshot ? FobReports.diffSpec(fobW.store, view, Object.assign({ decimals: fobW.store.getSettings().decimals || 0, order: fobOrder(), category: fobBoardCat() }, fobSpecOpts(true))) : null;
   const b64 = fobBuildXlsxB64(fobExportBoardSpec(), diff);
   const r = await api.saveFile('Floor FOB看板.xlsx', b64, 'xlsx');
   if (r && r.path) toast('已导出 ' + r.path, 'ok');

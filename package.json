@@ -1,6 +1,6 @@
 {
   "name": "salesboard-v2",
-  "version": "1.0.158",
+  "version": "1.0.159",
   "description": "Salesboard",
   "main": "main.js",
   "author": "lucasopsioi",
@@ -32,6 +32,8 @@
       "main.js",
       "preload.js",
       "version.json",
+      "logger.js",
+      "zip-store.js",
       "engine*.js",
       "app/**/*",
       "!app/**/*.test.js",

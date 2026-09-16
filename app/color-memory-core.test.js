@@ -17,7 +17,7 @@ ok('黑白距离最大(√(255²×3)≈441.67)', Math.round(CM.dist('#000000', '
 ok('非法色 → Infinity', CM.dist('#1e9e57', 'xxx') === Infinity);
 
 /* ---------- nearest / snap（核心：点歪了要被吞回来，真·相近色不能吞） ---------- */
-const PAL = ['#1e9e57', '#b91c1c', '#0a5bd3'];
+const PAL = ['#1e9e57', '#c62828', '#0a5bd3'];
 ok('点歪一两档 → 命中已用色', CM.nearest('#1e9e58', PAL).color === '#1e9e57');
 ok('明显不同的绿 → 不命中', CM.nearest('#2fbf6a', PAL) === null);
 ok('完全不同的色 → 不命中', CM.nearest('#ffffff', PAL) === null);
@@ -31,15 +31,15 @@ ok('取最近的那个而非第一个', CM.nearest('#0a5bd4', ['#1e9e57', '#0a5b
 ok('默认阈值=10', CM.SNAP_TOL === 10);
 
 /* ---------- usedColors（顺序=本产品→其它产品→样机，去重） ---------- */
-const cur = { id: 'p1', name: 'Cedar Tab', skus: [{ name: 'A', color: '#1E9E57' }, { name: 'B', color: '#B91C1C' }],
+const cur = { id: 'p1', name: 'Cedar Tab', skus: [{ name: 'A', color: '#1E9E57' }, { name: 'B', color: '#C62828' }],
   accessories: { 键盘: { color: '#333333' } } };
 const other = { id: 'p2', name: 'Alder Tab', skus: [{ name: 'C', color: '#0A5BD3' }, { name: 'D', color: '#1e9e57' }] };
 const used = CM.usedColors({ current: cur, products: [cur, other] });
-ok('本产品颜色排最前', cols(used).indexOf('#1e9e57,#b91c1c') === 0);
+ok('本产品颜色排最前', cols(used).indexOf('#1e9e57,#c62828') === 0);
 ok('配件色也进已用色', cols(used).includes('#333333'));
 ok('其它产品颜色排后面', cols(used).endsWith('#0a5bd3'));
 ok('跨产品同色只出现一次', cols(used).split(',').filter(c => c === '#1e9e57').length === 1);
-ok('当前产品不被重复计入', cols(used) === '#1e9e57,#b91c1c,#333333,#0a5bd3');
+ok('当前产品不被重复计入', cols(used) === '#1e9e57,#c62828,#333333,#0a5bd3');
 ok('样机颜色也收', cols(CM.usedColors({ samples: [{ name: 'S1', color: '#ABCDEF' }] })) === '#abcdef');
 ok('label 便于 tooltip', used[0].label === '本产品 · A');
 ok('无入参不炸', CM.usedColors({}).length === 0 && CM.usedColors().length === 0);
@@ -47,9 +47,9 @@ ok('非法色被剔除', CM.usedColors({ current: { skus: [{ color: '' }, { colo
 ok('limit 生效', CM.usedColors({ current: cur, products: [cur, other], limit: 2 }).length === 2);
 
 /* ---------- splitGroups（找出"本该同色却分裂"的那几组） ---------- */
-const g = CM.splitGroups(['#1e9e57', '#1e9e58', '#b91c1c', '#1e9e59']);
+const g = CM.splitGroups(['#1e9e57', '#1e9e58', '#c62828', '#1e9e59']);
 ok('分裂组：三个几乎同绿归一组', g.length === 1 && g[0].keep === '#1e9e57' && g[0].dups.length === 2);
-ok('分裂组不含真正不同的色', !g.some(x => x.dups.includes('#b91c1c')));
+ok('分裂组不含真正不同的色', !g.some(x => x.dups.includes('#c62828')));
 ok('全不同 → 无分裂组', CM.splitGroups(['#000000', '#ffffff', '#1e9e57']).length === 0);
 ok('完全相同不算分裂', CM.splitGroups(['#1e9e57', '#1E9E57']).length === 0);
 

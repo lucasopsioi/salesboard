@@ -661,7 +661,7 @@ async function exportCuPpt(){
   const pptx=new PptxGenJS(); pptx.defineLayout({name:'W',width:13.333,height:7.5}); pptx.layout='W';
   const s=pptx.addSlide();
   const title='自定义'+(CU_VNAME[cu.type]||cu.type)+'图';
-  s.addText(title,{x:0.4,y:0.25,w:12.5,h:0.5,fontFace:'微软雅黑',fontSize:16,bold:true,color:'B91C1C'});
+  s.addText(title,{x:0.4,y:0.25,w:12.5,h:0.5,fontFace:'微软雅黑',fontSize:16,bold:true,color:'C62828'});
   try{ const url=cu.chart.getDataURL({pixelRatio:2,backgroundColor:'#ffffff'}); s.addImage({data:url,x:0.5,y:1.0,w:12.3,h:6.0}); }catch(e){}
   const b64=await pptx.write('base64'); const res=await api.saveFile('自定义图表_'+todayStr()+'.pptx',b64,'pptx'); if(res&&res.path)toast('已导出','ok');
 }

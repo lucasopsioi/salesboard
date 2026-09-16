@@ -533,7 +533,7 @@ function npDrawCurve(elId, days, firstDate, color, onPick, oldChart) {
   const ct = (typeof CT === 'function') ? CT() : null;
   const chart = echarts.init(el);
   const xs = days.map(x => x.d), ys = days.map(x => x.so);
-  const brand = getComputedStyle(document.documentElement).getPropertyValue('--c-brand').trim() || '#B91C1C';
+  const brand = getComputedStyle(document.documentElement).getPropertyValue('--c-brand').trim() || '#C62828';
   const lineColor = color === 'var(--c-brand)' ? brand : color;
   const idxOf = dte => { const i = xs.indexOf(dte); return i >= 0 ? i : 0; };
 

@@ -1,7 +1,7 @@
 // fin-stockflow-clustername.test.js — 复现并验证 finance↔进销存国家组名不一致的大差异。
-// 真实情况: finance 国家组="巴西国家组", 进销存 Cluster="巴西终端事业部"。
+// 真实情况: finance 国家组="巴西国家组", 进销存 Cluster="巴西业务部"。
 // 产品名(family=lv3, series=lv4)精确对齐(Spruce / Vantor6)。
-// 期望(修复后): _stockflowActual 按国家组名归一(去 国家组/终端事业部 后缀)匹配 → 筛国家组也能取到进销存量。
+// 期望(修复后): _stockflowActual 按国家组名归一(去 国家组/业务部 后缀)匹配 → 筛国家组也能取到进销存量。
 const os = require('os'), fs = require('fs'), path = require('path');
 const { Engine } = require('../engine-core'); require('../engine-finance');
 let f = 0;
@@ -17,13 +17,13 @@ for (let m = 1; m <= 3; m++) {
   fin.push(['A', 'ACME', '拉美大区', FIN_REP, '巴西', '平板', '平板', LV3, LV4, '收入量_整机', 1500, 2026 * 100 + m, 500]);
 }
 e._buildFin(fin);
-// 进销存 store: cluster 用"…终端事业部"; family=LV3, series=LV4 精确对齐
+// 进销存 store: cluster 用"…业务部"; family=LV3, series=LV4 精确对齐
 // 行: [region,cluster,country,channel,family,line,series,product,model, periodLabel, ymd, sellIn,sellOut,inv,dos]
-const STOCKFLOW_REP = '巴西终端事业部';
+const STOCKFLOW_REP = '巴西业务部';
 const store = [];
 for (let m = 1; m <= 3; m++) {
   const p = '2026-' + String(m).padStart(2, '0');
-  store.push(['拉美终端事业部', STOCKFLOW_REP, '巴西', 'Offline', LV3, '平板', LV4, 'ACME Spruce 3 2025', 'Tarvos-K10DK', p, 2026 * 10000 + m * 100 + 1, 500, 480, 100, 30]);
+  store.push(['拉美业务部', STOCKFLOW_REP, '巴西', 'Offline', LV3, '平板', LV4, 'ACME Spruce 3 2025', 'Tarvos-K10DK', p, 2026 * 10000 + m * 100 + 1, 500, 480, 100, 30]);
 }
 e._buildStore([{ mtime: 1, rows: store }]);
 
@@ -31,9 +31,9 @@ e._buildStore([{ mtime: 1, rows: store }]);
 const all = e._stockflowActual({ year: 2026, fromM: 1, toM: 3 });
 ok('不筛rep: si26=1500(产品对齐)', near(all.si26, 1500), all.si26);
 
-// 筛 finance 国家组名: 修复后应按名归一匹配到进销存的"终端事业部"
+// 筛 finance 国家组名: 修复后应按名归一匹配到进销存的"业务部"
 const filt = e._stockflowActual({ year: 2026, fromM: 1, toM: 3, reps: [FIN_REP] });
-ok('筛"巴西国家组": si26=1500(应归一匹配 巴西终端事业部)', near(filt.si26, 1500), { got: filt.si26, hint: '修复前=0(名字不齐)' });
+ok('筛"巴西国家组": si26=1500(应归一匹配 巴西业务部)', near(filt.si26, 1500), { got: filt.si26, hint: '修复前=0(名字不齐)' });
 ok('筛"巴西国家组": so26=1440', near(filt.so26, 1440), filt.so26);
 
 // 端到端: financeOverview 选该国家组, sell-in 实际应非0

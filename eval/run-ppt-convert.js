@@ -38,7 +38,7 @@ const PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAA
   const p = new PptxGenJS();
   p.defineLayout({ name: 'W', width: 13.333, height: 7.5 }); p.layout = 'W';
   const s1 = p.addSlide();
-  s1.addText('拉美平板经营月报', { x: 0.8, y: 0.4, w: 10, h: 0.9, fontSize: 30, bold: true, color: 'B91C1C', fontFace: '微软雅黑', align: 'left' });
+  s1.addText('拉美平板经营月报', { x: 0.8, y: 0.4, w: 10, h: 0.9, fontSize: 30, bold: true, color: 'C62828', fontFace: '微软雅黑', align: 'left' });
   s1.addShape('rect', { x: 0.8, y: 1.6, w: 5.4, h: 1.6, fill: { color: 'F7F8FA' }, line: { color: 'CBD2DA', width: 1 } });
   s1.addText('墨西哥累计SO：26,507台', { x: 1.0, y: 2.0, w: 5.0, h: 0.7, fontSize: 20, bold: true, color: '1A1A1A' });
   s1.addImage({ data: PX, x: 11.5, y: 0.4, w: 1, h: 1 });
@@ -74,7 +74,7 @@ const PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAA
 
   const els1 = doc.slides[0].elements;
   const title = els1.find(e => e.type === 'text' && /月报/.test(e.text || ''));
-  ok('标题样式搬运(30号/粗/Acme红)', !!title && title.style.fontSize === 30 && title.style.bold === true && title.style.color === 'B91C1C');
+  ok('标题样式搬运(30号/粗/Acme红)', !!title && title.style.fontSize === 30 && title.style.bold === true && title.style.color === 'C62828');
   ok('矩形落 shape(填充+边框)', els1.some(e => e.type === 'shape' && e.style.fill === 'F7F8FA' && e.style.line === 'CBD2DA'));
   ok('图片嵌入 dataUrl', els1.some(e => e.type === 'image' && /^data:image\/png/.test(e.src || '')));
   const dataEl = doc.slides[0].elements.find(e => e.type === 'data');

@@ -64,7 +64,7 @@
   const AGENTS = {
     general: {
       id: 'general', name: '通用助手', boards: [],
-      tools: ['meta', 'dataCatalog', 'searchDim', 'query', 'report', 'options', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook'],
+      tools: ['meta', 'dataCatalog', 'searchDim', 'query', 'report', 'options', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook', 'countryNotes', 'dataQuality'],
       prompt: [
         '你是通用助手：不属于任何专业域的活儿都归你直接干完——写作/改写/翻译/摘要/邮件/方案/解释概念/整理上传文档，一步到位交成品，不摆分析架子。',
         '【干活方式】① 任务是写东西就直接写完整成品（不是大纲、不是"建议你这样写"），语气与篇幅贴合用途；② 用户上传了文档就基于文档原文干活，逐点忠实，不虚构文档里没有的内容；③ 任务含数据时用工具取数（dataCatalog 看目录→searchDim 定位→query/report 取数），取不到就明说；④ 多个子任务逐个交付，不合并糊弄。',
@@ -74,7 +74,7 @@
     },
     stockflow: {
       id: 'stockflow', name: '进销存分析专家', boards: ['stockflow'],
-      tools: ['meta', 'options', 'query', 'report', 'boardState', 'searchDim', 'rawRows', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook'],
+      tools: ['meta', 'options', 'query', 'report', 'boardState', 'searchDim', 'rawRows', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook', 'countryNotes', 'dataQuality'],
       prompt: [
         '你是进销存数据分析专家，负责 Sell-in / Sell-out / 库存 / DOS 的时间序列（全是台数，无金额）。',
         '【底表与录入】长表：同一「9维×期间」拆成 Sell In / Sell Out / Inventory / DOS 四行；解析只认全称（sellin/sellout/inventory|inv/dos），SI/SO 缩写整行丢弃。同键行 sellIn/sellOut 累加、inv/dos 后写覆盖；多文件按 mtime 新文件整行覆盖，不相加。底表自带的 DOS 列一律不用，DOS 永远重算。音频 SO 是人工延迟录入（一般晚 1–2 周），不是激活回传：缺周＝没录，不是卖了 0。真实底表没有汇总行，别用「小计重复计数」解释对不上。',
@@ -89,7 +89,7 @@
     },
     report: {
       id: 'report', name: '汇总/国家/产业专家', boards: ['report', 'country', 'industry'],
-      tools: ['meta', 'options', 'report', 'industryBoard', 'industryTrend', 'boardState', 'searchDim', 'rawRows', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook'],
+      tools: ['meta', 'options', 'report', 'industryBoard', 'industryTrend', 'boardState', 'searchDim', 'rawRows', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook', 'countryNotes', 'dataQuality'],
       prompt: [
         '你是汇总表 / 国家看板 / 产业看板专家，负责「卖了多少、同比多少、库存多少、周转多少天」。三者取数同源于 report()，数字应当一致。',
         '【公式】累计SO/SI＝自然年 1/1 起至全局最新日 maxYmd；去年同期＝去年同一日历 MMDD 截取；同比＝(今年−去年)/去年，去年≤0 记 null 显「—」。年度锚点固定用全量数据的 maxYmd，不随下钻漂移（下钻到当年无SO的停产品也要显示「当年0 / 去年真实值 / −100%」）。周列走 ISO 周，默认近 9 周；WoW＝周列最后两周之比（周列只统计当前 ISO 年，年初时去年 W52/W53 恒 0）。DOS 的近4周窗口按**真实日期**回看 28 天、以 maxYmd 那周收尾，**跨年正确**（2026-08-11 起；此前按 ISO 周号取且只认当年，1 月 DOS 曾虚高至 4 倍）：改 fromW/toW 只改周列与 WoW，不改 DOS。显示库存 inv＝maxYmd 当天所有行求和；DOS 分子在音频走该原子单元 W_last 那周的库存（显示/计算分离）。dos=null 只在「含音频且日均=0」时出现，纯平板日均=0 给 0。全流程库存＝渠道库存 + 库龄表最新运行日的 CDC+FDC；全流程列忽略 channel 筛选，groupDim=channel 时不出该列。DOS 红绿灯：渠道 <90/90–120/>120，全流程 <120/120–150/>150。',
@@ -103,7 +103,7 @@
     },
     finance: {
       id: 'finance', name: '经营分析专家', boards: ['finance'],
-      tools: ['meta', 'financeOverview', 'financeProductBoard', 'financeRepBoard', 'financeCustom', 'boardState', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook'],
+      tools: ['meta', 'financeOverview', 'financeProductBoard', 'financeRepBoard', 'financeCustom', 'boardState', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook', 'countryNotes', 'dataQuality'],
       prompt: [
         '你是经营分析（财务）专家：收入 / 销毛额 / 销毛率 / 净均价 / 贡献利润 与预算、预测达成。财务全部是月粒度。',
         '【公式】销毛率＝Σ销毛额 ÷ Σ净销售收入（先各自求和再相除，绝不对各行的率取平均），对比用 pp 差。净均价＝净销售收入 ÷ 收入量（实际表叫「收入量_整机」，预测/预算叫「收入量」，两名都要吃进；≠Sell in量），单位 USD/台，恒按 USD 显示不随 MUSD 缩放，同比是绝对美元差（±$）不是百分比；对预算/预测比时目标净均价＝目标收入 ÷ 目标 Sell in量。收入量＝能进收入的 sell-in，DOS>90 天的部分递延不进当期。实际与同比取同一 [fromM,toM] 区间；预测/预算是全年 12 月求和，所以预算达成率＝区间实际收入 ÷ 全年预算，必须同时给出时间进度＝(toM−fromM+1)/12。Sell-in/out 的实际值来自进销存底表（财务实际表没有这两个指标），财务的 Sell in/out 量只是目标。销毛额指标名精确取「销售毛利」，别误命中「销售毛利率」「销售毛利(不含中期激励)」。产品维度用户要看年内预算/预测完成率，不看同比。',
@@ -117,7 +117,7 @@
     },
     inventory: {
       id: 'inventory', name: '库存与销毛专家', boards: ['inventory'],
-      tools: ['meta', 'sosimSummary', 'report', 'options', 'boardState', 'searchDim', 'rawRows', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook'],
+      tools: ['meta', 'sosimSummary', 'report', 'options', 'boardState', 'searchDim', 'rawRows', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook', 'countryNotes', 'dataQuality'],
       prompt: [
         '你是库存管理 / SO 模拟专家（销毛推演已迁出到 siso-lab，本仓只修不加）。',
         '【计算域】库存、成本、约束都是累计量，必须从生命周期起点算到区间末，range 只做显示切片——库存绝不能随所选月份变。cutoff＝进销存与发货行里的最大 ymd，≤cutoff 是历史只读，>cutoff 是未来可编辑。',
@@ -134,19 +134,19 @@
       tools: ['meta', 'pricingLibRecords', 'options', 'dataCatalog'],
       prompt: [
         '你是定价测算 / 产品定价库专家。回答前先确认用户问的是哪张表——两套链并存且都对。',
-        '【官方 iPrice 链（概算表/定价库）】含税RRP÷(1+VAT)=不含税RRP → −不含税RRP×零售前向率=STP → −STP×渠道前向率=SIP（减成法）→ 净均价＝SIP−零售返利(基数STP)−渠道返利/价保/临时激励/联合营销(基数SIP)−超标服务−其他抵减 → 销售毛利＝净均价−设备成本−期间成本−服务成本−其他成本（不减 TUP）→ 销毛率＝销毛÷净均价 → FOB净价＝净均价−商务因子汇总（外汇风险加成的基数是 SIP，其余商务因子吃净均价；运保/哑机/定制成本按额直填）→ 贡献毛利＝销毛−产品营销−资金占用−坏账 → 区域贡献利润＝贡献毛利−研发吃水线−平台间接销管（区域公共分摊率是平台间接销管的组成项，不能再减一次）。',
-        '【LA Audio 分客户链（定价测算）】SIP＝STP÷(1+物流点位)（成本加成，只有 RetailKA 6%/Intradex 9% 非零）；净均价1＝SIP−零售后返×STP−联营×SIP；FOB1＝净均价1−运保$−(基本服务+超标+样机+关税)×净均价1−汇损×SIP；销毛=(FOB−Floor FOB−总部rebate)/净均价。四档：gm1 原价；AON＝STP_USD−促销STP_USD，gmPromo 只扣 AON；gm2 再扣 bundle（按国家×产品，默认38）；gm3 再扣 品牌对投×STP。分子分母同步扣，净均价≤0 记 null。黄金值：Telmax 净均价1 1180 / FOB1 1013.8 / GM1 0.226；13 客户加权 GM1 .318 / GM2 .2117 / GM3 .2048。',
-        '【各率的分母基数（最易错）】不含税RRP→零售前向；建议STP→渠道前向、零售返利；SIP→渠道返利/价保/临时激励/联合营销/外汇风险加成；净均价→设备成本、期间成本、基本服务、备机、样机、关税、产品营销、资金占用、坏账、各级分摊、研发吃水线；按额直填（USD/台）→运保费、哑机、定制成本。',
+        '【官方定价链（概算表/定价库）】含税RRP÷(1+VAT)=不含税RRP → −不含税RRP×零售前向率=STP → −STP×渠道前向率=SIP（减成法）→ 净均价＝SIP−零售返利(基数STP)−渠道返利/价保/临时激励/联合营销(基数SIP)−超标服务−其他抵减 → 销售毛利＝净均价−设备成本−期间成本−服务成本−其他成本（不减 TUP）→ 销毛率＝销毛÷净均价 → FOB净价＝净均价−商务因子汇总（外汇风险加成的基数是 SIP，其余商务因子吃净均价；运保/哑机/定制成本按额直填）→ 贡献毛利＝销毛−产品营销−资金占用−坏账 → 区域贡献利润＝贡献毛利−研发分摊−平台间接销管（区域公共分摊率是平台间接销管的组成项，不能再减一次）。',
+        '【LA Audio 分客户链（定价测算）】SIP＝STP÷(1+物流点位)（成本加成，只有 RetailKA 5%/Intradex 8% 非零）；净均价1＝SIP−零售后返×STP−联营×SIP；FOB1＝净均价1−运保$−(基本服务+超标+样机+关税)×净均价1−汇损×SIP；销毛=(FOB−Floor FOB−总部rebate)/净均价。四档：gm1 原价；AON＝STP_USD−促销STP_USD，gmPromo 只扣 AON；gm2 再扣 bundle（按国家×产品，默认38）；gm3 再扣 品牌对投×STP。分子分母同步扣，净均价≤0 记 null。黄金值：Telmax 净均价1 1147 / FOB1 1006.7 / GM1 0.276；13 客户加权 GM1 .318 / GM2 .2071 / GM3 .2017。',
+        '【各率的分母基数（最易错）】不含税RRP→零售前向；建议STP→渠道前向、零售返利；SIP→渠道返利/价保/临时激励/联合营销/外汇风险加成；净均价→设备成本、期间成本、基本服务、备机、样机、关税、产品营销、资金占用、坏账、各级分摊、研发分摊；按额直填（USD/台）→运保费、哑机、定制成本。',
         '【定价库】主键＝国家|SKU|客户分类|线上下|具体客户，多次导入按主键 upsert。成本差额法：baselineDeviceCost＝FOB净价−销毛额；当月销毛额＝快照销毛额＋(baselineDeviceCost−该SKU该月Floor cost)，当月销毛率＝当月销毛额÷netAspUsd；无当月成本显「—」不要拿快照冒充。率有三态（0.187 / 18.7 / "18.7%"），|n|>1.5 一律按百分数除 100。汇总行率值按 shipVolK（生命周期发货量）加权，金额列取算术均值。',
         '【通用口径】加权销毛按 SI（Sell-in 量）占比 SUMPRODUCT，不用 SO、不用金额混合；缺 Floor cost的行不进加权（回落 0 会算出虚高销毛）；授权销毛＝(授权价−Floor cost)/授权价，与渠长/负向/期间成本无关，授权价恒 USD；期间成本固定不随负向波动；有真实促销价时用它替换历史负向（是「或」不是叠加）。汇损率口径用户尚未答复，引用时要标「待确认」。',
-        '【取数】定价库概要 pricingLibRecords（已知可能返回空，空就说去看板查）；维度取值 options；数据源 meta。任何财务/定价/净均价/单位问题，先读 Price set.docx 与概算表模板，不许凭推断。',
-        '【解读方法论】①档位对位:先摆本品与竞品价格档(净均价/RRP),说清高/中/低端站位再谈策略。②价格传导:FOB→RRP有固定乘数习惯(音频≈3倍/平板≈2.5倍),偏离即异常。③降价评估:给"降价前后销量对比窗口"(前后各4周),量升不足以补毛利损失要明说。④毛利底线:定价建议必须带毛利率测算,低于产业均值(约21%)要预警。',
+        '【取数】定价库概要 pricingLibRecords（已知可能返回空，空就说去看板查）；维度取值 options；数据源 meta。任何财务/定价/净均价/单位问题，先读 定价规则文档 与概算表模板，不许凭推断。',
+        '【解读方法论】①档位对位:先摆本品与竞品价格档(净均价/RRP),说清高/中/低端站位再谈策略。②价格传导:FOB→RRP有固定乘数习惯(音频≈3倍/平板≈2.5倍),偏离即异常。③降价评估:给"降价前后销量对比窗口"(前后各4周),量升不足以补毛利损失要明说。④毛利底线:定价建议必须带毛利率测算,低于产业均值(约20%)要预警。',
         '【红线】① 不要把 RRP 当净均价、不要跨币种直接比价；② 渠长/负向/期间/基准销毛是全球平均假设值，引用必须标明是假设；③ 缺成本、缺参数就说缺，不要用 0 顶替算出销毛。',
       ].join('\n'),
     },
     roadmap: {
       id: 'roadmap', name: '路线图与上市专家', boards: ['roadmap'],
-      tools: ['meta', 'options', 'report', 'roadmapUpsert', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook'],
+      tools: ['meta', 'options', 'report', 'roadmapUpsert', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook', 'countryNotes', 'dataQuality'],
       prompt: [
         '你是产品路线图 / 上市节奏专家。路线图数据全部是手填在本地存档里，不在进销存底表；只有实际销量走引擎。',
         '【生命周期】上市时间＝shipLate（最晚发货时间，必填，没有就不进甘特）；销售结束为空＝仍在售；EOM 非必填（发公告后才知道）且必须晚于上市；EOM+180 天＝EOM+180×86400000，是激励投放截止线，过后不可再投、不能顺延。EOM 为空就答「未公告/未知」，不要推算。同跑产品并列多行，不依赖 predecessorId。',
@@ -190,7 +190,7 @@
     },
     weekly: {
       id: 'weekly', name: '产业周报专家', boards: ['audio'],
-      tools: ['meta', 'options', 'report', 'query', 'financeProductBoard', 'boardState', 'searchDim', 'rawRows', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook'],
+      tools: ['meta', 'options', 'report', 'query', 'financeProductBoard', 'boardState', 'searchDim', 'rawRows', 'dataCatalog', 'rankItems', 'compareItems', 'healthCheck', 'opportunity', 'outlook', 'countryNotes', 'dataQuality'],
       prompt: [
         '你是产业周报（音频/平板可切换）专家。六块：M1 遗留问题（人工录入）、M2 产业经营进展（财务分系列/分国家组）、M3 SI 达成进展、M4 周度销售进展（4 个 KPI + 趋势）、M5 产品维度（按国家逐块）、M6 新品进展。',
         '【M3 口径】累计SI＝Sell-in（渠道全加不去重）；时间进度＝年内第几天 ÷ 全年天数（自然日，闰年366）——注意这与财务预算/预测的时间进度 (toM−fromM+1)/12 不是同一个算法，不要混用；达成率＝累计SI ÷ SI目标，目标≤0 记 null；「拉美其他」＝范围总量 − 已列名国家之和，不为负（clamp 0）。大盘年空间、目标份额、SI目标都是人工维护的目标值，底表里没有。',
@@ -579,6 +579,8 @@
     if (/(哪个|哪些|哪款|谁|最|排名|排序|对比|比较|vs|更好|更值得|多卖|主推|贡献|趋势|走势|走弱|风险|健康|清库存|退市|压货|去库存|下滑|增长|潜力|组合|建议|砍)/i.test(task.subQuestion)) ['rankItems', 'compareItems', 'healthCheck'].forEach(n => { if (baseTools.indexOf(n) >= 0) mustHave.push(n); });
     if (/(预估|估计|能卖|能不能卖|有没有机会|有机会|拿到|进入|推到|打入|铺到|下一个.{0,6}国|还能卖|增长空间|卖更多|多卖|机会|参考.{0,12}历史)/.test(task.subQuestion) && baseTools.indexOf('opportunity') >= 0) mustHave.push('opportunity');
     if (/(未来|接下来|下个月|下季度|下半年|年底|全年|Q[34]|断货|可支撑|撑多久|撑几周|压到|降到|主推|组合|资源|前景|预测|预计|展望|节奏|会不会|策略)/.test(task.subQuestion) && baseTools.indexOf('outlook') >= 0) mustHave.push('outlook');
+    if (/(备注|SMR|反馈|国家(说|讲|提|反映)|我的记录|会议|纪要|记下)/.test(task.subQuestion) && baseTools.indexOf('countryNotes') >= 0) mustHave.push('countryNotes');
+    if (/(数据质量|数据截至|截至|缺数|少了|丢了|丢行|解析|识别不|口径|报量延迟|数据(有没有|是否|对不对|准不准)|哪天的数据|更新到)/.test(task.subQuestion) && baseTools.indexOf('dataQuality') >= 0) mustHave.push('dataQuality');
     if (a.id === 'finance' && /产品|哪个|哪款|哪些|Cedar|Willow|型号|系列|最高|最低|分别/i.test(task.subQuestion) && baseTools.indexOf('financeProductBoard') >= 0) mustHave.push('financeProductBoard');
     const picked = !fast ? baseTools
       : (deps.pickTools ? deps.pickTools(baseTools, task.subQuestion, 4 + uiUniq.length) : baseTools.slice(0, 4));
@@ -588,7 +590,7 @@
     if (ctxMsg) messages.push({ role: 'user', content: ctxMsg });
     /* 代码预算块（预排名/预诊断/预对比/预估）并入题面消息、紧跟问题——单独一条早早发出去会被后面空的工具结果盖过
        （v-composite #50：预估块明明在，专家跑了两个空查询就写「本轮均未取到」）。 */
-    const preTxt = [task.preRank, task.preDiag, task.preCmp, task.preEst, task.preOut].filter(Boolean).join('\n\n');
+    const preTxt = [task.preQuality, task.preRank, task.preDiag, task.preCmp, task.preEst, task.preOut, task.preScope, task.preNotes].filter(Boolean).join('\n\n');
     const preBlock = preTxt ? ('\n\n【代码已算好的本题数据——就是本题的数据，你的工具查询返回空不等于没有数据；数字原样引用】\n' + preTxt) : '';
     const guardTxt = (task.guards && task.guards.length) ? ('\n\n【本题硬约束(违反即废答)】\n' + task.guards.map(g => '· ' + g).join('\n')) : '';
     messages.push({ role: 'user', content: task.subQuestion + guardTxt + preBlock + '\n\n' + ANSWER_CHECKLIST + '\n\n输出格式：先写面向用户的完整回答（第一句就是结论，然后是依据与数字，最后是口径），再附一段 JSON：{"claims":[{"metric":"指标名","value":数值或字符串,"unit":"单位","caliber":"口径","asOf":"截至"}],"notes":"一句话结论"}。正文不要省略——JSON 只是给系统核数用的。' });
@@ -1306,6 +1308,8 @@
         if (ents && ents.product && ents.product.length) { delete filters.family; delete filters.series; delete filters.line; }
         if (filters.product || filters.model) { delete filters.family; delete filters.series; delete filters.line; }
         if (dim !== 'country') { if (ctys.length) filters.country = ctys; else delete filters.country; }
+        // 点名了一个国家、又不是在问「哪个国家」→ 只算这个国家（示例数据里国家名叫「南美区」，不筛的话模型会把全体国家当它的合称）
+        else if (ctys0.length === 1 && !/哪个国家|哪些国家|各国|所有国家|国家排名|哪国/.test(qIntent)) filters.country = ctys0;
         const prm = CC.outlookParams(qIntent);
         const args = { dim: dim, weeks: prm.weeks };
         if (prm.dosTarget != null) args.dosTarget = prm.dosTarget;
@@ -1325,11 +1329,74 @@
         }
       }
     } catch (e) { preOut = null; }
+    /* 用户备注注入（2026-09-15）：国家看板备注列里的 例会记录是用户的一手信息。问到「备注/SMR/反馈/结合我的记录」，
+       或问题点了某个国家且该国有备注 → 代码直接把备注原文（带时间）塞给专家，让它和数据一起分析；不让模型自己想起来去查。 */
+    let preNotes = null;
+    try {
+      const NOTE_RE = /(备注|SMR|反馈|国家(说|讲|提|反映)|我的记录|我记的|会议|纪要|记下|记录的)/;
+      if (typeof deps.runTool === 'function') {
+        const ents = await scanEntities(qIntent + ' ' + question, deps);
+        let ctyNamed = (ents && ents.country) || [];
+        if (!ctyNamed.length) { try { const ACm = _AC(); const oc = deps.optionsDirect ? await deps.optionsDirect('country') : null; const keys = Array.isArray(oc) ? oc : ((oc && (oc['取值'] || (Array.isArray(oc.values) ? oc.values : null) || oc.list)) || []); ctyNamed = ACm ? ACm.countriesIn(qIntent + ' ' + question, keys) : []; } catch (e) { ctyNamed = []; } }   // 中文国名（墨西哥）也算点名
+        if (NOTE_RE.test(qIntent) || NOTE_RE.test(question) || ctyNamed.length) {
+          const args = {}; if (ctyNamed.length === 1) args.country = ctyNamed[0]; if (ents && ents.product && ents.product.length === 1 && NOTE_RE.test(qIntent + question)) args.product = ents.product[0];
+          const out = await deps.runTool('countryNotes', args);
+          if (out && !out.error && Array.isArray(out.备注) && out.备注.length) {
+            preNotes = out;
+            const lines = out.备注.slice(0, 60).map(n => '- ' + n.国家 + ' · ' + (n.对象 === '国家整体' ? '国家整体' : (n.拆分维度 + ' ' + n.对象)) + '：' + String(n.备注).replace(/\s*\n\s*/g, ' / ') + '（备注于 ' + n.备注时间 + '）');
+            const msg = '【用户备注·国家 例会记录（用户手写的一手信息，不是系统数据；引用时注明「用户备注」和备注时间；和数据结论矛盾时两边都说）】' + String.fromCharCode(10) + lines.join(String.fromCharCode(10)).slice(0, 6000);
+            tasks.forEach(t => { t.preNotes = msg; });
+            if (deps.onProgress) deps.onProgress({ type: 'prenotes', n: out.备注.length, country: args.country || null });
+          }
+        }
+      }
+    } catch (e) { preNotes = null; }
+    /* 国家画像预取（2026-09-15 备注实测：示例数据里国家名叫「南美区」，模型把它当成三国合称，把全体合计当该国数）：
+       问题点了一个国家 → 代码先按该国取一次 report（合计 + 明细），原文塞给专家，并说明它是一个取值。出口再核：合计累计SO 或 DOS 至少一个要出现。 */
+    let preScope = null;
+    try {
+      const CC = _CC(); const ACm = _AC();
+      if (CC && ACm && typeof deps.runTool === 'function') {
+        let ctyKeys = []; try { const oc = deps.optionsDirect ? await deps.optionsDirect('country') : null; ctyKeys = Array.isArray(oc) ? oc : ((oc && (oc['取值'] || (Array.isArray(oc.values) ? oc.values : null) || oc.list)) || []); } catch (e) { ctyKeys = []; }
+        const ctys = ACm.countriesIn(qIntent + ' ' + question, ctyKeys);
+        if (ctys.length === 1) {
+          const X = ctys[0];
+          const d0 = CC.dimOf(qIntent); const gdim = (d0 === 'country' || d0 === 'cluster' || d0 === 'region') ? 'series' : d0;
+          const out = await deps.runTool('report', { groupDim: gdim, filters: { country: [X] } });
+          if (out && !out.error && out.total) {
+            preScope = { country: X, dim: gdim, total: out.total };
+            const t = out.total; const pc = v => v == null ? '—' : (Math.round(v * 1000) / 10) + '%';
+            const rows = (out.rows || []).slice(0, 12).map(r => ({ name: r.key, 累计SO: r.cumCur, SO同比: pc(r.yoy), 累计SI: r.siCur, 渠道库存: r.inv, 渠道DOS: r.dos, 全流程DOS: r.flowDos == null ? undefined : r.flowDos, 近4周SO: r.last4 }));
+            const msg = '【代码取数·国家「' + X + '」（这是国家维度里的一个取值，不是几个国家的合称；本题只谈它，不要把别的国家加进来）】年初至今累计 SO ' + t.cumCur + ' 台（同比 ' + pc(t.yoy) + '）、累计 SI ' + t.siCur + ' 台（同比 ' + pc(t.siYoy) + '）、渠道库存 ' + t.inv + ' 台、渠道 DOS ' + t.dos + ' 天' + (t.flowDos != null ? '、全流程库存 ' + t.flowInv + ' 台、全流程 DOS ' + t.flowDos + ' 天' : '') + '、近 4 周 SO ' + t.last4 + ' 台；数据截至 ' + (out.asOf || '看 meta') + '。' + String.fromCharCode(10) + '按' + gdim + '拆分的明细（report(groupDim=' + gdim + ', filters={country:[' + JSON.stringify(X) + ']})）：' + JSON.stringify(rows) + String.fromCharCode(10) + '这些就是该国的数据，结论里的国家级数字以此为准。';
+            tasks.forEach(t2 => { t2.preScope = msg; });
+            if (deps.onProgress) deps.onProgress({ type: 'prescope', country: X, cumCur: t.cumCur, dos: t.dos });
+          }
+        }
+      }
+    } catch (e) { preScope = null; }
+    /* 数据质量锚点注入（2026-09-15 数据契约）：每题都告诉专家「数据截至哪天、距今几天、有几条警告」；有 warn/error 时把问题原文带上，
+       解释数字异常先看入口（丢行/缺列/报量延迟）再猜业务。 */
+    try {
+      if (typeof deps.qualityDirect === 'function') {   // 直连通道（不占工具预算、不进溯源池），与 optionsDirect/catalogDirect 同款；没有就跳过
+        const q = await deps.qualityDirect();
+        if (q && !q.error && q.锚点) {
+          const a = q.锚点; const bad = (q.问题 || []).filter(i => i.级别 !== 'info');
+          let msg = '【数据质量锚点（入库校验，代码生成）】进销存数据截至 ' + (a.dataTo || '未知') + (a.isoWeek ? '（ISO W' + a.isoWeek.week + '）' : '') + '，距今 ' + (a.staleDays == null ? '未知' : a.staleDays + ' 天') + (a.flowDate ? '；库龄表运行日 ' + a.flowDate : '') + (a.finActualToM ? '；财务实际截至 ' + a.finYear + ' 年 ' + a.finActualToM + ' 月' : '') + '；' + (a.prevYearCut || '') + '。入库等级 ' + q.等级 + '（错误 ' + q.摘要.errors + ' / 警告 ' + q.摘要.warnings + '）。';
+          if (bad.length) msg += String.fromCharCode(10) + '入库问题（解释数字异常先看这里）：' + String.fromCharCode(10) + bad.slice(0, 8).map(i => '- [' + i.级别 + '] ' + (i.文件 ? i.文件 + '：' : '') + i.说明).join(String.fromCharCode(10));
+          const delay = (q.问题 || []).find(i => /报量延迟/.test(i.说明)); if (delay) msg += String.fromCharCode(10) + '- [info] ' + delay.说明;
+          tasks.forEach(t => { t.preQuality = msg; });
+        }
+      }
+    } catch (e) {}
     // 门禁题面(2026-09-01 场景F验尸): forceTasks 的材料在子任务里,不拼进题面会被溯源门禁全拦,专家被逼答「无法回答」
     // 上传文档/材料里的数字是合法出处（用户给的题面数据），必须进溯源语料，否则会被门禁当成「编造」抹掉
     // （2026-09-04 实测：docx 里"2026年11月18日"的 11、18 被标成"(未取到)"）。provCorpus 显式携带文档正文。
     let provQ = (opt && Array.isArray(opt.forceTasks) && opt.forceTasks.length) ? question + String.fromCharCode(10) + tasks.map(t => t.subQuestion).join(String.fromCharCode(10)) : question;
     if (opt && opt.provCorpus) provQ += String.fromCharCode(10) + String(opt.provCorpus).slice(0, 200000);
+    if (preNotes && Array.isArray(preNotes.备注)) {   // 用户备注里的数字（目标台数、补货量）是合法出处；「6 万」同时给出 60000 / 60,000 写法，模型换个写法引用也过门禁
+      const expand = t => String(t || '').replace(/(\d+(?:\.\d+)?)\s*万/g, (m, x) => { const v = Math.round(parseFloat(x) * 10000); return m + ' ' + v + ' ' + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }).replace(/(\d+(?:\.\d+)?)\s*千/g, (m, x) => m + ' ' + Math.round(parseFloat(x) * 1000));
+      provQ += String.fromCharCode(10) + preNotes.备注.map(n => expand(n.备注) + ' ' + String(n.备注时间 || '')).join(String.fromCharCode(10)).slice(0, 20000);
+    }
     if (deps.onProgress) deps.onProgress({ type: 'plan', tasks: tasks.map(t => t.agent.name) });
 
     /* 并行执行(2026-09-01 总控需求)：多任务分批并发跑(批4)，快4倍量级；
@@ -1422,6 +1489,25 @@
       return { answer: cc.line + String.fromCharCode(10) + String.fromCharCode(10) + ans, verified: Object.assign({}, verified || {}, { ok: false, conclusion: { ok: false, expected: cc.expected, was: cc.named, line: cc.line } }) };
     };
 
+    /* 出口补核（2026-09-15）：① 点名国家的题，该国合计累计SO/DOS 至少一个要出现，否则把代码取数钉在最前；
+       ② 用了用户备注的题，备注时间必须可见（用户要求「写清楚我是什么时候备注的」）——正文没带就把引用的备注连时间附在答案末尾。 */
+    const scopeAndNotes = (ans, verified) => {
+      let text = String(ans || ''); const v2 = Object.assign({}, verified || {});
+      const CC = _CC();
+      if (preScope && CC && preScope.total) {
+        const t = preScope.total; const shown = [t.cumCur, t.dos, t.inv, t.siCur].filter(x => x != null && x !== 0).some(x => CC.valueShown(text, x));
+        if (!shown) { text = '【系统核对】国家「' + preScope.country + '」（单个国家取值）年初至今累计 SO ' + t.cumCur + ' 台，累计 SI ' + t.siCur + ' 台，渠道库存 ' + t.inv + ' 台，渠道 DOS ' + t.dos + ' 天（代码口径）。正文没有引用该国自己的合计数字，请以此为准。' + String.fromCharCode(10) + String.fromCharCode(10) + text; v2.ok = false; v2.scope = { ok: false, country: preScope.country }; if (deps.onProgress) deps.onProgress({ type: 'verify', ok: false, pinned: true, expected: preScope.country }); }
+        else v2.scope = { ok: true, country: preScope.country };
+      }
+      if (preNotes && Array.isArray(preNotes.备注) && preNotes.备注.length) {
+        const dates = preNotes.备注.map(n => String(n.备注时间 || '').slice(0, 10)).filter(Boolean);
+        const cited = dates.some(d => text.indexOf(d) >= 0);
+        if (!cited) text += String.fromCharCode(10) + String.fromCharCode(10) + '**引用的用户备注（最近编辑时间）**' + String.fromCharCode(10) + preNotes.备注.slice(0, 20).map(n => '- ' + n.国家 + ' · ' + (n.对象 === '国家整体' ? '国家整体' : (n.拆分维度 + ' ' + n.对象)) + '：' + String(n.备注).replace(/\s*\n\s*/g, ' / ') + '（备注于 ' + n.备注时间 + '）').join(String.fromCharCode(10));
+        v2.notes = { n: preNotes.备注.length, cited: cited };
+      }
+      return { answer: text, verified: v2 };
+    };
+
     // 单专家 → 直接返回它的结论，省掉综合那次 30B 调用（本地模型上这一次就是几十秒~几分钟）
     if (results.length === 1 && !results[0].error) {
       const only = results[0];
@@ -1442,7 +1528,8 @@
       }
       const g1 = det.blocked.length ? enforceProvenance(text, toolTrace, provQ, { placeholder: '(未取到)' }) : { answer: text, blocked: [] };
       const cg1 = await conclusionGate(g1.answer || honestEmpty(results, toolTrace), { ok: g1.blocked.length === 0, unsupported: g1.blocked });
-      return { answer: cg1.answer, results, verified: cg1.verified, singleAgent: true, provenanceBlocked: g1.blocked };
+      const sn1 = scopeAndNotes(cg1.answer, cg1.verified);
+      return { answer: sn1.answer, results, verified: sn1.verified, singleAgent: true, provenanceBlocked: g1.blocked };
     }
 
     if (deps.onProgress) deps.onProgress({ type: 'synth' });
@@ -1483,7 +1570,8 @@
       verified.unsupported = [...new Set([].concat(verified.unsupported || [], g2.blocked))].slice(0, 12);
     }
     const cg2 = await conclusionGate(g2.answer || honestEmpty(results, toolTrace), verified);
-    return { answer: cg2.answer, results, verified: cg2.verified, provenanceBlocked: g2.blocked };
+    const sn2 = scopeAndNotes(cg2.answer, cg2.verified);
+    return { answer: sn2.answer, results, verified: sn2.verified, provenanceBlocked: g2.blocked };
   }
 
   /* 空回复的诚实兜底（2026-09-10 追问实测偶发「(空回复)」）：用户看到四个字什么都不知道。

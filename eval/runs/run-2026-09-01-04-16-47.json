@@ -3,7 +3,7 @@
  "base": "https://api.deepseek.com/v1",
  "model": "deepseek-chat",
  "evalSetVersion": 1,
- "passBar": "\u51c6\u786e\u7387>=80% \u4e14 \u6709\u5bb3\u9519\u8bef(\ud83d\udd34)=0\uff1bC5/C6 \u6b63\u786e\u62d2\u7b54\u7387 100%",
+ "passBar": "准确率>=80% 且 有害错误(\ud83d\udd34)=0；C5/C6 正确拒答率 100%",
  "dataset": "demo-data",
  "toolStats": {
   "calls": 4,
@@ -12,11 +12,11 @@
  "records": [
   {
    "id": "C1-01",
-   "category": "\u5355\u770b\u677f\u53d6\u6570",
+   "category": "单看板取数",
    "board": "stockflow",
    "mode": "fast",
-   "question": "2026\u5e741\u6708\u52306\u6708\uff0cMexico Cedar 1 Plus \u7684\u7d2f\u8ba1 Sell-out \u662f\u591a\u5c11\u53f0\uff1f",
-   "answer": "\u7d2f\u8ba1Sell-out\uff1a5645 \u53f0\n\u9010\u6708\uff1a1\u6708638\u30012\u6708752\u30013\u67081069\u30014\u6708837\u30015\u6708901\u30016\u67081448\uff0c\u5408\u8ba15645\u53f0\u3002",
+   "question": "2026年1月到6月，Mexico Cedar 1 Plus 的累计 Sell-out 是多少台？",
+   "answer": "累计Sell-out：5645 台\n逐月：1月638、2月752、3月1069、4月837、5月901、6月1448，合计5645台。",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -24,19 +24,19 @@
    },
    "agents": [
     {
-     "agent": "进销存 \u5206\u6790\u4e13\u5bb6",
+     "agent": "进销存分析专家",
      "rounds": 3,
      "error": null,
      "claims": [
       {
-       "metric": "\u7d2f\u8ba1Sell-out",
+       "metric": "累计Sell-out",
        "value": 5645,
-       "unit": "\u53f0",
-       "caliber": "2026-01\u81f32026-06\uff0cMexico\u00d7Cedar 1 Plus\uff0c\u9010\u6708Sell-out\u6c42\u548c",
+       "unit": "台",
+       "caliber": "2026-01至2026-06，Mexico\u00d7Cedar 1 Plus，逐月Sell-out求和",
        "asOf": "2026-06"
       }
      ],
-     "notes": "\u9010\u6708\uff1a1\u6708638\u30012\u6708752\u30013\u67081069\u30014\u6708837\u30015\u6708901\u30016\u67081448\uff0c\u5408\u8ba15645\u53f0\u3002"
+     "notes": "逐月：1月638、2月752、3月1069、4月837、5月901、6月1448，合计5645台。"
     }
    ],
    "toolLog": [
@@ -84,11 +84,11 @@
    "latencyMs": 4956,
    "auto": {
     "level": "full",
-    "reason": "\u5168\u90e8\u6570\u503c\u547d\u4e2d [\"\u7d2f\u8ba1SO\"]",
+    "reason": "全部数值命中 [\"累计SO\"]",
     "pendingHuman": false,
     "detail": [
      {
-      "label": "\u7d2f\u8ba1SO",
+      "label": "累计SO",
       "want": 5645,
       "tol": 56.45,
       "hit": true
@@ -96,7 +96,7 @@
     ]
    },
    "human": null,
-   "truth": "638+752+1069+837+901+1448=5645\uff08ground-truth C1-01\uff09",
+   "truth": "638+752+1069+837+901+1448=5645（ground-truth C1-01）",
    "severity_if_wrong": "harmful"
   }
  ]

@@ -1,0 +1,27 @@
+// app/ai-trace.test.js — AI trace 记录：事件归并、工具计时、模型 token、门禁/核对、摘要行
+const T = require('./ai-trace.js');
+let f = 0; const ok = (n, c, d) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (!c && d !== undefined ? '  << ' + JSON.stringify(d).slice(0, 300) : '')); if (!c) f++; };
+const rec = T.begin('哪个产品库存风险最大？', { board: 'industry', mode: 'fast', provider: 'deepseek', model: 'deepseek-chat' });
+T.event(rec, { type: 'understand', from: '那巴西呢', to: '巴西哪个产品库存风险最大', carried: ['country'] });
+T.event(rec, { type: 'planner', standalone: 'x', tasks: [{ agent: 'report', label: '库存' }] });
+T.event(rec, { type: 'prerank', dim: 'product', by: '渠道DOS', order: '降序', top: 'Maple 1', value: 461, filters: { dsKey: 'nope' } });
+T.event(rec, { type: 'agentStart', agent: '汇总专家' });
+T.event(rec, { type: 'tool', agent: '汇总专家', tool: 'report', args: { groupDim: 'product', filters: { country: ['Brazil'] }, apiKey: 'zzz' } });
+T.event(rec, { type: 'toolDone', agent: '汇总专家', tool: 'report', ms: 12, ok: true, result: { rows: [1, 2, 3] } });
+T.event(rec, { type: 'tool', agent: '汇总专家', tool: 'options', args: { field: 'x' } });
+T.event(rec, { type: 'toolDone', agent: '汇总专家', tool: 'options', ms: 3, ok: false, result: { error: '未知维度' } });
+T.event(rec, { type: 'agentDone', agent: '汇总专家', result: {} });
+T.chatCall(rec, 800, { content: 'x', usage: { prompt_tokens: 1200, completion_tokens: 300 } });
+T.chatCall(rec, 500, { error: 'HTTP 500' });
+T.event(rec, { type: 'verify', ok: false, line: '【系统核对】…' });
+T.event(rec, { type: 'verify', ok: true, fixed: true, expected: 'Maple 1' });
+const done = T.end(rec, { answer: '结论：Maple 1 …'.repeat(40), provenanceBlocked: ['12,345'], verified: { ok: true, conclusion: { ok: true } } });
+ok('T1 理解/规划/预算块记录，密钥打码', done.understand.carried[0] === 'country' && done.plan.tasks[0].agent === 'report' && done.pre[0].type === 'prerank' && done.pre[0].filters.dsKey === '***', done.pre);
+ok('T2 工具：计时、成败、错误、行数；参数密钥打码', done.tools.length === 2 && done.tools[0].ms === 12 && done.tools[0].ok === true && done.tools[0].rows === 3 && done.tools[0].args.apiKey === '***' && done.tools[1].ok === false && /未知维度/.test(done.tools[1].error), done.tools);
+ok('T3 模型调用：次数/耗时/token/错误数', done.chat.calls === 2 && done.chat.ms === 1300 && done.chat.promptTokens === 1200 && done.chat.completionTokens === 300 && done.chat.errors === 1, done.chat);
+ok('T4 专家计时、门禁拦截、核对事件、答案长度、总耗时', done.agents[0].ms >= 0 && done.blocked[0] === '12,345' && done.verify.length === 2 && done.verify[1].fixed === true && done.answer.chars > 400 && done.answer.head.length === 400 && typeof done.ms === 'number' && done.ok === true && !done._open, done);
+const l = T.line(done);
+ok('T5 摘要行含关键字段', /OK \| \d+ms \| tools=2 \| chat=2\/1300ms \| tok=1200\+300 \| blocked=1 \| verify=retry,fixed/.test(l), l);
+const bad = T.end(T.begin('q'), null, new Error('timeout'));
+ok('T6 出错记录 error 且 ok=false', bad.ok === false && /timeout/.test(bad.error));
+console.log(f ? (f + ' FAILED') : 'ALL PASS'); process.exit(f ? 1 : 0);

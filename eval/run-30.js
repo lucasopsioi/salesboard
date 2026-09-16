@@ -142,6 +142,7 @@ const CONCL = /(结论|建议|应该|优先|多卖|主推|倾向|更值得|推�
     runTool: async (n, a) => { const fn = R[n]; return fn ? await fn(a) : { error: '未知工具: ' + n }; },
     optionsDirect: async (field) => R.options({ field }),
     catalogDirect: async () => { try { return engine.catalog(); } catch (e) { return null; } },
+    qualityDirect: async () => { try { return await R.dataQuality(); } catch (e) { return null; } },
     provRetry: true, parallel: true,
     schemas: AD.TOOL_SCHEMAS, buildToolSpecs: AD.buildToolSpecs, pickTools: AD.pickTools, parseToolCall: AD.parseToolCall,
     snapshot: async () => '', filters: () => null, boardLabel: () => '产业看板',

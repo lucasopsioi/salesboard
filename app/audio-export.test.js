@@ -136,7 +136,7 @@ const grpModel = {
   week: '2026-W34', industryLabel: '平板',
   fin: { note: 'n', tables: [
     { title: '分产品系列', header: ['系列', '25年收入', '26年收入'], rows: [['平板合计', '$8,191,846.0', '$12,445,134.0']], totalIdx: 0 },
-    { title: '分国家组', header: ['系列', '25年收入', '26年收入'], rows: [['中美加勒比国家组', '$1,000.0', '$2,000.0']], totalIdx: 0 }] },
+    { title: '分国家组', header: ['系列', '25年收入', '26年收入'], rows: [['中美区国家组', '$1,000.0', '$2,000.0']], totalIdx: 0 }] },
   countries: [
     { name: '巴西', header: ['Product', '26累计SO', '库存'], rows: [['Maple 2', '8,492', '1,200']] },
     { name: '墨西哥', header: ['Product', '26累计SO', '库存'], rows: [['Willow 4', '12', '9']] }],
@@ -214,7 +214,7 @@ ok('V3-2 只有一张外层大表框住全部内容(嵌套数据表除外)', (()
 })());
 ok('V3-3 大表锁 1200px(默认页宽) + table-layout:fixed', /<table[^>]*width="1200"[^>]*table-layout:fixed/.test(v3h.replace(/style="([^"]*)"/g, (a, b) => 'style="' + b + '" ' + b)));
 ok('V3-4 重点关注 6 列表头齐全', ['类型', '重点工作/通知', '进展', '状态', '截止时间', '涉及国家组/国家'].every(t => v3h.indexOf(t) >= 0));
-ok('V3-5 超期/有风险标红', v3h.indexOf('color:#B91C1C">有风险') >= 0 || /color:#B91C1C[^>]*>[^<]*有风险|有风险[\s\S]{0,80}#B91C1C/.test(v3h));
+ok('V3-5 超期/有风险标红', v3h.indexOf('color:#C62828">有风险') >= 0 || /color:#C62828[^>]*>[^<]*有风险|有风险[\s\S]{0,80}#C62828/.test(v3h));
 ok('V3-6 财务标题行带月度刷新与预测版本', v3h.indexOf('月度刷新-2026-06（预测为6月预测）') >= 0);
 ok('V3-7 叙述句首「xxx：」加粗', v3h.indexOf('<b>大区整体销售：</b>') >= 0 && v3h.indexOf('<b>墨西哥：</b>') >= 0);
 ok('V3-8 系列+国家组+六国 同结构组共用列宽(≥4 张逐列一致,合计 1184)', (() => {
@@ -238,7 +238,7 @@ const wideH = ['系列'].concat(Array.from({ length: 15 }, (_, i) => '指标' + 
 const wideR = t => [[t].concat(Array.from({ length: 15 }, () => '$12,445,134.0'))];
 const fitM = { title: 'T', greet1: 'g', finTitle: 'F', fin: { tables: [
   { title: 'A', header: wideH, rows: wideR('平板合计'), totalIdx: 0 },
-  { title: 'B', header: ['国家组'].concat(wideH.slice(1)), rows: wideR('中美加勒比国家组'), totalIdx: 0 }] } };
+  { title: 'B', header: ['国家组'].concat(wideH.slice(1)), rows: wideR('中美区国家组'), totalIdx: 0 }] } };
 const fitH = AX.buildWeeklyV3Html(fitM, 'data');
 ok('V3-15 宽表绝不拆段(无「上表续」),单张 16 列完整表', fitH.indexOf('上表续') < 0 && (() => {
   const cg = [...fitH.matchAll(/<colgroup>([^]*?)<\/colgroup>/g)].map(g => (g[1].match(/<col /g) || []).length);

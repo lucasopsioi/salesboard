@@ -142,7 +142,7 @@ ok('A13 正常幅度不受影响', W.fmtPct(0.082, 0) === '+8%', W.fmtPct(0.082,
   ok('G4 DOS名单去重且保留首个值(行序=SO高→低)', c('dosOver', { x: 120 }) === 'Spruce系列(130天)、Maple系列(150天)', c('dosOver', { x: 120 }));
   const ctx2 = { scopes: { rep: { total: {}, rows: [{ key: '巴西国家组', wow: 0.06, weekly: [], hasAu: 0 }, { key: '墨西哥国家组', wow: -0.05, weekly: [], hasAu: 0 }] } } };
   ok('G5 国家组后缀剥掉', W.resolveChip({ id: 'topRise', scope: { level: 'rep' } }, ctx2) === '巴西(+6%)', W.resolveChip({ id: 'topRise', scope: { level: 'rep' } }, ctx2));
-  ok('G6 终端事业部后缀剥掉', W.shortGeo('拉美终端事业部') === '拉美');
+  ok('G6 业务部后缀剥掉', W.shortGeo('拉美业务部') === '拉美');
   // family 层分组行的 series 是组内任取的,不许映射
   const ctx3 = { scopes: { family: { total: {}, rows: [{ key: 'Cedar', series: '组内随机一条', wow: 0.05, weekly: [], hasAu: 0 }] } } };
   ok('G7 family 层保持原名不映射', W.resolveChip({ id: 'topRise', scope: { level: 'family' } }, ctx3) === 'Cedar(+5%)');

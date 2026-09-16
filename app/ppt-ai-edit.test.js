@@ -29,8 +29,8 @@ ok('J2 容忍前后废话', !!A.parsePatch('好的，改动如下：{"ops":[{"id
 ok('J3 非 JSON 返回 null', A.parsePatch('我改不了') === null);
 
 // —— 校验夹取 ——
-const r1 = A.sanitize({ ops: [{ id: 'e1', set: { color: '#b91c1c', fontSize: 32 } }] }, slide, PAGE);
-ok('S1 颜色去#转大写、字号保留', r1.ops[0].set.style.color === 'B91C1C' && r1.ops[0].set.style.fontSize === 32, r1.ops);
+const r1 = A.sanitize({ ops: [{ id: 'e1', set: { color: '#c62828', fontSize: 32 } }] }, slide, PAGE);
+ok('S1 颜色去#转大写、字号保留', r1.ops[0].set.style.color === 'C62828' && r1.ops[0].set.style.fontSize === 32, r1.ops);
 ok('S2 合并进原样式而不是覆盖', r1.ops[0].set.style.bold === true, r1.ops[0].set.style);
 const r2 = A.sanitize({ ops: [{ id: 'e3', set: { binding: { metric: 'gm' }, fontSize: 20 } }] }, slide, PAGE);
 ok('S3 拒绝改 binding 但保留合法改动', !('binding' in r2.ops[0].set) && r2.ops[0].set.style.fontSize === 20 && r2.rejected.some(x => /受保护字段 binding/.test(x)), r2);
@@ -49,8 +49,8 @@ ok('S9 文本与对齐可改', r8.ops[0].set.text === '新副标题' && r8.ops[0
 ok('S10 空 ops 给可读理由', A.sanitize({ ops: [] }, slide, PAGE).rejected.length === 1);
 
 // —— 全链 ——
-const plan = A.planFrom('```json\n{"ops":[{"id":"e1","set":{"color":"B91C1C"}}],"note":"标题改红"}\n```', slide, PAGE);
-ok('L1 planFrom 串起解析+校验', plan.ops.length === 1 && plan.ops[0].set.style.color === 'B91C1C' && plan.note === '标题改红', plan);
+const plan = A.planFrom('```json\n{"ops":[{"id":"e1","set":{"color":"C62828"}}],"note":"标题改红"}\n```', slide, PAGE);
+ok('L1 planFrom 串起解析+校验', plan.ops.length === 1 && plan.ops[0].set.style.color === 'C62828' && plan.note === '标题改红', plan);
 ok('L2 不可解析时给可读理由', A.planFrom('抱歉我做不到', slide, PAGE).rejected.some(x => /没有返回可解析的 JSON/.test(x)));
 
 console.log(f ? (f + ' FAILED') : 'ALL PASS');

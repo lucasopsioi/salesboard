@@ -221,7 +221,7 @@ fs.mkdirSync(dir, { recursive: true });
     row('贡献毛利(率/USD)', '', '', d => [d.contribRate, d.contribUsd]),
     row('平台间接费用(率/USD)', '', '', d => [r4(d.platformIndirect / d.netAspUsd), d.platformIndirect]),
     row('区域公共分摊(率/USD)', '', '', d => [r4(d.regionPublic / d.netAspUsd), d.regionPublic]),
-    row('研发吃水线(率/USD)', '', '', d => [r4(d.rdWaterline / d.netAspUsd), d.rdWaterline]),
+    row('研发分摊(率/USD)', '', '', d => [r4(d.rdWaterline / d.netAspUsd), d.rdWaterline]),
     row('区域贡献利润(率/USD)', '', '', d => [d.regionContribRate, d.regionContribUsd]),
   ];
 

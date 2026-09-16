@@ -80,12 +80,12 @@
   }
 
   /* ---------- 叙述句名称短显(用户 2026-08-24:产品全名太长,一行全是名字) ----------
-     · 地理名一律剥「国家组/终端事业部/业务部」后缀:巴西国家组 → 巴西
+     · 地理名一律剥「国家组/业务部/业务部」后缀:巴西国家组 → 巴西
      · 产品级(国家块 scope,行是产品/型号)默认显示**系列名**;芯片可配 nameBy:
        'series'=系列名 / 'key'=原名。family/rep 层不做系列映射——分组行的
        series 是组内任取的一条,映射出来是错的。
      只影响叙述句与导出正文;表格仍是全名(表是对账基准)。 */
-  function shortGeo(name) { return String(name == null ? '' : name).replace(/(终端事业部|业务部|国家组)$/, ''); }
+  function shortGeo(name) { return String(name == null ? '' : name).replace(/(业务部|业务部|国家组)$/, ''); }
   function dispName(r, cfg, lv) {
     let n = r && r.key;
     const by = (cfg && cfg.nameBy) || (lv === 'country' ? 'series' : 'key');

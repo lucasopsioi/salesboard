@@ -5,8 +5,8 @@ let fails = 0;
 function ok(name, cond) { console.log((cond ? 'PASS ' : 'FAIL ') + name); if (!cond) fails++; }
 function approx(name, got, exp, tol) { const c = got != null && Math.abs(got - exp) <= tol; console.log((c ? 'PASS ' : 'FAIL ') + name + '  got=' + (got == null ? 'null' : got.toFixed(4)) + ' exp=' + exp); if (!c) fails++; }
 
-// 成本底表（最小长表）：一个产品 TST，202606 成本 747
-const COST_AOA = [['产品型号', 'Attribute', 'Value'], ['TST', 202606, 747], ['TST', 202607, 750], ['OTH', 202606, 100]];
+// 成本底表（最小长表）：一个产品 TST，202606 成本 690
+const COST_AOA = [['产品型号', 'Attribute', 'Value'], ['TST', 202606, 690], ['TST', 202607, 694], ['OTH', 202606, 100]];
 
 // --- 种子 + 导入 ---
 (function () {
@@ -36,8 +36,8 @@ const COST_AOA = [['产品型号', 'Attribute', 'Value'], ['TST', 202606, 747], 
   const m = PM.create(); m.importCost(COST_AOA);
   m.setCell('墨西哥', 0, 'retailFront', '28');
   approx('pct列 28→0.28', m.rowsOf('墨西哥')[0].retailFront, 0.28, 1e-9);
-  m.setCell('墨西哥', 0, 'rrp', '36999');
-  ok('num列不被pct转', m.rowsOf('墨西哥')[0].rrp === 36999);
+  m.setCell('墨西哥', 0, 'rrp', '34999');
+  ok('num列不被pct转', m.rowsOf('墨西哥')[0].rrp === 34999);
   m.setCell('墨西哥', 0, 'customer', 'Foo');
   ok('text列原样', m.rowsOf('墨西哥')[0].customer === 'Foo');
   m.setCell('墨西哥', 0, 'weight', '50');
@@ -50,18 +50,18 @@ const COST_AOA = [['产品型号', 'Attribute', 'Value'], ['TST', 202606, 747], 
   m.applyAccount('墨西哥', 0, 'Telmax');
   const r = m.rowsOf('墨西哥')[0];
   ok('applyAccount 带出渠道', r.channel === 'Telmax');
-  approx('applyAccount 带出前向', r.retailFront, 0.28, 1e-9);
-  approx('applyAccount 带出后返', r.retailRebate, 0.03, 1e-9);
+  approx('applyAccount 带出前向', r.retailFront, 0.25, 1e-9);
+  approx('applyAccount 带出后返', r.retailRebate, 0.025, 1e-9);
 })();
 
 // --- computeCountry 与引擎对齐（复用 pricing-core.test 基准: Telmax gm1≈0.226） ---
 (function () {
   const m = PM.create(); m.importCost(COST_AOA);
   const c = '墨西哥', r0 = m.rowsOf(c)[0];
-  Object.assign(r0, { sku: 'TST', customer: 'Telmax', channel: 'Telmax', rrp: 36999, retailFront: 0.28, distMargin: 0, retailRebate: 0.03, jointMkt: 0.08, sampleRate: 0.08, promoPrice: 31999, weight: 0, costYm: 202606 });
+  Object.assign(r0, { sku: 'TST', customer: 'Telmax', channel: 'Telmax', rrp: 34999, retailFront: 0.25, distMargin: 0, retailRebate: 0.025, jointMkt: 0.07, sampleRate: 0.06, promoPrice: 29999, weight: 0, costYm: 202606 });
   const out = m.computeCountry(c);
-  approx('computeCountry Telmax 净均价1', out.rows[0].netAsp1, 1180.0, 0.2);
-  approx('computeCountry Telmax GM1', out.rows[0].gm1, 0.226, 0.001);
+  approx('computeCountry Telmax 净均价1', out.rows[0].netAsp1, 1147.3, 0.2);
+  approx('computeCountry Telmax GM1', out.rows[0].gm1, 0.276, 0.001);
 })();
 
 // --- bundle 按 国家×产品 隔离 ---
@@ -77,7 +77,7 @@ const COST_AOA = [['产品型号', 'Attribute', 'Value'], ['TST', 202606, 747], 
 (function () {
   const m = PM.create(); m.importCost(COST_AOA);
   const c = '墨西哥';
-  Object.assign(m.rowsOf(c)[0], { sku: 'TST', rrp: 36999, retailFront: 0.28, weight: 0.5, costYm: 202606 });
+  Object.assign(m.rowsOf(c)[0], { sku: 'TST', rrp: 34999, retailFront: 0.28, weight: 0.5, costYm: 202606 });
   m.addRow(c); Object.assign(m.rowsOf(c)[1], { sku: 'OTH', rrp: 20000, retailFront: 0.2, weight: 1.0, costYm: 202606 });
   const out = m.computeCountry(c);
   ok('weightedBySku 含两产品', !!out.weightedBySku['TST'] && !!out.weightedBySku['OTH']);
@@ -89,10 +89,10 @@ const COST_AOA = [['产品型号', 'Attribute', 'Value'], ['TST', 202606, 747], 
 (function () {
   const m = PM.create();
   const v3 = {
-    countries: { '墨西哥': { fx: 17.32, vat: 0.16, hqRebate: 0, shipping: 20, serviceRate: 0.015, excessiveRate: 0, customsRate: 0.008, erBufferRate: 0.0186 } },
+    countries: { '墨西哥': { fx: 17.85, vat: 0.16, hqRebate: 0, shipping: 20, serviceRate: 0.015, excessiveRate: 0, customsRate: 0.008, erBufferRate: 0.02 } },
     tables: { '墨西哥|TST': [{ customer: 'A', rrp: 100, retailFront: 0.2, costYm: 202606 }] },
     productBundle: { 'TST': 40 },
-    accounts: { 'Telmax': { channel: 'Telmax', retailFront: 0.28, distMargin: 0, retailRebate: 0.03, jointMkt: 0.08 } },
+    accounts: { 'Telmax': { channel: 'Telmax', retailFront: 0.25, distMargin: 0, retailRebate: 0.025, jointMkt: 0.07 } },
     showFloor: false,
   };
   m.migrateV3(v3);

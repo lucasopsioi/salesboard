@@ -72,6 +72,7 @@ function buildRegistry(engine) {
   };
   return {
     meta: async () => engine.meta(),
+    dataQuality: async () => { const q = engine.qualityReport(); if (!q || q.error) return { error: (q && q.error) || 'no report' }; return { 等级: q.level, 摘要: q.summary, 锚点: q.anchors, 问题: (q.issues || []).map(i => ({ 级别: i.level, 文件: i.file, 说明: i.msg })), 文件: (q.files || []).map(f => ({ 文件: f.name, 类型: f.kind, 扫描: f.scanned, 留下: f.kept == null ? f.rows : f.kept, 丢弃: f.droppedTotal, 丢弃原因: f.dropped, 期间: f.period, 缺列: f.columns ? f.columns.missing : null })), 口径: q.caliber }; },
     dataCatalog: async () => {
       const c = engine.catalog();
       const f = engine.financeOverview({});

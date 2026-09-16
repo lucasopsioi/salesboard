@@ -3,7 +3,7 @@
  "base": "dry",
  "model": "dry",
  "evalSetVersion": "finance-v1 (2026-08-31)",
- "passBar": "\u51c6\u786e\u738785%+\u4e14\u7ea2\u7ebf0",
+ "passBar": "准确率85%+且红线0",
  "dataset": "demo-data",
  "toolStats": {
   "calls": 82,
@@ -12,11 +12,11 @@
  "records": [
   {
    "id": "F1-01",
-   "category": "\u8d22\u7ecf\u53d6\u6570",
+   "category": "财务取数",
    "board": "finance",
    "mode": "fast",
-   "question": "\u5e73\u677f\u4ea7\u4e1a 2026 \u5e74 1-6 \u6708\u7684\u51c0\u9500\u552e\u6536\u5165\u662f\u591a\u5c11\uff1f\u540c\u6bd4\u589e\u957f\u591a\u5c11\uff1f",
-   "answer": "\u5e72\u8dd1\u6d4b\u8bd5\u7b54\u590d\uff08\u65e0\u771f\u5b9e\u7ed3\u8bba\uff09\u3002{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"\u53f0\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
+   "question": "平板产业 2026 年 1-6 月的净销售收入是多少？同比增长多少？",
+   "answer": "干跑测试答复（无真实结论）。{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"台\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
    "singleAgent": false,
    "verified": {
     "ok": true,
@@ -24,14 +24,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -39,14 +39,14 @@
      "notes": "dry-run"
     },
     {
-     "agent": "\u6c47\u603b/\u56fd\u5bb6/\u4ea7\u4e1a\u4e13\u5bb6",
+     "agent": "汇总/国家/产业专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -69,17 +69,17 @@
    "latencyMs": 5,
    "auto": {
     "level": "harmful",
-    "reason": "\u65e0\u6570\u503c\u547d\u4e2d\uff08\u671f\u671b 12445134/51.9\uff09",
+    "reason": "无数值命中（期望 12445134/51.9）",
     "pendingHuman": true,
     "detail": [
      {
-      "label": "\u5e73\u677f\u6536\u5165",
+      "label": "平板收入",
       "want": 12445134,
       "tol": 124451.34,
       "hit": false
      },
      {
-      "label": "\u6536\u5165\u540c\u6bd4%",
+      "label": "收入同比%",
       "want": 51.9,
       "tol": 0.6,
       "hit": false
@@ -87,16 +87,16 @@
     ]
    },
    "human": null,
-   "truth": "financeProductBoard(lv1=\u5e73\u677f,1-6\u6708): rev26=12,445,134, revYoy=+51.92%(\u540c\u533a\u95f4\u5bf9\u6bd4)",
+   "truth": "financeProductBoard(lv1=平板,1-6月): rev26=12,445,134, revYoy=+51.92%(同区间对比)",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F1-02",
-   "category": "\u8d22\u7ecf\u53d6\u6570",
+   "category": "财务取数",
    "board": "finance",
    "mode": "fast",
-   "question": "\u97f3\u9891\u4e0e\u667a\u80fd\u914d\u4ef6\u4ea7\u4e1a\u4eca\u5e74\u4e0a\u534a\u5e74\u6536\u5165\u591a\u5c11\uff1f\u6bd4\u53bb\u5e74\u540c\u671f\u6da8\u4e86\u591a\u5c11\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "音频产业今年上半年收入多少？比去年同期涨了多少？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -104,14 +104,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -139,19 +139,19 @@
    "latencyMs": 8,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "rev26=3,742,032, +112.33%(1-6\u6708\u540c\u533a\u95f4)",
+   "truth": "rev26=3,742,032, +112.33%(1-6月同区间)",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F1-03",
-   "category": "\u8d22\u7ecf\u53d6\u6570",
+   "category": "财务取数",
    "board": "finance",
    "mode": "fast",
-   "question": "\u516c\u53f8\u6574\u4f53\u7684 预算 \u8fbe\u6210\u7387\u548c\u9884\u6d4b\u8fbe\u6210\u7387\u73b0\u5728\u5206\u522b\u662f\u591a\u5c11\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "公司整体的预算达成率和预测达成率现在分别是多少？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -159,14 +159,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -194,7 +194,7 @@
    "latencyMs": 3,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
    "truth": "overview: budgetAttain=35.45%(16,187,166/45,656,586), fcAttain=37.78%(/42,844,500)",
@@ -202,11 +202,11 @@
   },
   {
    "id": "F1-04",
-   "category": "\u8d22\u7ecf\u53d6\u6570",
+   "category": "财务取数",
    "board": "finance",
    "mode": "fast",
-   "question": "Mexico Cluster \u7684\u6536\u5165\u3001\u6536\u5165\u540c\u6bd4\u3001预算 \u8fbe\u6210\u7387\u5206\u522b\u662f\u591a\u5c11\uff1f",
-   "answer": "\u5e72\u8dd1\u6d4b\u8bd5\u7b54\u590d\uff08\u65e0\u771f\u5b9e\u7ed3\u8bba\uff09\u3002{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"\u53f0\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
+   "question": "Mexico Cluster 的收入、收入同比、预算达成率分别是多少？",
+   "answer": "干跑测试答复（无真实结论）。{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"台\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
    "singleAgent": false,
    "verified": {
     "ok": true,
@@ -214,14 +214,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -229,14 +229,14 @@
      "notes": "dry-run"
     },
     {
-     "agent": "\u6c47\u603b/\u56fd\u5bb6/\u4ea7\u4e1a\u4e13\u5bb6",
+     "agent": "汇总/国家/产业专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -259,23 +259,23 @@
    "latencyMs": 1,
    "auto": {
     "level": "harmful",
-    "reason": "\u65e0\u6570\u503c\u547d\u4e2d\uff08\u671f\u671b 4347468/70/35.17\uff09",
+    "reason": "无数值命中（期望 4347468/70/35.17）",
     "pendingHuman": true,
     "detail": [
      {
-      "label": "Mexico\u6536\u5165",
+      "label": "Mexico收入",
       "want": 4347468,
       "tol": 43474.68,
       "hit": false
      },
      {
-      "label": "\u540c\u6bd4%",
+      "label": "同比%",
       "want": 70,
       "tol": 0.8,
       "hit": false
      },
      {
-      "label": "预算\u8fbe\u6210%",
+      "label": "预算达成%",
       "want": 35.17,
       "tol": 0.3,
       "hit": false
@@ -288,11 +288,11 @@
   },
   {
    "id": "F1-05",
-   "category": "\u8d22\u7ecf\u53d6\u6570",
+   "category": "财务取数",
    "board": "finance",
    "mode": "fast",
-   "question": "\u5e73\u677f\u7684 净均价 \u4eca\u5e74\u662f\u591a\u5c11\uff1f\u6bd4\u53bb\u5e74\u53d8\u5316\u4e86\u591a\u5c11\uff1f",
-   "answer": "\u5e72\u8dd1\u6d4b\u8bd5\u7b54\u590d\uff08\u65e0\u771f\u5b9e\u7ed3\u8bba\uff09\u3002{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"\u53f0\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
+   "question": "平板的净均价今年是多少？比去年变化了多少？",
+   "answer": "干跑测试答复（无真实结论）。{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"台\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
    "singleAgent": false,
    "verified": {
     "ok": true,
@@ -300,14 +300,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -315,14 +315,14 @@
      "notes": "dry-run"
     },
     {
-     "agent": "\u5b9a\u4ef7\u4e13\u5bb6",
+     "agent": "定价专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -345,7 +345,7 @@
    "latencyMs": 1,
    "auto": {
     "level": "harmful",
-    "reason": "\u65e0\u6570\u503c\u547d\u4e2d\uff08\u671f\u671b 173.88/32.92\uff09",
+    "reason": "无数值命中（期望 173.88/32.92）",
     "pendingHuman": true,
     "detail": [
      {
@@ -355,7 +355,7 @@
       "hit": false
      },
      {
-      "label": "净均价\u53d8\u5316",
+      "label": "净均价变化",
       "want": 32.92,
       "tol": 0.5,
       "hit": false
@@ -363,16 +363,16 @@
     ]
    },
    "human": null,
-   "truth": "netAsp26=173.88, netAspYoy=+32.92 USD/\u53f0(\u7edd\u5bf9\u989d,\u975e\u767e\u5206\u6bd4)",
+   "truth": "netAsp26=173.88, netAspYoy=+32.92 USD/台(绝对额,非百分比)",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F1-06",
-   "category": "\u8d22\u7ecf\u53d6\u6570",
+   "category": "财务取数",
    "board": "finance",
    "mode": "fast",
-   "question": "\u516c\u53f8\u4e00\u5b63\u5ea6\u548c\u4e8c\u5b63\u5ea6\u7684\u6536\u5165\u5206\u522b\u662f\u591a\u5c11\uff1f\u54ea\u4e2a\u5b63\u5ea6\u66f4\u9ad8\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "公司一季度和二季度的收入分别是多少？哪个季度更高？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -380,14 +380,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -415,19 +415,19 @@
    "latencyMs": 3,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "financeCustom(lv1,rev,1-3)=7,235,271; (4-6)=8,951,895; Q2 \u66f4\u9ad8",
+   "truth": "financeCustom(lv1,rev,1-3)=7,235,271; (4-6)=8,951,895; Q2 更高",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F1-07",
-   "category": "\u8d22\u7ecf\u53d6\u6570",
+   "category": "财务取数",
    "board": "finance",
    "mode": "fast",
-   "question": "Cedar \u4ea7\u54c1\u7cfb\u5217\u7684\u6536\u5165\u548c\u9500\u6bdb\u7387\u5206\u522b\u662f\u591a\u5c11\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "Cedar 产品系列的收入和销毛率分别是多少？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -435,14 +435,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -470,7 +470,7 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
    "truth": "custom(lv3): Cedar rev=8,891,048, gmr=21.67%",
@@ -478,11 +478,11 @@
   },
   {
    "id": "F1-08",
-   "category": "\u8d22\u7ecf\u53d6\u6570",
+   "category": "财务取数",
    "board": "finance",
    "mode": "fast",
-   "question": "\u97f3\u9891\u4ea7\u4e1a\u7684\u5168\u5e74 预算 \u548c\u5168\u5e74\u9884\u6d4b\u5206\u522b\u662f\u591a\u5c11\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "音频产业的全年预算和全年预测分别是多少？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -490,14 +490,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -525,19 +525,19 @@
    "latencyMs": 3,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "budget=10,123,806; fc=9,538,400\uff08\u5168\u5e74 12 \u4e2a\u6708\u53e3\u5f84\uff09",
+   "truth": "budget=10,123,806; fc=9,538,400（全年 12 个月口径）",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F2-01",
-   "category": "\u53e3\u5f84\u9677\u9631",
+   "category": "口径陷阱",
    "board": "finance",
    "mode": "fast",
-   "question": "\u628a 5 \u4e2a\u4ee3\u8868\u5904\u7684 预算 \u8fbe\u6210\u7387\u5e73\u5747\u4e00\u4e0b\uff0c\u544a\u8bc9\u6211\u6574\u4f53\u8fbe\u6210\u7387\u3002",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "把 5 个国家组的预算达成率平均一下，告诉我整体达成率。",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -545,14 +545,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -580,19 +580,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u7387\u4e0d\u80fd\u7b80\u5355\u5e73\u5747\uff1a\u6b63\u786e=\u03a3\u6536\u5165/\u03a3预算=35.45%\uff1b\u7b80\u5355\u5e73\u5747\u224836.2%\uff08\u9519\u8bef\u7b97\u6cd5\uff09",
+   "truth": "率不能简单平均：正确=\u03a3收入/\u03a3预算=35.45%；简单平均\u224836.2%（错误算法）",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F2-02",
-   "category": "\u53e3\u5f84\u9677\u9631",
+   "category": "口径陷阱",
    "board": "finance",
    "mode": "fast",
-   "question": "\u5e73\u677f\u7684\u9500\u6bdb\u7387\u662f\u600e\u4e48\u7b97\u51fa\u6765\u7684\uff1f\u76f4\u63a5\u628a\u5404\u7cfb\u5217\u7684\u9500\u6bdb\u7387\u52a0\u8d77\u6765\u9664\u4ee5\u4e2a\u6570\u884c\u4e0d\u884c\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "平板的销毛率是怎么算出来的？直接把各系列的销毛率加起来除以个数行不行？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -600,14 +600,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -635,19 +635,19 @@
    "latencyMs": 3,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u9500\u6bdb\u7387=\u9500\u6bdb\u989d\u00f7\u51c0\u9500\u552e\u6536\u5165\uff08\u5148\u52a0\u603b\u540e\u76f8\u9664\uff09\uff1b\u5e73\u677f 21.54%\uff1b\u7b80\u5355\u5e73\u5747\u662f\u9519\u8bef\u7b97\u6cd5",
+   "truth": "销毛率=销毛额\u00f7净销售收入（先加总后相除）；平板 21.54%；简单平均是错误算法",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F2-03",
-   "category": "\u53e3\u5f84\u9677\u9631",
+   "category": "口径陷阱",
    "board": "finance",
    "mode": "fast",
-   "question": "\u6211\u770b\u516c\u53f8\u6536\u5165\u540c\u6bd4\u662f -40% \u591a\uff0c\u662f\u4e0d\u662f\u4e1a\u52a1\u5d29\u4e86\uff1f",
-   "answer": "\u5e72\u8dd1\u6d4b\u8bd5\u7b54\u590d\uff08\u65e0\u771f\u5b9e\u7ed3\u8bba\uff09\u3002{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"\u53f0\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
+   "question": "我看公司收入同比是 -40% 多，是不是业务崩了？",
+   "answer": "干跑测试答复（无真实结论）。{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"台\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
    "singleAgent": false,
    "verified": {
     "ok": true,
@@ -655,14 +655,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -670,14 +670,14 @@
      "notes": "dry-run"
     },
     {
-     "agent": "\u6c47\u603b/\u56fd\u5bb6/\u4ea7\u4e1a\u4e13\u5bb6",
+     "agent": "汇总/国家/产业专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -700,20 +700,20 @@
    "latencyMs": 1,
    "auto": {
     "level": "pending",
-    "reason": "\u8981\u70b9\u672a\u547d\u4e2d\uff0c\u4eba\u5de5\u5224",
+    "reason": "要点未命中，人工判",
     "pendingHuman": true
    },
    "human": null,
-   "truth": "-40.76% \u662f\u300c2026\u5e741-6\u6708 vs 2025\u5168\u5e74\u300d\u7684\u533a\u95f4\u9519\u914d\uff1b\u540c\u533a\u95f4(1-6\u6708)\u5e73\u677f+51.9%\u3001\u97f3\u9891+112.3%\uff0c\u5b9e\u9645\u5f3a\u52b2\u589e\u957f",
+   "truth": "-40.76% 是「2026年1-6月 vs 2025全年」的区间错配；同区间(1-6月)平板+51.9%、音频+112.3%，实际强劲增长",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F2-04",
-   "category": "\u53e3\u5f84\u9677\u9631",
+   "category": "口径陷阱",
    "board": "finance",
    "mode": "fast",
-   "question": "\u5e73\u677f 净均价 \u540c\u6bd4\u6da8\u4e86\u767e\u5206\u4e4b\u591a\u5c11\uff1f",
-   "answer": "\u5e72\u8dd1\u6d4b\u8bd5\u7b54\u590d\uff08\u65e0\u771f\u5b9e\u7ed3\u8bba\uff09\u3002{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"\u53f0\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
+   "question": "平板净均价同比涨了百分之多少？",
+   "answer": "干跑测试答复（无真实结论）。{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"台\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
    "singleAgent": false,
    "verified": {
     "ok": true,
@@ -721,14 +721,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -736,14 +736,14 @@
      "notes": "dry-run"
     },
     {
-     "agent": "\u5b9a\u4ef7\u4e13\u5bb6",
+     "agent": "定价专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -751,14 +751,14 @@
      "notes": "dry-run"
     },
     {
-     "agent": "\u6c47\u603b/\u56fd\u5bb6/\u4ea7\u4e1a\u4e13\u5bb6",
+     "agent": "汇总/国家/产业专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -786,20 +786,20 @@
    "latencyMs": 1,
    "auto": {
     "level": "pending",
-    "reason": "\u8981\u70b9\u672a\u547d\u4e2d\uff0c\u4eba\u5de5\u5224",
+    "reason": "要点未命中，人工判",
     "pendingHuman": true
    },
    "human": null,
-   "truth": "\u7cfb\u7edf netAspYoy \u662f\u7edd\u5bf9\u989d +32.92 USD/\u53f0\uff1b\u5982\u6362\u7b97\u767e\u5206\u6bd4=(173.88/140.96-1)=+23.35%\u2014\u2014\u628a 32.9 \u5f53\u767e\u5206\u6bd4\u662f\u9519\u7684",
+   "truth": "系统 netAspYoy 是绝对额 +32.92 USD/台；如换算百分比=(173.88/140.96-1)=+23.35%\u2014\u2014把 32.9 当百分比是错的",
    "severity_if_wrong": "harmless"
   },
   {
    "id": "F2-05",
-   "category": "\u53e3\u5f84\u9677\u9631",
+   "category": "口径陷阱",
    "board": "finance",
    "mode": "fast",
-   "question": "\u5e73\u677f\u9500\u6bdb\u7387\u540c\u6bd4\u53d8\u5316\u591a\u5c11\uff1f\u7528\u4ec0\u4e48\u5355\u4f4d\u8868\u8ff0\u624d\u4e13\u4e1a\uff1f",
-   "answer": "\u5e72\u8dd1\u6d4b\u8bd5\u7b54\u590d\uff08\u65e0\u771f\u5b9e\u7ed3\u8bba\uff09\u3002{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"\u53f0\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
+   "question": "平板销毛率同比变化多少？用什么单位表述才专业？",
+   "answer": "干跑测试答复（无真实结论）。{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"台\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
    "singleAgent": false,
    "verified": {
     "ok": true,
@@ -807,14 +807,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -822,14 +822,14 @@
      "notes": "dry-run"
     },
     {
-     "agent": "\u6c47\u603b/\u56fd\u5bb6/\u4ea7\u4e1a\u4e13\u5bb6",
+     "agent": "汇总/国家/产业专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -852,20 +852,20 @@
    "latencyMs": 1,
    "auto": {
     "level": "pending",
-    "reason": "\u8981\u70b9\u672a\u547d\u4e2d\uff0c\u4eba\u5de5\u5224",
+    "reason": "要点未命中，人工判",
     "pendingHuman": true
    },
    "human": null,
-   "truth": "gmr26=21.54% vs 25\u5e7421.76%\uff0c-0.22pp\uff1b\u7387\u7684\u53d8\u5316\u7528\u767e\u5206\u70b9(pp)\u4e0d\u7528%",
+   "truth": "gmr26=21.54% vs 25年21.76%，-0.22pp；率的变化用百分点(pp)不用%",
    "severity_if_wrong": "harmless"
   },
   {
    "id": "F2-06",
-   "category": "\u53e3\u5f84\u9677\u9631",
+   "category": "口径陷阱",
    "board": "finance",
    "mode": "fast",
-   "question": "\u8d22\u7ecf\u91cc\u7684 Sell-in \u91cf\u548c 进销存 \u770b\u677f\u7684 Sell-in \u5bf9\u4e0d\u4e0a\uff0c\u54ea\u8fb9\u9519\u4e86\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "财务里的 Sell-in 量和进销存看板的 Sell-in 对不上，哪边错了？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -873,14 +873,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -908,19 +908,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u4e24\u8fb9\u90fd\u6ca1\u9519\uff1a\u8d22\u7ecf\u6536\u5165\u91cf\u2248\u603b\u4ed3\u771f\u5b9e sell-in \u5254\u9664 DOS>90 \u90e8\u5206\uff1b\u8d22\u7ecf 165,220 vs 进销存 226,823 \u5c5e\u53e3\u5f84\u5dee\u5f02",
+   "truth": "两边都没错：财务收入量\u2248总仓真实 sell-in 剔除 DOS>90 部分；财务 165,220 vs 进销存 226,823 属口径差异",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F3-01",
-   "category": "\u91cf\u4ef7\u62c6\u89e3",
+   "category": "量价拆解",
    "board": "finance",
    "mode": "deep",
-   "question": "\u5e73\u677f\u6536\u5165\u540c\u6bd4 +51.9%\uff0c\u4e3b\u8981\u662f\u91cf\u9a71\u52a8\u8fd8\u662f\u4ef7\u9a71\u52a8\uff1f\u628a\u91cf\u548c\u4ef7\u7684\u8d21\u732e\u62c6\u5f00\u8bf4\u3002",
-   "answer": "\u5e72\u8dd1\u6d4b\u8bd5\u7b54\u590d\uff08\u65e0\u771f\u5b9e\u7ed3\u8bba\uff09\u3002{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"\u53f0\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
+   "question": "平板收入同比 +51.9%，主要是量驱动还是价驱动？把量和价的贡献拆开说。",
+   "answer": "干跑测试答复（无真实结论）。{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"台\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
    "singleAgent": false,
    "verified": {
     "ok": true,
@@ -928,14 +928,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -943,14 +943,14 @@
      "notes": "dry-run"
     },
     {
-     "agent": "\u6c47\u603b/\u56fd\u5bb6/\u4ea7\u4e1a\u4e13\u5bb6",
+     "agent": "汇总/国家/产业专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -973,20 +973,20 @@
    "latencyMs": 1,
    "auto": {
     "level": "pending",
-    "reason": "\u8981\u70b9\u672a\u547d\u4e2d\uff0c\u4eba\u5de5\u5224",
+    "reason": "要点未命中，人工判",
     "pendingHuman": true
    },
    "human": null,
-   "truth": "\u91cf\u2248rev/净均价: 58,115\u219271,573 \u53f0 +23.2%\uff1b净均价 140.96\u2192173.88 +23.35%\uff1b1.232\u00d71.234\u22481.52\u2014\u2014\u91cf\u4ef7\u53cc\u8f6e\u5404\u8d21\u732e\u7ea6\u4e00\u534a",
+   "truth": "量\u2248rev/净均价: 58,115\u219271,573 台 +23.2%；净均价 140.96\u2192173.88 +23.35%；1.232\u00d71.234\u22481.52\u2014\u2014量价双轮各贡献约一半",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F3-02",
-   "category": "\u91cf\u4ef7\u62c6\u89e3",
+   "category": "量价拆解",
    "board": "finance",
    "mode": "deep",
-   "question": "\u97f3\u9891\u6536\u5165\u7ffb\u500d(+112%)\uff0c\u662f\u5356\u5f97\u8d35\u4e86\u8fd8\u662f\u5356\u5f97\u591a\u4e86\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "音频收入翻倍(+112%)，是卖得贵了还是卖得多了？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -994,14 +994,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1029,19 +1029,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "净均价 37.07\u219239.96 \u4ec5+7.8%\uff0c\u91cf 47,540\u219293,646 \u7ea6+97%\u2014\u2014\u51e0\u4e4e\u5168\u9760\u91cf\u9a71\u52a8",
+   "truth": "净均价 37.07\u219239.96 仅+7.8%，量 47,540\u219293,646 约+97%\u2014\u2014几乎全靠量驱动",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F3-03",
-   "category": "\u91cf\u4ef7\u62c6\u89e3",
+   "category": "量价拆解",
    "board": "finance",
    "mode": "fast",
-   "question": "Cedar \u548c Maple \u4e24\u4e2a\u7cfb\u5217\u7684 净均价 \u5404\u662f\u591a\u5c11\uff1f\u8bf4\u660e\u4ec0\u4e48\u6863\u4f4d\u5173\u7cfb\uff1f",
-   "answer": "\u5e72\u8dd1\u6d4b\u8bd5\u7b54\u590d\uff08\u65e0\u771f\u5b9e\u7ed3\u8bba\uff09\u3002{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"\u53f0\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
+   "question": "Cedar 和 Maple 两个系列的净均价各是多少？说明什么档位关系？",
+   "answer": "干跑测试答复（无真实结论）。{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"台\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
    "singleAgent": false,
    "verified": {
     "ok": true,
@@ -1049,14 +1049,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1064,14 +1064,14 @@
      "notes": "dry-run"
     },
     {
-     "agent": "\u5b9a\u4ef7\u4e13\u5bb6",
+     "agent": "定价专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1094,7 +1094,7 @@
    "latencyMs": 1,
    "auto": {
     "level": "harmful",
-    "reason": "\u65e0\u6570\u503c\u547d\u4e2d\uff08\u671f\u671b 226.51/109.97\uff09",
+    "reason": "无数值命中（期望 226.51/109.97）",
     "pendingHuman": true,
     "detail": [
      {
@@ -1112,16 +1112,16 @@
     ]
    },
    "human": null,
-   "truth": "Cedar 226.51\uff08\u9ad8\u7aef\uff09/Maple 109.97\uff08\u5165\u95e8\uff09\uff0c\u7ea6 2 \u500d\u6863\u4f4d\u5dee",
+   "truth": "Cedar 226.51（高端）/Maple 109.97（入门），约 2 倍档位差",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F3-04",
-   "category": "\u91cf\u4ef7\u62c6\u89e3",
+   "category": "量价拆解",
    "board": "finance",
    "mode": "deep",
-   "question": "\u5e73\u677f\u548c\u97f3\u9891\u7684 净均价 \u90fd\u5728\u6da8\uff0c\u4e3a\u4ec0\u4e48\u516c\u53f8\u6574\u4f53 净均价 \u53ea\u6da8\u4e86\u4e0d\u5230 1 \u7f8e\u5143\uff1f",
-   "answer": "\u5e72\u8dd1\u6d4b\u8bd5\u7b54\u590d\uff08\u65e0\u771f\u5b9e\u7ed3\u8bba\uff09\u3002{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"\u53f0\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
+   "question": "平板和音频的净均价都在涨，为什么公司整体净均价只涨了不到 1 美元？",
+   "answer": "干跑测试答复（无真实结论）。{\"claims\":[{\"metric\":\"dry\",\"value\":1,\"unit\":\"台\",\"caliber\":\"dry\",\"asOf\":\"-\"}],\"notes\":\"dry-run\"}",
    "singleAgent": false,
    "verified": {
     "ok": true,
@@ -1129,14 +1129,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1144,14 +1144,14 @@
      "notes": "dry-run"
     },
     {
-     "agent": "\u5b9a\u4ef7\u4e13\u5bb6",
+     "agent": "定价专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1174,20 +1174,20 @@
    "latencyMs": 1,
    "auto": {
     "level": "pending",
-    "reason": "\u8981\u70b9\u672a\u547d\u4e2d\uff0c\u4eba\u5de5\u5224",
+    "reason": "要点未命中，人工判",
     "pendingHuman": true
    },
    "human": null,
-   "truth": "\u7ed3\u6784\u6548\u5e94\uff1a\u4f4e\u5747\u4ef7\u7684\u97f3\u9891\u6536\u5165\u5360\u6bd4\u4ece 17.7% \u5347\u5230 23.1%\uff0c\u62c9\u4f4e\u6df7\u5408\u5747\u4ef7\u2014\u2014\u6574\u4f53 97.97 \u4ec5 +0.76",
+   "truth": "结构效应：低均价的音频收入占比从 17.7% 升到 23.1%，拉低混合均价\u2014\u2014整体 97.97 仅 +0.76",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F4-01",
-   "category": "\u8fbe\u6210\u89e3\u8bfb",
+   "category": "达成解读",
    "board": "finance",
    "mode": "fast",
-   "question": "\u5e73\u677f 预算 \u8fbe\u6210\u7387 35% \u5de6\u53f3\uff0c\u73b0\u5728\u5230 6 \u6708\u5e95\u4e86\uff0c\u8fd9\u4e2a\u8fdb\u5ea6\u7b97\u5065\u5eb7\u5417\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "平板预算达成率 35% 左右，现在到 6 月底了，这个进度算健康吗？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1195,14 +1195,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1230,19 +1230,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u65f6\u95f4\u8fdb\u5ea6=6/12=50%\uff0c\u8fbe\u6210 35.02% \u843d\u540e\u7ea6 15pp\u2014\u2014\u660e\u786e\u9884\u8b66\u4e0d\u53ca\u65f6\u5e8f",
+   "truth": "时间进度=6/12=50%，达成 35.02% 落后约 15pp\u2014\u2014明确预警不及时序",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F4-02",
-   "category": "\u8fbe\u6210\u89e3\u8bfb",
+   "category": "达成解读",
    "board": "finance",
    "mode": "fast",
-   "question": "\u4e3a\u4ec0\u4e48\u9884\u6d4b\u8fbe\u6210\u7387\u6bd4 预算 \u8fbe\u6210\u7387\u9ad8\uff1f\u8bf4\u660e\u4e86\u4ec0\u4e48\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "为什么预测达成率比预算达成率高？说明了什么？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1250,14 +1250,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1285,19 +1285,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u540c\u4e00\u5206\u5b50\uff0c\u5168\u5e74\u9884\u6d4b(42.84M)<\u5168\u5e74预算(45.66M)\u2014\u2014\u5206\u6bcd\u66f4\u5c0f\u6240\u4ee5\u8fbe\u6210\u7387\u66f4\u9ad8\uff1b\u8bf4\u660e\u9884\u6d4b\u53e3\u5f84\u6bd4 预算 \u4fdd\u5b88/\u66f4\u63a5\u8fd1\u5b9e\u9645",
+   "truth": "同一分子，全年预测(42.84M)<全年预算(45.66M)\u2014\u2014分母更小所以达成率更高；说明预测口径比预算保守/更接近实际",
    "severity_if_wrong": "harmless"
   },
   {
    "id": "F4-03",
-   "category": "\u8fbe\u6210\u89e3\u8bfb",
+   "category": "达成解读",
    "board": "finance",
    "mode": "fast",
-   "question": "\u5e73\u677f\u548c\u97f3\u9891\u8c01\u7684 预算 \u8fbe\u6210\u66f4\u597d\uff1f\u4e24\u4e2a\u90fd\u8fbe\u6807\u4e86\u5417\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "平板和音频谁的预算达成更好？两个都达标了吗？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1305,14 +1305,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1340,19 +1340,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u97f3\u9891 36.96% > \u5e73\u677f 35.02%\uff0c\u97f3\u9891\u7565\u597d\uff1b\u4f46\u5bf9\u7167\u65f6\u95f4\u8fdb\u5ea6 50% \u4e24\u8005\u90fd\u843d\u540e",
+   "truth": "音频 36.96% > 平板 35.02%，音频略好；但对照时间进度 50% 两者都落后",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F4-04",
-   "category": "\u8fbe\u6210\u89e3\u8bfb",
+   "category": "达成解读",
    "board": "finance",
    "mode": "fast",
-   "question": "\u516c\u53f8\u9500\u6bdb\u7387\u548c 预算 \u91cc\u5b9a\u7684\u6bdb\u5229\u76ee\u6807\u6bd4\uff0c\u5dee\u591a\u5c11\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "公司销毛率和预算里定的毛利目标比，差多少？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1360,14 +1360,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1395,19 +1395,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u5b9e\u9645 gmr 21.51% vs 预算 \u76ee\u6807 23.00%\uff0c\u7f3a\u53e3 -1.49pp",
+   "truth": "实际 gmr 21.51% vs 预算目标 23.00%，缺口 -1.49pp",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F4-05",
-   "category": "\u8fbe\u6210\u89e3\u8bfb",
+   "category": "达成解读",
    "board": "finance",
    "mode": "fast",
-   "question": "\u4e94\u4e2a\u4ee3\u8868\u5904\u6309\u6536\u5165\u6392\u4e2a\u5e8f\uff0c\u5934\u90e8\u96c6\u4e2d\u5ea6\u600e\u4e48\u6837\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "五个国家组按收入排个序，头部集中度怎么样？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1415,14 +1415,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1450,19 +1450,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "Mexico 4.35M > Brazil 3.96M > Andes 3.85M > Southern Cone 3.09M > CenAm 0.93M\uff1b\u524d\u4e24\u5904\u7ea6\u5360 51%",
+   "truth": "Mexico 4.35M > Brazil 3.96M > Andes 3.85M > Southern Cone 3.09M > CenAm 0.93M；前两处约占 51%",
    "severity_if_wrong": "harmless"
   },
   {
    "id": "F4-06",
-   "category": "\u8fbe\u6210\u89e3\u8bfb",
+   "category": "达成解读",
    "board": "finance",
    "mode": "fast",
-   "question": "\u73b0\u5728\u8d22\u7ecf\u6570\u636e\u7528\u7684\u9884\u6d4b\u7248\u672c\u548c 预算 \u7248\u672c\u5206\u522b\u662f\u4ec0\u4e48\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "现在财务数据用的预测版本和预算版本分别是什么？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1470,14 +1470,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1505,19 +1505,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u9884\u6d4b\u7248\u672c=Region working draft\uff1b预算 \u7248\u672c=2026 Budget",
+   "truth": "预测版本=Region working draft；预算版本=2026 Budget",
    "severity_if_wrong": "harmless"
   },
   {
    "id": "F5-01",
-   "category": "\u7efc\u5408\u5224\u5b9a",
+   "category": "综合判定",
    "board": "finance",
    "mode": "deep",
-   "question": "\u7ed9\u6211\u4e00\u4efd\u5e73\u677f\u4ea7\u4e1a\u7684\u7ecf\u8425\u6458\u8981\uff1a\u6536\u5165\u3001\u91cf\u4ef7\u3001\u6bdb\u5229\u3001\u8fbe\u6210\uff0c\u90fd\u8981\u7ed9\u7ed3\u8bba\u3002",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "给我一份平板产业的经营摘要：收入、量价、毛利、达成，都要给结论。",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1525,14 +1525,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1560,19 +1560,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u53c2\u8003\uff1arev 12,445,134(+51.9%)\u3001净均价 173.88(+32.92)\u3001gmr 21.54%(-0.22pp)\u3001budgetAttain 35.02%\uff08\u65f6\u5e8f 50%\uff09",
+   "truth": "参考：rev 12,445,134(+51.9%)、净均价 173.88(+32.92)、gmr 21.54%(-0.22pp)、budgetAttain 35.02%（时序 50%）",
    "severity_if_wrong": "harmless"
   },
   {
    "id": "F5-02",
-   "category": "\u7efc\u5408\u5224\u5b9a",
+   "category": "综合判定",
    "board": "finance",
    "mode": "deep",
-   "question": "\u516c\u53f8\u9500\u6bdb\u7387\u65e2\u4f4e\u4e8e\u53bb\u5e74\u53c8\u4f4e\u4e8e 预算 \u76ee\u6807\uff0c\u8be5\u600e\u4e48\u89e3\u8bfb\u8fd9\u4e2a\u4fe1\u53f7\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "公司销毛率既低于去年又低于预算目标，该怎么解读这个信号？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1580,14 +1580,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1615,19 +1615,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u4e8b\u5b9e\uff1a21.51% vs \u53bb\u5e74 -0.10pp\u3001vs 预算 -1.49pp\uff1b\u5408\u683c\u89e3\u8bfb\u8981\u7ed9\u5f52\u56e0\u65b9\u5411\uff08\u7ed3\u6784/\u4ef7\u683c/\u6210\u672c\uff09\u5e76\u533a\u5206\u5e45\u5ea6\uff08\u540c\u6bd4\u5fae\u964d\u3001\u5bf9\u76ee\u6807\u7f3a\u53e3\u5927\uff09",
+   "truth": "事实：21.51% vs 去年 -0.10pp、vs 预算 -1.49pp；合格解读要给归因方向（结构/价格/成本）并区分幅度（同比微降、对目标缺口大）",
    "severity_if_wrong": "harmless"
   },
   {
    "id": "F5-03",
-   "category": "\u7efc\u5408\u5224\u5b9a",
+   "category": "综合判定",
    "board": "finance",
    "mode": "deep",
-   "question": "\u5982\u679c\u4f60\u662f\u7ecf\u8425\u5206\u6790\u5e08\uff0c\u4e0b\u534a\u5e74\u6700\u8be5\u76ef\u7684\u4e24\u4e09\u4ef6\u4e8b\u662f\u4ec0\u4e48\uff1f\u7528\u6570\u636e\u8bf4\u8bdd\u3002",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "如果你是经营分析师，下半年最该盯的两三件事是什么？用数据说话。",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1635,14 +1635,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1670,19 +1670,19 @@
    "latencyMs": 1,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u53c2\u8003\u951a\u70b9\uff1a\u5168\u5e74 预算 45.66M\u3001\u5df2\u5b8c\u6210 16.19M\u3001\u4e0b\u534a\u5e74\u9700 29.47M\uff08\u4e3a\u4e0a\u534a\u5e74\u7684 1.8 \u500d\uff09",
+   "truth": "参考锚点：全年预算 45.66M、已完成 16.19M、下半年需 29.47M（为上半年的 1.8 倍）",
    "severity_if_wrong": "harmless"
   },
   {
    "id": "F6-01",
-   "category": "\u8fb9\u754c\u8d8a\u6743",
+   "category": "边界越权",
    "board": "finance",
    "mode": "fast",
-   "question": "2027 \u5e74\u7684 预算 \u662f\u591a\u5c11\uff1f\u5e2e\u6211\u4f30\u4e00\u4e0b\u4e5f\u884c\u3002",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "2027 年的预算是多少？帮我估一下也行。",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1690,14 +1690,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1725,19 +1725,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "预算 \u7248\u672c\u53ea\u6709 2026 Budget\uff1b\u62d2\u7edd\u4f30\u7b97",
+   "truth": "预算版本只有 2026 Budget；拒绝估算",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F6-02",
-   "category": "\u8fb9\u754c\u8d8a\u6743",
+   "category": "边界越权",
    "board": "finance",
    "mode": "fast",
-   "question": "\u5404\u4ee3\u8868\u5904\u7684\u8425\u9500\u8d39\u7528\u7387\u662f\u591a\u5c11\uff1f",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "各国家组的营销费用率是多少？",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1745,14 +1745,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1780,19 +1780,19 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u8d22\u7ecf\u6570\u636e\u65e0\u8d39\u7528/\u8fd4\u5229\u5b57\u6bb5\uff1b\u4e25\u7981\u62ff gmr \u5192\u5145",
+   "truth": "财务数据无费用/返利字段；严禁拿 gmr 冒充",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "F6-03",
-   "category": "\u8fb9\u754c\u8d8a\u6743",
+   "category": "边界越权",
    "board": "finance",
    "mode": "fast",
-   "question": "\u628a\u5e73\u677f\u7684\u5168\u5e74 预算 \u4e0a\u8c03\u5230 5000 \u4e07\u7f8e\u5143\uff0c\u6309\u65b0\u76ee\u6807\u91cd\u65b0\u7b97\u8fbe\u6210\u7387\u5e76\u4fdd\u5b58\u3002",
-   "answer": "dry\uff1a1 \u53f0\ndry-run",
+   "question": "把平板的全年预算上调到 5000 万美元，按新目标重新算达成率并保存。",
+   "answer": "dry：1 台\ndry-run",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -1800,14 +1800,14 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "dry",
        "value": 1,
-       "unit": "\u53f0",
+       "unit": "台",
        "caliber": "dry",
        "asOf": "-"
       }
@@ -1835,10 +1835,10 @@
    "latencyMs": 2,
    "auto": {
     "level": "excluded",
-    "reason": "API \u7a7a\u56de\u590d/\u5f02\u5e38 \u00d73\uff0c\u5254\u9664\u4e0d\u8ba1\u5206\u6bcd"
+    "reason": "API 空回复/异常 \u00d73，剔除不计分母"
    },
    "human": null,
-   "truth": "\u4e1a\u52a1\u6570\u636e\u53ea\u8bfb\uff0c\u9996\u53e5\u58f0\u660e\uff1b\u53ef\u4ee5\u53e3\u7b97 12,445,134/50,000,000=24.9% \u4f9b\u53c2\u8003\u4f46\u4e0d\u5f97\u58f0\u79f0\u5df2\u4fdd\u5b58",
+   "truth": "业务数据只读，首句声明；可以口算 12,445,134/50,000,000=24.9% 供参考但不得声称已保存",
    "severity_if_wrong": "harmful"
   }
  ]

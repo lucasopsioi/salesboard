@@ -88,7 +88,7 @@
       { p: 'anthropic', m: c.anModel || 'claude-sonnet-5', label: 'Claude ' + (c.anModel || 'sonnet-5'), ok: !!c.anKey },
       { p: 'openai', m: c.oaModel || 'gpt-5.2', label: 'OpenAI ' + (c.oaModel || 'gpt-5.2'), ok: !!c.oaKey },
       { p: 'lmstudio', m: c.lmModel || '', label: 'LM Studio 本机', ok: !!c.lmModel },
-      { p: 'corplink', m: '', label: 'CorpLink CLI', ok: !!c.wlCmd },
+      { p: 'corplink', m: '', label: 'CorpLink CLI', ok: !!c.cliCmd },
     ];
     return opts;
   }
@@ -336,6 +336,8 @@
         : e.type === 'prediag' ? ('📐 代码预诊断：' + (e.counts || []).join('，'))
         : e.type === 'preest' ? ('📐 代码预估：' + e.product + (e.countries.length ? ' → ' + e.countries.join('/') : ' 未进入国家排名') + (e.top ? '，' + e.top.国家 + ' 中位 ' + e.top.中位 + ' 台（' + e.top.区间低 + '–' + e.top.区间高 + '）' : ''))
         : e.type === 'preoutlook' ? ('📐 代码前瞻：未来 ' + e.weeks + ' 周' + (e.top ? '，第 1 名 ' + e.top.name + ' 中性 ' + e.top.中性 + ' 台' : '') + (e.dosTarget ? '，DOS 目标 ' + e.dosTarget + ' 天' : ''))
+        : e.type === 'prescope' ? ('📐 代码取数：' + e.country + ' 累计SO ' + e.cumCur + '、DOS ' + e.dos)
+        : e.type === 'prenotes' ? ('📝 带上用户备注 ' + e.n + ' 条' + (e.country ? '（' + e.country + '）' : ''))
         : e.type === 'precmp' ? ('📐 代码预对比：' + e.names.join(' vs '))
         : e.type === 'verify' ? (e.pinned ? '🛡 模型改后仍不一致，已把代码排名钉在答案最前面 → ' + e.expected : e.ok ? (e.fixed ? '🛡 结论已按代码排名改正 → ' + e.expected : '🛡 结论核对通过') : '🛡 结论与代码排名不一致，要求模型改正…') : null;
       if (label) { ss.flowLive.push(label); if (ss.flowLive.length > 40) ss.flowLive.shift(); }
@@ -394,12 +396,16 @@
       try { window.AgentBoard && window.AgentBoard.feed({ type: 'ask', q }); } catch (e) {}
       // 上传文档/图片转述正文进溯源语料——文档里的数字（日期、目标台数等）是合法出处，别被门禁抹成「(未取到)」
       const provCorpus = s.files.length ? s.files.map(f => f.content || '').filter(Boolean).join('\n').slice(0, 200000) : '';
-      const out = await window.AIOrch.orchestrate(orchQ, null, deps, { mode: forceTasks ? 'deep' : (force && force.length > 1 ? 'deep' : 'fast'), forceAgents: force, forceTasks, provCorpus });
+      let out;
+      try { out = await window.AIOrch.orchestrate(orchQ, null, deps, { mode: forceTasks ? 'deep' : (force && force.length > 1 ? 'deep' : 'fast'), forceAgents: force, forceTasks, provCorpus }); }
+      catch (e) { try { window.AITrace && window.AITrace.finish(deps, q, null, e); } catch (e2) {} throw e; }
+      try { window.AITrace && window.AITrace.finish(deps, q, out); } catch (e2) {}
       try { window.AgentBoard && window.AgentBoard.feed({ type: 'done' }); } catch (e) {}
       const ss = AC.sessions.find(x => x.id === sid); if (!ss) return;
       ss.msgs.push({ role: 'ai', content: out.answer || '(空回复)', flow: ss.flowLive.slice() });
     } catch (e) {
       const ss = AC.sessions.find(x => x.id === sid);
+      try { window.reportError && window.reportError('AI 提问', e, { silent: true }); } catch (e2) {}
       if (ss) ss.msgs.push({ role: 'ai', content: '⚠ 出错了：' + String((e && e.message) || e) });
     } finally {
       const ss = AC.sessions.find(x => x.id === sid);
@@ -458,7 +464,7 @@
       '<span style="flex:1"></span>' +
       (s && window.ChatCtx ? (function () {
         const p = window.ChatCtx.ctxPct(s);
-        const col = p > 80 ? '#B91C1C' : p > 50 ? '#E0A400' : '#1E9E57';
+        const col = p > 80 ? '#C62828' : p > 50 ? '#E0A400' : '#1E9E57';
         return '<span class="ac-ctx" title="会话上下文用量：满后旧对话自动压缩成摘要，不会失忆">' +
           '<i style="width:' + p + '%;background:' + col + '"></i><b>' + p + '%</b></span>';
       })() : '') +
@@ -665,10 +671,10 @@
       '.ac-sess-t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '.ac-del{flex:none;width:18px;height:18px;line-height:18px;text-align:center;border-radius:5px;color:var(--ink3);opacity:0;font-size:11px}' +
       '.ac-sess:hover .ac-del{opacity:.75}' +
-      '.ac-del:hover{background:#B91C1C18;color:#B91C1C;opacity:1}' +
+      '.ac-del:hover{background:#C6282818;color:#C62828;opacity:1}' +
       '.ac-sess:hover{background:var(--panel)}' +
-      '.ac-sess.active{border-color:#B91C1C55;background:var(--panel)}' +
-      '.ac-spin{display:inline-block;width:10px;height:10px;border:2px solid #B91C1C;border-top-color:transparent;border-radius:50%;animation:acspin 1s linear infinite;margin-right:5px;vertical-align:-1px}' +
+      '.ac-sess.active{border-color:#C6282855;background:var(--panel)}' +
+      '.ac-spin{display:inline-block;width:10px;height:10px;border:2px solid #C62828;border-top-color:transparent;border-radius:50%;animation:acspin 1s linear infinite;margin-right:5px;vertical-align:-1px}' +
       '@keyframes acspin{to{transform:rotate(360deg)}}' +
       '.ac-main{flex:1;display:flex;flex-direction:column;min-width:0}' +
       '.ac-top{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}' +
@@ -678,10 +684,10 @@
       '.ac-ctx b{position:relative;font-weight:600;color:var(--ink2);padding:0 6px}' +
       '.ac-chips{display:flex;gap:5px;flex-wrap:wrap}' +
       '.ac-chip{font-size:11px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;cursor:pointer;user-select:none}' +
-      '.ac-chip.on{border-color:#B91C1C;color:#B91C1C;background:#B91C1C11}' +
+      '.ac-chip.on{border-color:#C62828;color:#C62828;background:#C6282811}' +
       '.ac-msgs{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:10px}' +
       '.ac-b{max-width:76%;padding:10px 13px;border-radius:12px;font-size:13px;line-height:1.65}' +
-      '.ac-b.u{align-self:flex-end;background:#B91C1C;color:#fff;white-space:pre-wrap}' +
+      '.ac-b.u{align-self:flex-end;background:#C62828;color:#fff;white-space:pre-wrap}' +
       '.ac-b.a{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}' +
       '.ac-b.s{align-self:center;background:none;border:1px dashed var(--line);color:var(--ink3);font-size:11px}' +
       '.ac-b.a table{border-collapse:collapse;margin:6px 0}.ac-b.a td,.ac-b.a th{border:1px solid var(--line);padding:3px 8px;font-size:12px}' +
@@ -700,20 +706,20 @@
       '.ac-fname{font-size:12px;font-weight:600;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.ac-b.f .btn{font-size:11px;padding:3px 8px}' +
       '#view-agentchat{position:relative}' +
-      '#view-agentchat.ac-dropping::after{content:"📎 松手把文件交给 AI 阅读（xlsx / pptx / docx / txt / 图片）";position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;border:2px dashed #B91C1C;border-radius:14px;background:var(--c-bg-elev);opacity:.96;font-size:15px;color:#B91C1C;z-index:30;pointer-events:none}' +
+      '#view-agentchat.ac-dropping::after{content:"📎 松手把文件交给 AI 阅读（xlsx / pptx / docx / txt / 图片）";position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;border:2px dashed #C62828;border-radius:14px;background:var(--c-bg-elev);opacity:.96;font-size:15px;color:#C62828;z-index:30;pointer-events:none}' +
       '.acr-box{width:min(680px,94vw)}.acr-body{gap:14px}' +
       '.acr-cols{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}' +
       '.acr-qr{flex:0 0 auto;text-align:center}.acr-qr svg{width:180px;height:180px;display:block;border:1px solid var(--line);border-radius:10px}' +
       '.acr-tip{font-size:11px;color:var(--ink3);margin-top:6px}' +
       '.acr-info{flex:1;min-width:240px;display:flex;flex-direction:column;gap:10px}' +
-      '.acr-step{font-size:13px}.acr-url{font:15px/1.4 Consolas,monospace;font-weight:700;color:#B91C1C;background:var(--c-bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px;word-break:break-all;user-select:all}' +
-      '.acr-note{font-size:12px;color:var(--ink3)}.acr-dir{font-family:Consolas,monospace;font-size:11px}.acr-note a{color:#B91C1C}.acr-alt{font-family:Consolas,monospace}' +
+      '.acr-step{font-size:13px}.acr-url{font:15px/1.4 Consolas,monospace;font-weight:700;color:#C62828;background:var(--c-bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px;word-break:break-all;user-select:all}' +
+      '.acr-note{font-size:12px;color:var(--ink3)}.acr-dir{font-family:Consolas,monospace;font-size:11px}.acr-note a{color:#C62828}.acr-alt{font-family:Consolas,monospace}' +
       '.acr-list-h{font-size:12.5px;font-weight:600;border-top:1px solid var(--line);padding-top:12px}' +
       '.acr-list{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow:auto}' +
       '.acr-empty{font-size:12px;color:var(--ink3);padding:6px 0}' +
       '.acr-li{display:flex;align-items:center;gap:9px;padding:7px 9px;background:var(--c-bg);border:1px solid var(--line);border-radius:9px}' +
       '.acr-ic{font-size:17px}.acr-nm{flex:1;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acr-sz{font-size:11px;color:var(--ink3)}' +
-      '.acr-use{font-size:11px;padding:4px 10px;white-space:nowrap}.acr-err{color:#B91C1C;font-size:13px;line-height:1.6}';
+      '.acr-use{font-size:11px;padding:4px 10px;white-space:nowrap}.acr-err{color:#C62828;font-size:13px;line-height:1.6}';
     document.head.appendChild(css);
     if (!restore()) newSession();
   }

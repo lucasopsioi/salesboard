@@ -1,6 +1,6 @@
 // fin-health.test.js — financeHealth 数据体检 + financeOverview 附带 health/finSiAct。
 // 场景: 25年只有收入(无收入量)→25年净均价缺口1个; 26年收入+收入量_整机齐→无缺口;
-//       财务国家组 巴西国家组(进销存=巴西终端事业部,归一可匹配) + 智利国家组(进销存无)→stockflowMismatch.reps=[智利国家组]。
+//       财务国家组 巴西国家组(进销存=巴西业务部,归一可匹配) + 智利国家组(进销存无)→stockflowMismatch.reps=[智利国家组]。
 const os = require('os'), fs = require('fs'), path = require('path');
 const { Engine } = require('../engine-core'); require('../engine-finance');
 let f = 0;
@@ -21,12 +21,12 @@ for (let m = 1; m <= 3; m++) {
   A('智利国家组', 'Maple', 'Vantor6', '收入量_整机', 2026 * 100 + m, 300);
 }
 e._buildFin(fin);
-// 进销存: 只有 巴西终端事业部(与 巴西国家组 归一匹配), family=Spruce/Maple, series=Tarvos/Vantor6
+// 进销存: 只有 巴西业务部(与 巴西国家组 归一匹配), family=Spruce/Maple, series=Tarvos/Vantor6
 const store = [];
 for (let m = 1; m <= 3; m++) {
   const p = '2026-' + String(m).padStart(2, '0');
-  store.push(['拉美终端事业部', '巴西终端事业部', '巴西', 'Offline', 'Spruce', '平板', 'Tarvos', 'Spruce 1', 'W09', p, 2026 * 10000 + m * 100 + 1, 260, 250, 100, 30]);
-  store.push(['拉美终端事业部', '巴西终端事业部', '巴西', 'Offline', 'Maple', '平板', 'Vantor6', 'Maple 1', 'A6', p, 2026 * 10000 + m * 100 + 1, 100, 90, 50, 30]);
+  store.push(['拉美业务部', '巴西业务部', '巴西', 'Offline', 'Spruce', '平板', 'Tarvos', 'Spruce 1', 'W09', p, 2026 * 10000 + m * 100 + 1, 260, 250, 100, 30]);
+  store.push(['拉美业务部', '巴西业务部', '巴西', 'Offline', 'Maple', '平板', 'Vantor6', 'Maple 1', 'A6', p, 2026 * 10000 + m * 100 + 1, 100, 90, 50, 30]);
 }
 e._buildStore([{ mtime: 1, rows: store }]);
 

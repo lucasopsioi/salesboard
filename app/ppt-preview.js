@@ -49,7 +49,7 @@
     let h = '<div class="pv-slide" style="width:' + (SLIDE_W_IN * S) + 'px;height:' + (SLIDE_H_IN * S) + 'px">';
     if (spec.title) {
       h += '<div class="pv-title" style="left:' + (0.4 * S) + 'px;top:' + (0.2 * S) + 'px;'
-        + 'font-size:' + (18 * S / 72) + 'px;color:' + colorOf(spec.titleColor, '#B91C1C') + '">' + esc(spec.title) + '</div>';
+        + 'font-size:' + (18 * S / 72) + 'px;color:' + colorOf(spec.titleColor, '#C62828') + '">' + esc(spec.title) + '</div>';
     }
     h += '<table class="pv-tbl" style="left:' + (x * S) + 'px;top:' + (y * S) + 'px;font-size:' + pxFs + 'px"><colgroup>'
       + colW.map(w => '<col style="width:' + (w * S) + 'px">').join('') + '</colgroup><tbody>';

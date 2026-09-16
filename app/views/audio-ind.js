@@ -12,7 +12,7 @@ const AUIND_FLD_LAB = { line: 'Product Line', family: 'Product Family', cluster:
 const AUIND_UNIT_TAIL = { one: '台', k: '千台', w: '万台' };
 const auInd = {
   indDim: 'line', filters: {}, cmp: { series: [], product: [], model: [] }, metric: 'sellOut', gran: 'week',
-  color: (typeof SB_COLORS !== 'undefined' ? SB_COLORS.brand : '#B91C1C'), colorPrev: '#B9BEC6',
+  color: (typeof SB_COLORS !== 'undefined' ? SB_COLORS.brand : '#C62828'), colorPrev: '#B9BEC6',
   unit: 'one', smooth: true, from: null, to: null, chart: null, data: null, fullPeriods: [], seeded: false, restored: false,
 };
 function auIndCT() { return (typeof CT === 'function') ? CT() : { ink1: () => '#1A1A1A', ink2: () => '#5A5F66', ink3: () => '#8A9099', line: () => '#E6E8EB', lineSoft: () => '#F0F1F3', register: c => c }; }
@@ -241,7 +241,7 @@ function auIndRenderChart(b) {
   const cmpOn = auIndCmpHas();
   const curName = `${t.curYear} ${AUIND_STOCKFLOW_LAB[t.metric] || ''}`.trim();
   const prevName = cmpOn ? `${t.prevYear} 对比` : `${t.prevYear}`;
-  const red = auInd.color || '#B91C1C';
+  const red = auInd.color || '#C62828';
   const grey = auInd.colorPrev || '#B9BEC6';
   const greyLab = grey.toUpperCase() === '#B9BEC6' ? '#8A9099' : grey;
   const lab = (pos, color) => ({ show: true, position: pos, distance: 5, color, fontFamily: YH, fontSize: 10, fontWeight: 'bold', textBorderWidth: 0, formatter: p => auIndFmt(p.value) });

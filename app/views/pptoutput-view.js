@@ -2265,7 +2265,7 @@ function pdRenderChartPreview(el, node, m){
   const res = pdMatrixToRes(m||{});
   const vtype = (el.chart && el.chart.vtype) || 'column';
   const fmt = (el.chart && el.chart.fmt) || {};
-  const pal = (typeof dz!=='undefined' && dz.palette) || ['#B91C1C','#E63340','#2563C9','#1E9E57','#E0A400','#7A4FBF','#0E9AA7','#9CA2A8'];
+  const pal = (typeof dz!=='undefined' && dz.palette) || ['#C62828','#E63340','#2563C9','#1E9E57','#E0A400','#7A4FBF','#0E9AA7','#9CA2A8'];
   let ch = PD.charts[el.id];
   // 容器 DOM 可能已被整页重渲替换 → 旧实例失效，需重建。
   if(ch && (ch.isDisposed() || ch.getDom()!==box)){ try{ ch.dispose(); }catch(_){ } ch=null; }
@@ -2299,7 +2299,7 @@ async function refreshAll(){
 // ============================================================
 
 // 调色板（与预览一致）：dz.palette 优先，无则内置。
-function pdPalette(){ return (typeof dz!=='undefined' && dz.palette) || ['#B91C1C','#E63340','#2563C9','#1E9E57','#E0A400','#7A4FBF','#0E9AA7','#9CA2A8']; }
+function pdPalette(){ return (typeof dz!=='undefined' && dz.palette) || ['#C62828','#E63340','#2563C9','#1E9E57','#E0A400','#7A4FBF','#0E9AA7','#9CA2A8']; }
 
 // 非原生图表（treemap/funnel/gauge/waterfall/scatter/bubble…）离屏渲染取 PNG dataURL。
 // 用隐藏 div + echarts.init + setOption + getDataURL + dispose + remove（不泄漏）。
@@ -2410,7 +2410,7 @@ function pdYmd8(){
 // 页标题文本元素（20pt 粗体，左上）。
 function pdWkTitle(text){ return PptDoc.newElement('text', { x:0.4, y:0.25, w:9, h:0.5, text:text, style:{ fontSize:20, bold:true, color:'1A1A1A', align:'left' } }); }
 // 叙述占位文本（11pt 红，标题下方，宽跨整版）。
-function pdWkNarrative(text){ return PptDoc.newElement('text', { x:0.4, y:0.85, w:12.5, h:0.5, text:(text||'【叙述】双击编辑本周要点…'), style:{ fontSize:11, color:'B91C1C', align:'left' } }); }
+function pdWkNarrative(text){ return PptDoc.newElement('text', { x:0.4, y:0.85, w:12.5, h:0.5, text:(text||'【叙述】双击编辑本周要点…'), style:{ fontSize:11, color:'C62828', align:'left' } }); }
 // 周报 grid 表元素（预设 binding + 位置尺寸）。
 function pdWkTable(binding, x, y, w, h){ return PptDoc.newElement('table', { x:x, y:y, w:w, h:h, binding:binding }); }
 

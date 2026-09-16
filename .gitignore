@@ -11,9 +11,9 @@ demo-data/**/*.xlsx
 
 # 评测的引擎解析缓存（可再生）
 eval/.engine-cache/
-dist-interview/
+dist-sanitized/
 
-# 云端评测密钥（SONG 手工粘贴，绝不入库）
+# 云端评测密钥（作者 手工粘贴，绝不入库）
 eval/*.key
 
 # 真实数据的评测记录与解析缓存（绝不入库）
@@ -21,3 +21,7 @@ eval/runs-real/
 eval/.engine-cache-real/
 scripts/ui-smoke/*.out
 scripts/ui-smoke/*.err
+
+# 合成数据评测的逐轮结果（体积大、可再生，不进仓库）
+eval/runs/
+scripts/__pycache__/

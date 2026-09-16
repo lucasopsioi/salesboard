@@ -275,17 +275,17 @@ function repPptSpec(){
   // 全流程三列：没有库龄表(hasFlow=false)时一律「—」，绝不写 0（与 Excel 出口同口径）
   const fnum=v=>r.hasFlow?num(v):'—';
   const cell=(t,o)=>({text:String(t),options:Object.assign({fontFace:'微软雅黑',align:'right',valign:'middle'},o||{})});
-  const pctC=(v,bold)=>cell(v==null?'—':(v*100).toFixed(0)+'%',{color:v==null?'888888':(v>=0?'1E9E57':'B91C1C'),bold:!!bold});
+  const pctC=(v,bold)=>cell(v==null?'—':(v*100).toFixed(0)+'%',{color:v==null?'888888':(v>=0?'1E9E57':'C62828'),bold:!!bold});
   // DOS 红绿灯照搬看板：渠道 <90绿/90-120黄/>120红；全流程 <120/120-150/>150
   const dosC=(v,kind,bold)=>{
     if(v==null||!isFinite(v)||!(kind!=='flow'||r.hasFlow)) return cell('—',{color:'888888',bold:!!bold});
     const n=Math.round(v);
-    const c=(kind==='flow') ? (n<120?'1E9E57':(n<=150?'8A6D00':'B91C1C')) : (n<90?'1E9E57':(n<=120?'8A6D00':'B91C1C'));
+    const c=(kind==='flow') ? (n<120?'1E9E57':(n<=150?'8A6D00':'C62828')) : (n<90?'1E9E57':(n<=120?'8A6D00':'C62828'));
     return cell(n.toLocaleString('en-US'),{color:c,bold:!!bold});
   };
   const headTexts=[(DIM_LABEL[rep.dim]||rep.dim),cy+'累计SO',py+'同期SO','SO同比',cy+'累计SI',py+'同期SI','SI同比']
     .concat(r.weekLabels).concat(['WoW','库存','DOS','全流程库存','全流程DOS','国家仓+FDC']);
-  const rowsArr=[ headTexts.map((h,i)=>cell(h,{bold:true,color:'FFFFFF',fill:{color:'B91C1C'},align:i===0?'left':'center'})) ];
+  const rowsArr=[ headTexts.map((h,i)=>cell(h,{bold:true,color:'FFFFFF',fill:{color:'C62828'},align:i===0?'left':'center'})) ];
   const mkrow=(o,tot)=>{
     const row=[cell(o.key,{align:'left',bold:!!tot,fill:tot?{color:'FFF1F1'}:undefined})];
     row.push(cell(num(o.cumCur),{bold:!!tot}),cell(num(o.cumPrev),{bold:!!tot}),pctC(o.yoy,tot),
@@ -310,7 +310,7 @@ function repPptSpec(){
     + ' · 库存=最新周快照 · DOS=库存×28÷近4周SO';
   return {
     title:'进销存汇总表 · 按'+(DIM_LABEL[rep.dim]||rep.dim),
-    titleColor:'B91C1C',
+    titleColor:'C62828',
     rows:fitres.rows, colW:fitres.colW, fontSize:fitres.fontSize, rowH:fitres.rowH,
     squeezed:fitres.squeezed, note:note, fit:fitres,
     x:(13.333-fitres.totalIn)/2, y:0.8,
@@ -319,7 +319,7 @@ function repPptSpec(){
 async function writeRepPpt(spec){
   const pptx=new PptxGenJS(); pptx.defineLayout({name:'W',width:13.333,height:7.5}); pptx.layout='W';
   const s=pptx.addSlide();
-  s.addText(spec.title,{x:0.4,y:0.2,w:12.5,h:0.5,fontFace:'微软雅黑',fontSize:18,bold:true,color:spec.titleColor||'B91C1C'});
+  s.addText(spec.title,{x:0.4,y:0.2,w:12.5,h:0.5,fontFace:'微软雅黑',fontSize:18,bold:true,color:spec.titleColor||'C62828'});
   s.addTable(spec.rows, _fitLib().tableOpts(spec.fit,{x:spec.x,y:spec.y,
     border:{type:'solid',color:'E6E8EB',pt:0.5},autoPage:true,autoPageRepeatHeader:true}));
   s.addText(spec.note||'',{x:0.4,y:7.0,w:12.5,h:0.3,fontFace:'微软雅黑',fontSize:9,color:'8A9099'});

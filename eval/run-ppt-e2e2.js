@@ -45,8 +45,8 @@ const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++
   p1.addText('销售团队 作战室 · 2026年7月版', { x: 0.8, y: 3.8, w: 8, h: 0.6, fontSize: 16, color: '666666' });
   const p2 = pptx.addSlide();
   p2.addText('核心 KPI', { x: 0.5, y: 0.35, w: 6, h: 0.7, fontSize: 24, bold: true });
-  p2.addText('平板累计SO：88,888台', { x: 0.6, y: 1.5, w: 5.6, h: 0.8, fontSize: 22, bold: true, color: 'B91C1C' });
-  p2.addText('平板SO同比：+99.9%', { x: 6.8, y: 1.5, w: 5.4, h: 0.8, fontSize: 22, bold: true, color: 'B91C1C' });
+  p2.addText('平板累计SO：88,888台', { x: 0.6, y: 1.5, w: 5.6, h: 0.8, fontSize: 22, bold: true, color: 'C62828' });
+  p2.addText('平板SO同比：+99.9%', { x: 6.8, y: 1.5, w: 5.4, h: 0.8, fontSize: 22, bold: true, color: 'C62828' });
   p2.addText('墨西哥累计SO：11,111台', { x: 0.6, y: 2.7, w: 5.6, h: 0.8, fontSize: 22 });
   p2.addText('注：SO为渠道全加不去重口径', { x: 0.6, y: 6.6, w: 6, h: 0.4, fontSize: 10, color: '999999' });
   const p3 = pptx.addSlide();

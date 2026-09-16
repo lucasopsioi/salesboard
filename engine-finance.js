@@ -33,8 +33,8 @@ function finQtyScale(p){
   return [ pick(u.actual), pick(u.forecast), pick(u.budget) ];
 }
 // 仅用于 财务↔进销存名称容错匹配(底表命名不一致)。不改进销存看板/其它模块。
-// 国家组: 去 国家组/终端事业部/总部 后缀 + 去"-其他"，按地名核心匹配(巴西国家组≈巴西终端事业部)。
-const finStockflowRepNorm  = s => String(s==null?'':s).trim().replace(/(终端事业部|国家组|总部)$/,'').replace(/[-－]?其他$/,'').trim();
+// 国家组: 去 国家组/业务部/总部 后缀 + 去"-其他"，按地名核心匹配(巴西国家组≈巴西业务部)。
+const finStockflowRepNorm  = s => String(s==null?'':s).trim().replace(/(业务部|国家组|总部)$/,'').replace(/[-－]?其他$/,'').trim();
 // 产品系列/产品: 去空格、小写、去尾部 系列/Series。
 const finStockflowNameNorm = s => String(s==null?'':s).trim().replace(/\s+/g,'').toLowerCase().replace(/(系列|series)$/i,'');
 // 净均价分母(收入量)的 metric code 集合 — 跨表名：实际=收入量_整机,预测/预算=收入量,均计入各自来源。

@@ -38,7 +38,7 @@
     // ---- 音频周报看板(部分词条同时惠及产业看板) ----
     'M1 · 遗留问题': 'M1 · Open Issues', 'M2 · 音频产业经营进展': 'M2 · Audio BU Business Progress',
     'M2 · 平板产业经营进展': 'M2 · Tablet BU Business Progress', '产业': 'Industry', '重置': 'Reset',
-    'M3 · $0-50美金扩大覆盖悬赏奖 SI 进展': 'M3 · $0-50 Coverage Bounty SI Progress',
+    '入门档覆盖激励 SI 进展': 'Entry-tier Coverage Incentive SI Progress',
     'M4 · 周度销售进展': 'M4 · Weekly Sales Progress', 'M5 · 产品维度': 'M5 · Product View',
     'M6 · 新品进展': 'M6 · New Product Updates',
     '一键导出整份周报 ▸': 'Export full weekly ▸', 'Outlook 邮件(.eml)': 'Outlook email (.eml)',

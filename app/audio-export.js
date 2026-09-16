@@ -29,7 +29,7 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
   const escBr = s => esc(s).replace(/\r?\n/g, '<br>');
 
   /* ---------- 版式常量 ---------- */
-  const C = { brand: '#B91C1C', ink: '#1A1A1A', ink2: '#5A5F66', line: '#D9DCE0', soft: '#FFF3F3', head: '#F5F6F7', zebra: '#FAFBFC' };
+  const C = { brand: '#C62828', ink: '#1A1A1A', ink2: '#5A5F66', line: '#D9DCE0', soft: '#FFF3F3', head: '#F5F6F7', zebra: '#FAFBFC' };
   const FONT = '"Microsoft YaHei","微软雅黑",sans-serif';   // 用户 2026-08-25:必须微软雅黑,不要其他字体
   const W_TOTAL = 1000;   // 全篇统一版心宽(px):Outlook 100% 缩放下不越界
   const WIDE_COLS = 8;    // 列数 > 8 判定为宽表 → 走高清 PNG(降级:按列切块)
@@ -318,7 +318,7 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
     const lab = m.industryLabel || '音频';
     let b = '';
     b += '<div style="font-size:20px;font-weight:bold;line-height:1.4;color:' + C.ink + ';margin:0 0 2px">' + esc(lab + '周报 ' + (m.week || '')) + '</div>';
-    b += '<div style="font-size:11px;line-height:1.5;color:' + C.ink2 + ';margin:0 0 10px">生成日期 ' + esc(m.dateStr || '') + ' · Salesboard BY JS</div>';
+    b += '<div style="font-size:11px;line-height:1.5;color:' + C.ink2 + ';margin:0 0 10px">生成日期 ' + esc(m.dateStr || '') + ' · Salesboard</div>';
     // 本期摘要(4 个关键数)
     if (m.summary && m.summary.length) b += cardRow(m.summary, true);
     // M1
@@ -369,7 +369,7 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
     else b += note('（无新品进展内容）');
     // 页脚:版本 + 生成时间
     b += '<div style="border-top:1px solid ' + C.line + ';margin:18px 0 0;padding:8px 0 0;font-size:11px;line-height:1.5;color:' + C.ink2 + '">'
-      + esc('Salesboard ' + (m.version || 'BY JS') + (m.builtAt ? ' · 构建 ' + m.builtAt : '') + ' · 生成于 ' + (m.dateStr || '') + (m.genTime ? ' ' + m.genTime : '')) + '</div>';
+      + esc('Salesboard ' + (m.version || '') + (m.builtAt ? ' · 构建 ' + m.builtAt : '') + ' · 生成于 ' + (m.dateStr || '') + (m.genTime ? ' ' + m.genTime : '')) + '</div>';
     // 外层容器:全篇锁 1000px 版心
     const doc = '<table ' + TBL_OPEN + 'font-family:' + FONT + ';color:' + C.ink + '" width="' + W_TOTAL + '" border="0">'
       + '<colgroup><col width="' + W_TOTAL + '" style="width:' + W_TOTAL + 'px"></colgroup>'
@@ -657,7 +657,7 @@ if (typeof window !== 'undefined') (function () {
       const fit = (t, maxW) => { t = String(t == null ? '' : t); if (ctx.measureText(t).width <= maxW) return t; while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; };
       const put = (t, i, x, y) => { const mw = cw[i] - PAD * 2; ctx.textAlign = al[i] === 'r' ? 'right' : 'left'; ctx.fillText(fit(t, mw), al[i] === 'r' ? x + cw[i] - PAD : x + PAD, y); };
       let y = 0;
-      if (opts.title) { setF(true, fs + 1); ctx.fillStyle = '#B91C1C'; ctx.textAlign = 'left'; ctx.fillText(String(opts.title), 2, titleH / 2); y = titleH; }
+      if (opts.title) { setF(true, fs + 1); ctx.fillStyle = '#C62828'; ctx.textAlign = 'left'; ctx.fillText(String(opts.title), 2, titleH / 2); y = titleH; }
       const top = y;
       ctx.fillStyle = '#F5F6F7'; ctx.fillRect(0, y, W, headH);
       setF(true, fs); ctx.fillStyle = '#5A5F66';
@@ -668,7 +668,7 @@ if (typeof window !== 'undefined') (function () {
         ctx.fillStyle = tot ? '#FFF3F3' : (ri % 2 ? '#FAFBFC' : '#FFFFFF'); ctx.fillRect(0, y, W, rowH);
         let xx = 0;
         header.forEach((_, ci) => {
-          setF(tot || ci === 0, fs); ctx.fillStyle = tot ? '#B91C1C' : '#1A1A1A';
+          setF(tot || ci === 0, fs); ctx.fillStyle = tot ? '#C62828' : '#1A1A1A';
           put((r || [])[ci], ci, xx, y + rowH / 2); xx += cw[ci];
         });
         ctx.strokeStyle = '#E8EAEC'; ctx.beginPath(); ctx.moveTo(0, y + rowH + .5); ctx.lineTo(W, y + rowH + .5); ctx.stroke();
@@ -785,7 +785,7 @@ if (typeof window !== 'undefined') (function () {
     }
     const m = window.auBuildWeeklyModel();
     const pptx = new PptxGenJS(); pptx.defineLayout({ name: 'W', width: 13.333, height: 7.5 }); pptx.layout = 'W';
-    const F = '微软雅黑', BR = 'B91C1C';
+    const F = '微软雅黑', BR = 'C62828';
     const title = (s, t) => s.addText(t, { x: 0.4, y: 0.2, w: 12.5, h: 0.5, fontFace: F, fontSize: 18, bold: true, color: BR });
     const addTbl = (s, header, rows, y, opts) => {
       const data = [header.map(x => ({ text: String(x), options: { bold: true, fill: 'F5F6F7', color: '5A5F66' } }))]

@@ -5,12 +5,12 @@
   {
    "scen": "F",
    "turn": 1,
-   "q": "\u5e2e\u6211\u5206\u6790\u8fd9\u4e2a\u4ef7\u683c\u76d1\u6d4b\u8868\uff0c\u5e73\u677f\u548c\u97f3\u9891\u5404\u81ea\u6700\u4fbf\u5b9c\u7684\u7ade\u54c1\u662f\u54ea\u4e2a\uff1f",
+   "q": "帮我分析这个价格监测表，平板和音频各自最便宜的竞品是哪个？",
    "ok": false,
    "fails": [
-    "\u7a7a\u56de\u590d\u00d73",
-    "\u7f3a\u5fc5\u7b54: /\u8fb0\u661f.{0,20}X11|X11/",
-    "\u7f3a\u5fc5\u7b54: /\u661f\u6f6e.{0,20}Buds|\u661f\u6f6e/"
+    "空回复\u00d73",
+    "缺必答: /辰星.{0,20}X11|X11/",
+    "缺必答: /星潮.{0,20}Buds|星潮/"
    ],
    "softMiss": [
     "179",

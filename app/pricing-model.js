@@ -8,22 +8,22 @@
 })(this, function (PricingCore, CostBase) {
 
   const FACTOR_KEYS = ['fx', 'vat', 'hqRebate', 'shipping', 'serviceRate', 'excessiveRate', 'customsRate', 'erBufferRate'];
-  const COUNTRY_DEFAULT = { fx: 17.32, vat: 0.16, hqRebate: 0, shipping: 20, serviceRate: 0.015, excessiveRate: 0, customsRate: 0.008, erBufferRate: 0.0186 };
+  const COUNTRY_DEFAULT = { fx: 17.85, vat: 0.16, hqRebate: 0, shipping: 20, serviceRate: 0.015, excessiveRate: 0, customsRate: 0.008, erBufferRate: 0.02 };
   const SEED_ACCOUNTS = {
-    'Telmax': { channel: 'Telmax', retailFront: 0.28, distMargin: 0, retailRebate: 0.03, jointMkt: 0.08 },
-    'Riomart': { channel: 'Riomart', retailFront: 0.08, distMargin: 0, retailRebate: 0.129, jointMkt: 0.05 },
-    'HES': { channel: 'RS', retailFront: 0.26, distMargin: 0, retailRebate: 0, jointMkt: 0.09 },
-    'Casona': { channel: 'RetailKA', retailFront: 0.20, distMargin: 0.06, retailRebate: 0.08, jointMkt: 0.01 },
-    'Corella': { channel: 'RetailKA', retailFront: 0.285, distMargin: 0.06, retailRebate: 0, jointMkt: 0.01 },
-    'Searl': { channel: 'RetailKA', retailFront: 0.20, distMargin: 0.06, retailRebate: 0.027, jointMkt: 0.01 },
-    'Sotano': { channel: 'RetailKA', retailFront: 0.20, distMargin: 0.06, retailRebate: 0.02, jointMkt: 0.01 },
-    'Plaza': { channel: 'RetailKA', retailFront: 0.168, distMargin: 0.06, retailRebate: 0.018, jointMkt: 0.04 },
-    'Volt': { channel: 'RetailKA', retailFront: 0.18, distMargin: 0.06, retailRebate: 0.022, jointMkt: 0.01 },
-    'Mercantil': { channel: 'RetailKA', retailFront: 0.15, distMargin: 0.06, retailRebate: 0.07085, jointMkt: 0.01 },
-    'PH': { channel: 'Intradex', retailFront: 0.19, distMargin: 0.09, retailRebate: 0.018, jointMkt: 0.03 },
-    'ESHOP': { channel: 'ESHOP', retailFront: 0, distMargin: 0, retailRebate: 0, jointMkt: 0.07 },
+    'Telmax': { channel: 'Telmax', retailFront: 0.25, distMargin: 0, retailRebate: 0.025, jointMkt: 0.07 },
+    'Riomart': { channel: 'Riomart', retailFront: 0.1, distMargin: 0, retailRebate: 0.11, jointMkt: 0.04 },
+    'Norte': { channel: 'RS', retailFront: 0.24, distMargin: 0, retailRebate: 0, jointMkt: 0.08 },
+    'Casona': { channel: 'RetailKA', retailFront: 0.22, distMargin: 0.05, retailRebate: 0.07, jointMkt: 0.015 },
+    'Corella': { channel: 'RetailKA', retailFront: 0.26, distMargin: 0.05, retailRebate: 0, jointMkt: 0.015 },
+    'Searl': { channel: 'RetailKA', retailFront: 0.22, distMargin: 0.05, retailRebate: 0.03, jointMkt: 0.015 },
+    'Sotano': { channel: 'RetailKA', retailFront: 0.22, distMargin: 0.05, retailRebate: 0.025, jointMkt: 0.015 },
+    'Plaza': { channel: 'RetailKA', retailFront: 0.15, distMargin: 0.05, retailRebate: 0.02, jointMkt: 0.03 },
+    'Volt': { channel: 'RetailKA', retailFront: 0.17, distMargin: 0.05, retailRebate: 0.02, jointMkt: 0.015 },
+    'Mercantil': { channel: 'RetailKA', retailFront: 0.14, distMargin: 0.05, retailRebate: 0.06, jointMkt: 0.015 },
+    'Vitrina': { channel: 'Intradex', retailFront: 0.18, distMargin: 0.08, retailRebate: 0.02, jointMkt: 0.025 },
+    'ESHOP': { channel: 'ESHOP', retailFront: 0, distMargin: 0, retailRebate: 0, jointMkt: 0.06 },
   };
-  const SEED_COINVEST = { 'Casona': [{ label: '20%off', hw: 0.05 }, { label: '30%off', hw: 0.15 }, { label: '40%off', hw: 0.25 }] };
+  const SEED_COINVEST = { 'Casona': [{ label: '20%off', hw: 0.04 }, { label: '30%off', hw: 0.12 }, { label: '40%off', hw: 0.20 }] };
   const FIELD_KINDS = { sku: 'text', customer: 'text', channel: 'text', rrp: 'num', retailFront: 'pct', distMargin: 'pct', retailRebate: 'pct', jointMkt: 'pct', sampleRate: 'pct', promoPrice: 'num', weight: 'pct', costYm: 'num' };
   const DEFAULT_BUNDLE = 38;
 

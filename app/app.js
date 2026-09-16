@@ -53,6 +53,7 @@ async function anchorFolder(){
   showLoading('正在锚定并建立索引…\n首次建索引较慢，请稍候');
   const m=await api.setFolderAndRefresh(folder);
   hideLoading();
+  if(m&&m.canceled){ toast('已取消解析；文件夹已记住，下次刷新继续','warn'); applyMeta(m); return; }
   if(m&&m.error){ toast('建立索引失败：'+m.error,'err'); return; }
   applyMeta(m); await initFilters(); draw(); pptMaybeRefresh();
   toast('已锚定 · '+(m.records||0).toLocaleString()+' 条'+(m.parsedCount?('（解析'+m.parsedCount+'个文件）'):''),'ok');
@@ -71,6 +72,7 @@ async function refresh(){
   try{
     if(hasMain){
       m=await api.refresh();
+      if(m&&m.canceled){ hideLoading(); toast('已取消解析，仍显示上一次的数据','warn'); return; }
       if(m&&m.error){ hideLoading(); if(window.reportError) window.reportError('刷新数据', m.error, {label:'刷新'}); else toast('刷新失败：'+m.error,'err'); return; }
       applyMeta(m); await renderFilters(); draw(); pptMaybeRefresh();
     }
@@ -275,8 +277,9 @@ async function init(){
       if(fill) fill.style.width=Math.max(0,Math.min(100,pct))+'%'; if(txt) txt.textContent=label; };
     if(d.phase==='scan'){ showLoading('正在读取已锚定的文件夹…共 '+d.n+' 个文件'); showTP(0,'共 '+d.n+' 个文件，开始解析…',false); }
     else if(d.phase==='file'){ const pct=d.n?Math.round((d.i/d.n)*100):0;
-      showLoading('正在解析 '+d.i+'/'+d.n+'：'+d.name); showTP(pct,'解析 '+d.i+'/'+d.n+' ('+pct+'%)：'+d.name,false); }
-    else if(d.phase==='merge'){ showLoading('正在合并去重、建立索引…'); showTP(100,'合并去重、建立索引…',false); }
+      showLoading('正在解析 '+d.i+'/'+d.n+'：'+d.name); showTP(pct,'解析 '+d.i+'/'+d.n+' ('+pct+'%)：'+d.name,false);
+      const cb=$('#loadingCancel'); if(cb) cb.classList.toggle('hidden', !d.worker); }
+    else if(d.phase==='merge'){ showLoading('正在合并去重、建立索引…'); showTP(100,'合并去重、建立索引…',false); const cb=$('#loadingCancel'); if(cb) cb.classList.add('hidden'); }
     else if(d.phase==='done'){
       const t=new Date(d.ts||Date.now()).toLocaleTimeString('zh-CN',{hour12:false});
       if(d.fromSnapshot) showTP(100,'✅ 就绪(快照) · '+(d.records||0).toLocaleString()+' 条',true);
@@ -286,6 +289,8 @@ async function init(){
       window.__tpHideT = setTimeout(()=>{ const tp=$('#topProg'); if(tp) tp.classList.add('hidden'); }, 4000);
     }
   });
+  /* 取消解析（2026-09-15）：只在解析子进程阶段可点；主进程回 {canceled:true} 时保留上一次数据 */
+  const lc=$('#loadingCancel'); if(lc) lc.onclick=async()=>{ lc.disabled=true; lc.textContent='正在取消…'; try{ await api.refreshCancel(); }catch(e){} setTimeout(()=>{ lc.disabled=false; lc.textContent='✕ 取消解析'; lc.classList.add('hidden'); },1500); };
   setupCtrlZoom();
 
   // startup: load meta; if folder anchored, refresh from it (incremental)

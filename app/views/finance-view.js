@@ -1164,3 +1164,6 @@ function initFinanceView(){
   finMount();
   // 控件事件随 buildFinControls() 渲染时挂载；此处兜底不报错。
 }
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('finance', { title: '经营分析', init: initFinanceView, render(){ if(state.finMeta){ buildFinControls(); drawFinanceAchieve(); } else $('#finEmpty').classList.remove('hidden'); } });

@@ -447,3 +447,6 @@ function initCountryView(){
 
 /* 供单测 require（浏览器端 module 未定义，自动跳过；不影响运行时） */
 if(typeof module!=='undefined'&&module.exports){ module.exports={cb,cbSortRows}; }
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('country', { title: '国家看板', init: initCountryView, render(){ if(state.dims.length && !cb.last.length){ buildCbDimOptions(); renderCbFilters(); drawCountryBoard(); } } });

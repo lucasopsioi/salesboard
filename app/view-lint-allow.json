@@ -1,0 +1,197 @@
+{
+ "audio-ind.js -> custom-view.js": [
+  "CT"
+ ],
+ "audio-ind.js -> audio-view.js": [
+  "AU_INDS",
+  "auDetectIndustryDim",
+  "auIndustryLabel",
+  "auScopeChanged",
+  "auW"
+ ],
+ "audio-newprod.js -> audio-view.js": [
+  "auChipCtx",
+  "auChipsRefresh",
+  "auEsc",
+  "auLineFilter",
+  "auLoad",
+  "auSave",
+  "auW"
+ ],
+ "audio-newprod.js -> custom-view.js": [
+  "CT"
+ ],
+ "audio-view.js -> country-view.js": [
+  "cb"
+ ],
+ "audio-view.js -> industry-view.js": [
+  "ind"
+ ],
+ "audio-view.js -> audio-ind.js": [
+  "auInd",
+  "auIndSetIndustry",
+  "renderAuInd"
+ ],
+ "audio-view.js -> audio-newprod.js": [
+  "auNpChipScopes",
+  "renderAuNewprod"
+ ],
+ "audio-view.js -> report-view.js": [
+  "rep"
+ ],
+ "audio-view.js -> pptoutput-view.js": [
+  "refreshAll"
+ ],
+ "audio-view.js -> fob-view.js": [
+  "fobEnsureStore"
+ ],
+ "custom-view.js -> report-view.js": [
+  "rep"
+ ],
+ "custom-view.js -> designer-view.js": [
+  "DZ_MEASURES",
+  "IDC_LABEL",
+  "IDC_MEASURES"
+ ],
+ "custom-view.js -> country-view.js": [
+  "cb"
+ ],
+ "designer-view.js -> custom-view.js": [
+  "CT"
+ ],
+ "finance-view.js -> country-view.js": [
+  "_fitLib"
+ ],
+ "finance-view.js -> custom-view.js": [
+  "CT"
+ ],
+ "finance-view.js -> report-view.js": [
+  "rep"
+ ],
+ "fob-view.js -> country-view.js": [
+  "_fitLib"
+ ],
+ "industry-view.js -> custom-view.js": [
+  "CT"
+ ],
+ "inventory-view.js -> report-view.js": [
+  "rep"
+ ],
+ "inventory-view.js -> country-view.js": [
+  "cb"
+ ],
+ "pptoutput-view.js -> report-view.js": [
+  "rep"
+ ],
+ "pptoutput-view.js -> designer-view.js": [
+  "DZ_MEASURES",
+  "IDC_LABEL",
+  "IDC_MEASURES",
+  "dz",
+  "dzDefAgg",
+  "dzFieldLabel"
+ ],
+ "pptoutput-view.js -> country-view.js": [
+  "cb"
+ ],
+ "stockflow-view.js -> custom-view.js": [
+  "CT"
+ ],
+ "stockflow-view.js -> source-view.js": [
+  "renderSource"
+ ],
+ "stockflow-view.js -> finance-view.js": [
+  "buildFinControls",
+  "drawFinanceAchieve",
+  "fin",
+  "finStateRestore"
+ ],
+ "stockflow-view.js -> industry-view.js": [
+  "ind",
+  "indStateRestore",
+  "initIndustry"
+ ],
+ "stockflow-view.js -> designer-view.js": [
+  "buildDesigner",
+  "dzRenderCanvas"
+ ],
+ "stockflow-view.js -> report-view.js": [
+  "buildRepDimOptions",
+  "drawReport",
+  "renderRepFilters",
+  "rep",
+  "repStateRestore"
+ ],
+ "stockflow-view.js -> country-view.js": [
+  "buildCbDimOptions",
+  "cb",
+  "drawCountryBoard",
+  "renderCbFilters"
+ ],
+ "report-view.js -> country-view.js": [
+  "_fitLib"
+ ],
+ "source-view.js -> report-view.js": [
+  "rep"
+ ],
+ "source-view.js -> inventory-view.js": [
+  "invAutoLoadSources",
+  "invRebuildCtx"
+ ],
+ "source-view.js -> stockflow-view.js": [
+  "applyMeta",
+  "draw"
+ ],
+ "textout-view.js -> report-view.js": [
+  "rep"
+ ],
+ "textout-view.js -> country-view.js": [
+  "cb"
+ ],
+ "app.js": [
+  "auEnsureWeeklyData(audio-view.js)",
+  "auHKey(audio-view.js)",
+  "auHiddenList(audio-view.js)",
+  "auHiddenListK(audio-view.js)",
+  "auInd(audio-ind.js)",
+  "auIndStateSave(audio-ind.js)",
+  "auOrderGet(audio-view.js)",
+  "auOrderSet(audio-view.js)",
+  "auRepaintCbCard(audio-view.js)",
+  "auReportWeekInfo(audio-view.js)",
+  "auScopeChanged(audio-view.js)",
+  "auScopeFilters(audio-view.js)",
+  "auSetHidden(audio-view.js)",
+  "auSetHiddenK(audio-view.js)",
+  "auTrack(audio-view.js)",
+  "auW(audio-view.js)",
+  "buildCbDimOptions(country-view.js)",
+  "buildCuPalette(custom-view.js)",
+  "buildDesigner(designer-view.js)",
+  "buildFinControls(finance-view.js)",
+  "cb(country-view.js)",
+  "cu(custom-view.js)",
+  "drawChart(stockflow-view.js)",
+  "drawCountryBoard(country-view.js)",
+  "drawCustom(custom-view.js)",
+  "drawFinanceAchieve(finance-view.js)",
+  "drawReport(report-view.js)",
+  "dz(designer-view.js)",
+  "dzAddTile(designer-view.js)",
+  "dzApplyCrossFilter(designer-view.js)",
+  "dzFilters(designer-view.js)",
+  "dzIdcDims(designer-view.js)",
+  "dzOnClick(designer-view.js)",
+  "dzRenderTile(designer-view.js)",
+  "dzSerialize(designer-view.js)",
+  "fin(finance-view.js)",
+  "ind(industry-view.js)",
+  "initIndustry(industry-view.js)",
+  "pdBuildWeeklyDoc(pptoutput-view.js)",
+  "pdDsMeasures(pptoutput-view.js)",
+  "pdScaleFmtFonts(pptoutput-view.js)",
+  "renderAuDim(audio-view.js)",
+  "renderCbFilters(country-view.js)",
+  "renderCuSlots(custom-view.js)"
+ ]
+}

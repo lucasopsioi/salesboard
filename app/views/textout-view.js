@@ -968,3 +968,6 @@ function txtDeleteTemplate(id) {
 /* ---------- 小工具 ---------- */
 function txtRow(label, ctrl) { return '<div class="pd-row"><label>' + label + '</label>' + ctrl + '</div>'; }
 function txtEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('textout', { title: '文字输出', render(){ if(typeof renderTextout==='function') renderTextout(); } });

@@ -425,3 +425,6 @@ async function renderArchiveCard(){
    ============================================================ */
 function initSourceView(){
 }
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('source', { title: '数据源', init: initSourceView, render(){ try{ if(typeof renderQualityCard==='function') renderQualityCard().then(()=>{ if(typeof renderDiagCard==='function') return renderDiagCard(); }).then(()=>{ if(typeof renderUserDataCard==='function') renderUserDataCard(); }).catch(()=>{}); }catch(e){} } });

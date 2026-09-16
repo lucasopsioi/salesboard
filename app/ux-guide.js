@@ -110,6 +110,9 @@
     try { switchView(v); } catch (e) {}
   }
 
+  /* 首页由下面的 switchView 包装接管（不走 ViewRegistry.render），但仍登记进注册表：标题、覆盖检查（2026-09-15 里程碑 7） */
+  try { if (window.ViewRegistry) ViewRegistry.register('home', { title: '首页', render() { /* 由 wrapSwitch 接管 */ } }); } catch (e) {}
+
   /* ---------- 切视图包装：接管 home + 记住上次看板 + 刷新「？」 ---------- */
   let curView = 'stockflow';
   function wrapSwitch() {

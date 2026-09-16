@@ -600,3 +600,6 @@ function initDesignerView(){
   $('#dzExportPpt').onclick=dzExportPpt;
   $('#dzExportPng').onclick=dzExportPng;
 }
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('designer', { title: '看板设计器', init: initDesignerView, render(){ buildDesigner(); setTimeout(()=>dz.tiles.forEach(t=>t.chart&&t.chart.resize()),60); } });

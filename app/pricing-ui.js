@@ -317,3 +317,6 @@
   window.renderPricing = renderPricing;
   window.PRICING_API = { renderBlocks, recomputeBlock };
 })();
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('pricing', { title: '定价测算', render(){ if(typeof renderPricing==='function') renderPricing(); } });

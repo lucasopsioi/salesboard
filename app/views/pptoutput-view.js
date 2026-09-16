@@ -2672,3 +2672,6 @@ async function pdAiRun(){
     pdAiLog('失败：'+((e&&e.message)||e),'err'); pdAiFlow('');
   }finally{ if(btn){ btn.textContent=old; btn.disabled=false; } }
 }
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('pptoutput', { title: 'PPT output', init: initPptOutputView, render(){ if(typeof renderPptOutput==='function') renderPptOutput(); } });

@@ -1192,3 +1192,6 @@ async function fobExportXlsx() {
 
 // Node 冒烟:可 require 不执行 DOM(顶层零副作用)
 if (typeof module !== 'undefined' && module.exports) module.exports = { fobW };
+
+/* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
+if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('fob', { title: 'Floor FOB', render(){ if(typeof renderFob==='function') renderFob(); } });

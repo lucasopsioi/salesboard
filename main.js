@@ -5,6 +5,7 @@ const { Engine } = require('./engine.js');
 const AS = require('./app/archive-store.js');
 const LOGM = require('./logger.js');      // 主进程日志（2026-09-15 可观测性）
 const ZIPS = require('./zip-store.js');    // 诊断包 zip
+const PH = require('./parse-host.js');    // 解析子进程宿主（2026-09-15：大表解析不再卡主进程，可取消）
 const ud = () => app.getPath('userData'), docs = () => app.getPath('documents');
 const ARCHVER = () => { try { return appVersion().version; } catch (e) { return 0; } };
 const archFile = () => AS.archiveFilePath(ud(), docs(), ARCHVER());
@@ -14,6 +15,7 @@ app.commandLine.appendSwitch('js-flags', '--max-old-space-size=8192');
 app.setName('Salesboard'); // 缓存/配置存于 %APPDATA%/Salesboard
 /* 日志：userData/logs/sb-YYYY-MM-DD.log；接管崩溃 + 给所有 ipcMain.handle 计时（须在下面任何 handle 注册之前装上） */
 const logger = LOGM.createLogger(path.join(app.getPath('userData'), 'logs'));
+PH.init({ logger });
 LOGM.install(logger, { ipcMain });
 try { logger.prune(); } catch (e) {}
 try { logger.info('app start', { version: (JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8')) || {}).version, electron: process.versions.electron, node: process.versions.node, platform: process.platform }); } catch (e) {}
@@ -144,7 +146,7 @@ ipcMain.handle('fileSchema', (e, name) => {
 
 ipcMain.handle('open', async () => {
   // rebuild from cache + parse only changed files
-  try { return await engine.open(sendProgress); }
+  try { return await PH.run(engine, sendProgress, () => engine.open(sendProgress)); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 
@@ -158,7 +160,7 @@ ipcMain.handle('pickFolder', async () => {
 });
 
 ipcMain.handle('refresh', async (_e) => {
-  try { return await engine.refresh(null, sendProgress); }
+  try { return await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress)); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 
@@ -1108,7 +1110,7 @@ ipcMain.handle('loadTemplate', (_e, id) => {
 
 // allow renderer to set folder then refresh in one go
 ipcMain.handle('setFolderAndRefresh', async (_e, folder) => {
-  try { return await engine.refresh(folder, sendProgress); }
+  try { engine.setFolder(folder); return await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress)); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 
@@ -1119,7 +1121,7 @@ ipcMain.handle('pickInvFolder', async () => {
   return r.filePaths[0];
 });
 ipcMain.handle('setInvFolderAndRefresh', async (_e, folder) => {
-  try { engine.setInvFolder(folder); return await engine.refresh(null, sendProgress); }
+  try { engine.setInvFolder(folder); return await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress)); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 // finance (经营分析: 预测表+实际表) folder
@@ -1129,7 +1131,7 @@ ipcMain.handle('pickFinFolder', async () => {
   return r.filePaths[0];
 });
 ipcMain.handle('setFinFolderAndRefresh', async (_e, folder) => {
-  try { engine.setFinFolder(folder); return await engine.refresh(null, sendProgress); }
+  try { engine.setFinFolder(folder); return await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress)); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 // IDC 市场底表 folder
@@ -1139,7 +1141,7 @@ ipcMain.handle('pickIdcFolder', async () => {
   return r.filePaths[0];
 });
 ipcMain.handle('setIdcFolderAndRefresh', async (_e, folder) => {
-  try { engine.setIdcFolder(folder); return await engine.refresh(null, sendProgress); }
+  try { engine.setIdcFolder(folder); return await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress)); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 // 库存看板源：发货表/成本表 文件夹（持久化、开机自动加载、不进 store；经 sosimSource 读最新文件）
@@ -1156,10 +1158,13 @@ ipcMain.handle('refreshOne', async (_e, kind) => {
   try {
     if (kind === 'ship' || kind === 'cost') return { scope: kind, rendererOnly: true };
     const n = engine.invalidateScope ? engine.invalidateScope(kind) : 0;
-    const m = await engine.refresh(null, sendProgress);
+    const m = await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress));
     return Object.assign(m || {}, { scope: kind, invalidated: n });
   } catch (e) { return { error: String(e) }; }
 });
+/* 取消正在进行的解析（只在子进程解析阶段有效；合并建仓阶段很快且不可中断）。取消后引擎保留上一次数据。 */
+ipcMain.handle('refreshCancel', () => { try { return PH.cancel(); } catch (e) { return { ok: false, error: String(e) }; } });
+ipcMain.handle('parseStatus', () => { try { return PH.status(); } catch (e) { return { busy: false }; } });
 ipcMain.handle('sourcesInfo', () => { try { return engine.sourcesInfo(); } catch (e) { return { error: String(e) }; } });
 ipcMain.handle('dataQuality', () => { try { return engine.qualityReport(); } catch (e) { return { error: String(e) }; } });
 ipcMain.handle('dataQualityMd', () => { try { return engine.qualityMarkdown(); } catch (e) { return ''; } });

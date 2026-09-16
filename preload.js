@@ -35,6 +35,8 @@ contextBridge.exposeInMainWorld('sb', {
   dataQualityMd: ()          => ipcRenderer.invoke('dataQualityMd'),
   refreshOne: (kind) => ipcRenderer.invoke('refreshOne', kind),
   refresh:     ()            => ipcRenderer.invoke('refresh'),
+  refreshCancel: ()          => ipcRenderer.invoke('refreshCancel'),
+  parseStatus: ()            => ipcRenderer.invoke('parseStatus'),
   options:     (field, f)    => ipcRenderer.invoke('options', field, f),
   idcOptions:  (field, f)    => ipcRenderer.invoke('idcOptions', field, f),
   query:       (params)      => ipcRenderer.invoke('query', params),

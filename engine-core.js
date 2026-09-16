@@ -792,6 +792,16 @@ class Engine {
     return {kind:'none',rows:[],dims:[],ingest:null};
   }
 
+  /* 解析子进程（2026-09-15）用：只看缓存文件头的 mtime/size 判命中（payload 以 {"mtime":..,"size":.. 开头，见 _getFileRows 的 save），
+     不 JSON.parse 整个缓存——大表缓存几十 MB，主进程探测一遍不能花秒级。 */
+  _cacheHit(fileInfo){
+    const cf=this._cacheFile(fileInfo.path); let fd=null;
+    try{ fd=fs.openSync(cf,'r'); const b=Buffer.alloc(256); const n=fs.readSync(fd,b,0,256,0); const h=b.toString('utf8',0,n);
+      const m=/^\{"mtime":([0-9.eE+-]+),"size":(\d+)/.exec(h); return !!m && Number(m[1])===fileInfo.mtime && Number(m[2])===fileInfo.size; }
+    catch(e){ return false; } finally{ if(fd!==null){ try{ fs.closeSync(fd); }catch(e){} } }
+  }
+  uncachedFiles(){ return this._scanAll().filter(fi=>!this._cacheHit(fi)); }
+
   _scanAll(){
     const seen=new Set(); let list=[];
     [this.config.folder,this.config.invFolder,this.config.finFolder,this.config.idcFolder].forEach(f=>{

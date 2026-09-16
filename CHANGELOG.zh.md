@@ -2,6 +2,10 @@
 
 > 每次 `npm run release` 自动追加一段；`--note "…"` 给人话说明，不给就按改动文件自动汇总。回滚：`node scripts/rollback.js <N>`。
 
+## v161 — 2026-09-15 20:42 · 216d368
+- 解析挪到 utilityProcess 子进程：大表解析不再卡主进程，可取消（保留上一次数据）；解析逻辑一字未动，字节级比对（快照 sha256 / 每个缓存文件 / meta / 质量报告）全等；子进程异常自动回退老路径
+- 改动文件 12：app/app.js、app/index.html、engine-core.js、main.js、package.json、preload.js、scripts/release.js、scripts/ui-smoke/smoke-report.json、parse-host.js、parse-worker.js、scripts/ui-smoke/cdp-worker.js、scripts/worker-parse.test.js
+
 ## v160 — 2026-09-15 19:58 · aabc3f1
 - 发布脚本：CHANGELOG 改动文件名首字母被吃掉（porcelain 首行 trim）修复
 - 改动文件 4：CHANGELOG.md、scripts/release-core.js、scripts/release-core.test.js、scripts/release.js

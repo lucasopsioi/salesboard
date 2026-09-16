@@ -2,6 +2,10 @@
 
 > 每次 `npm run release` 自动追加一段；`--note "…"` 给人话说明，不给就按改动文件自动汇总。回滚：`node scripts/rollback.js <N>`。
 
+## v163 — 2026-09-15 21:43 · f2a5538
+- 意图识别三层（正则快速路径→小模型固定 JSON→代码校验，模型只补空不新增意图）；派生数（占比/倍数/达成率）由代码挂回工具返回进溯源池；真实数据本机回归 run-real-local（独立重算口径、脱敏、只许本地模型）；判卷器两处误判修正
+- 改动文件 18：app/ai-orchestrator.js、app/ai-orchestrator.test.js、app/ai-panel.js、app/ai-trace.js、app/conclusion-check.js、app/conclusion-check.test.js、app/index.html、eval/README.md、eval/run-30.js、eval/run-composite.js、eval/run-strategy.js、app/derived-core.js 等
+
 ## v162 — 2026-09-15 20:55 · 497c7cf
 - 视图生命周期注册表（init/render/destroy，各看板自己注册，switchView 不再摸看板全局，一个看板炸不拖死其它）；跨视图读全局 lint（基线只许减不许增）；index.html 内联 CSS 拆成 app.css（逐字节一致）
 - 改动文件 27：app/app.js、app/index.html、app/pricing-lib.js、app/pricing-ui.js、app/roadmap-ui.js、app/ux-guide.js、app/views/agentchat-view.js、app/views/audio-view.js、app/views/country-view.js、app/views/custom-view.js、app/views/designer-view.js、app/views/finance-view.js 等

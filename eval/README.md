@@ -58,3 +58,19 @@ node eval/run-eval.js --paramset --data "<根目录>" --base <云端> --allow-cl
 - `--data <root>` 需含 stockflow / finance / flow 三个子目录（或用 --data-stockflow/--data-fin/--data-flow 分别指定，可只挂 stockflow）
 - `--paramset`：参数化自检题集（param-set.js）——题目实体与标准答案**运行时从当前数据由引擎现算**，换任何数据都成立
 - 真实数据的跑分记录写 `eval/runs-real/`、解析缓存写 `.engine-cache-real/`，均已 gitignore，**绝不入库**；分享任何材料前不引用其中数字
+
+## 本机不出网的真实数据回归（2026-09-15 新增，里程碑 9b）
+
+```bash
+# 阶段 A：口径独立重算核验（不调任何模型，数据不出机，默认脱敏输出）
+node eval/run-real-local.js --data "D:\你的真实数据根目录"
+# 阶段 A + 阶段 B：参数化题集走本地模型（LM Studio 或 --gguf）
+node eval/run-real-local.js --data "..." --llm            # 默认 http://127.0.0.1:1234/v1
+node eval/run-real-local.js --data "..." --llm --gguf "<模型>.gguf"
+# 用合成 demo-data 演练整条链
+node eval/run-real-local.js --demo
+```
+
+- 阶段 A 用 `eval/real-caliber-core.js` **从列式 store 独立重算**（自己算 ISO 周/同期日/窗口，不 require 引擎同名函数）：累计SO/SI 年初至今、去年同期同月日截止、同比、渠道库存最新期快照、平板口径近4周SO 与 DOS；分组行相加=合计、不同分组维度合计互等、年份锚点。demo-data 上 107/107。
+- 真实数据默认脱敏（产品→P1…、国家→C1…，映射只在内存）；记录写 `eval/runs-real/`（gitignore）。
+- 阶段 B 的模型地址必须是本机（localhost/127.0.0.1）或 `--gguf`；要发云端得显式 `--allow-cloud-real`（run-eval.js 会再拦一次）。

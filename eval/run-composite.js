@@ -51,7 +51,7 @@ const winnerNamed = (t, names) => {
   sorted.forEach(n => { let i = m.indexOf(n); while (i >= 0) { ment.push({ n, i, e: i + n.length }); m = m.slice(0, i) + ' '.repeat(n.length) + m.slice(i + n.length); i = m.indexOf(n); } });
   if (!ment.length) return null;
   const found = []; let mm;
-  AFTER_RE.lastIndex = 0; while ((mm = AFTER_RE.exec(x))) { let cand = ment.filter(q => q.e <= mm.index && mm.index - q.e <= 30).sort((a, b) => b.e - a.e)[0]; if (cand) { const bi = x.lastIndexOf('比', mm.index); if (bi > 0 && bi < cand.i && cand.i - bi <= 3 && x[bi - 1] !== '相') { const before = ment.filter(q => q.e <= bi).sort((a, b) => b.e - a.e)[0]; if (before) cand = before; } found.push({ n: cand.n, at: mm.index }); } }
+  AFTER_RE.lastIndex = 0; while ((mm = AFTER_RE.exec(x))) { let cand = ment.filter(q => q.e <= mm.index && mm.index - q.e <= 30).sort((a, b) => b.e - a.e)[0]; if (cand) { const bi = x.lastIndexOf('比', mm.index); if (bi > 0 && bi < cand.i && x[bi - 1] !== '相') { const loser = ment.filter(q => q.i > bi).sort((a, b) => a.i - b.i)[0]; if (loser && loser.i - bi <= 3 && loser.n === cand.n) { const before = ment.filter(q => q.e <= bi).sort((a, b) => b.e - a.e)[0]; if (before) cand = before; } } found.push({ n: cand.n, at: mm.index }); } }
   BEFORE_RE.lastIndex = 0; while ((mm = BEFORE_RE.exec(x))) { const after = mm.index + mm[0].length; const cand = ment.filter(q => q.i >= after && q.i - after <= 30).sort((a, b) => a.i - b.i)[0]; if (cand) found.push({ n: cand.n, at: mm.index }); }
   if (found.length) return found.sort((a, b) => a.at - b.at)[0].n;
   return ment.sort((a, b) => a.i - b.i)[0].n;
@@ -194,7 +194,7 @@ const head = a => a.slice(0, 500);
     provRetry: true, parallel: true,
     schemas: AD.TOOL_SCHEMAS, buildToolSpecs: AD.buildToolSpecs, pickTools: AD.pickTools, parseToolCall: AD.parseToolCall,
     snapshot: async () => '', filters: () => null, boardLabel: () => '产业看板',
-    onProgress: (e) => { if (e && e.type === 'tool') TOOLS.push((e.agent || '') + ':' + e.tool + (e.args ? JSON.stringify(e.args).slice(0, 160) : '')); if (e && /^(prerank|prediag|preest|precmp)$/.test(e.type)) TOOLS.push('📐' + e.type + ' ' + JSON.stringify(e).slice(0, 220)); if (e && e.type === 'verify') TOOLS.push('🛡verify ' + JSON.stringify({ ok: e.ok, fixed: e.fixed, pinned: e.pinned, expected: e.expected })); },
+    onProgress: (e) => { if (e && e.type === 'tool') TOOLS.push((e.agent || '') + ':' + e.tool + (e.args ? JSON.stringify(e.args).slice(0, 160) : '')); if (e && /^(prerank|prediag|preest|precmp|preoutlook|intent)$/.test(e.type)) TOOLS.push('📐' + e.type + ' ' + JSON.stringify(e).slice(0, 220)); if (e && e.type === 'verify') TOOLS.push('🛡verify ' + JSON.stringify({ ok: e.ok, fixed: e.fixed, pinned: e.pinned, expected: e.expected })); },
   };
   let TOOLS = [];
   let nA = 0, nC = 0, n = 0; const rows = []; const byTag = {};

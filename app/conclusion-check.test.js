@@ -107,5 +107,11 @@ ok('C7 并列第一都算对', C.check({ question: '哪个国家的库存周转�
 const r8 = C.check({ question: '哪个产品的库存风险最大？', answer: '结论：整体库存健康。', toolLog: [rankDos] });
 ok('C8 有排名在手但结论句没点名 → 判不合格，期望第 1 名', r8.ok === false && r8.kind === 'name' && r8.named === null && r8.expected === 'Maple 1' && /没有点名/.test(r8.line), r8);
 
+{
+  const r = C.assignNames('**平板线到年底规划结论：冲量押 Maple 2 / Cedar 1 / Cedar 1 Plus 三款，Cedar 2 作为走强新品补位，Maple 1 必须清库存并停止投入——它是唯一红灯。**', ['Maple 2', 'Cedar 1', 'Cedar 1 Plus', 'Cedar 2', 'Maple 1']);
+  ok('AN-chain-cut 名字后紧跟的砍词优先于前文的推模式：Maple 1 归砍，其余四个归推', r.push.length === 4 && r.push.indexOf('Maple 1') < 0 && r.cut.join() === 'Maple 1', r);
+  const r2 = C.assignNames('主推 A 与 B，清理 C；D 保留观察', ['A', 'B', 'C', 'D']);
+  ok('AN-chain-keep 原有链式判定不变：推 A/B/D，砍 C', r2.push.join() === 'A,B,D' && r2.cut.join() === 'C', r2);
+}
 console.log(f ? (f + ' FAILED') : 'ALL PASS');
 process.exit(f ? 1 : 0);

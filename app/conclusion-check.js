@@ -182,7 +182,8 @@
     ment.sort((a, b) => a.i - b.i);
     const modes = ment.map(mm => modeAt(mm.i));
     ment.forEach((mm, k) => {
-      if (modes[k]) return;
+      /* 紧跟在名字后面的推/砍词优先于前文延续下来的模式：「冲量押 A/B/C，D 作为补位，E 必须清库存」里 E 是砍不是推
+         （v5 策略题 #50 判卷误判的教训） */
       const md = modeAfter(mm); if (!md) return;
       modes[k] = md;
       // 「A / B / C 是冲量主力」：紧挨着的前几个名字（中间只有分隔符）一并归它

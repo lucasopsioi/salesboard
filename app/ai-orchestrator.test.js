@@ -5,6 +5,7 @@
    断言预算、串行度、口径注入、数字溯源都成立。
    ============================================================ */
 const O = require('./ai-orchestrator.js');
+O.INTENT.llm = false;   // 本文件用假 chat 数调用次数/按序回话，意图识别的模型补全会吃掉第一条脚本回复（intent-core 有自己的单测）
 const AD = require('./ai-context.js');
 
 let f = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) f++; };

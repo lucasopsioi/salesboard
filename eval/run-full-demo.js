@@ -48,12 +48,12 @@ const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++
   const p = new PptxGenJS();
   p.defineLayout({ name: 'W', width: 13.333, height: 7.5 }); p.layout = 'W';
   const s1 = p.addSlide();
-  s1.addText('拉美平板&音频 2026 上半年经营看板', { x: 0.6, y: 0.35, w: 11, h: 0.8, fontSize: 26, bold: true, color: 'B91C1C', fontFace: '微软雅黑' });
-  s1.addShape('rect', { x: 0.6, y: 1.4, w: 4.2, h: 1.3, fill: { color: 'FFF1F1' }, line: { color: 'B91C1C', width: 1 } });
+  s1.addText('拉美平板&音频 2026 上半年经营看板', { x: 0.6, y: 0.35, w: 11, h: 0.8, fontSize: 26, bold: true, color: 'C62828', fontFace: '微软雅黑' });
+  s1.addShape('rect', { x: 0.6, y: 1.4, w: 4.2, h: 1.3, fill: { color: 'FFF1F1' }, line: { color: 'C62828', width: 1 } });
   s1.addText('墨西哥平板累计SO：' + mxSo.toLocaleString() + '台', { x: 0.8, y: 1.7, w: 3.9, h: 0.7, fontSize: 18, bold: true, color: '1A1A1A' });
   const labels = buckets.map(b => (+b.slice(5, 7)) + '月');
   s1.addChart(p.ChartType.bar, seriesTruth.map(s => ({ name: s.name, labels, values: s.values })), {
-    x: 5.2, y: 1.3, w: 7.6, h: 4.2, barDir: 'col', chartColors: ['B91C1C', '8A9099'], showLegend: true, legendPos: 'b', showTitle: true, title: '2026 上半年逐月 Sell-out（台）',
+    x: 5.2, y: 1.3, w: 7.6, h: 4.2, barDir: 'col', chartColors: ['C62828', '8A9099'], showLegend: true, legendPos: 'b', showTitle: true, title: '2026 上半年逐月 Sell-out（台）',
   });
   s1.addTable([
     [{ text: '产线' }, { text: '1-6月累计SO' }],
@@ -78,7 +78,7 @@ const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++
   ok('图表元素存在', !!chartEl);
   ok('图表自动绑定进销存接口(核数通过)', !!(chartEl && chartEl.binding && chartEl.binding.dataset === 'stockflow' && chartEl.binding.measure === 'sellOut'));
   if (chartEl && chartEl.binding) console.log('   图表绑定: ' + JSON.stringify(chartEl.binding));
-  ok('图表系列色保留(Acme红)', !!(chartEl && chartEl.chart.fmt.colors && Object.values(chartEl.chart.fmt.colors).indexOf('B91C1C') >= 0));
+  ok('图表系列色保留(Acme红)', !!(chartEl && chartEl.chart.fmt.colors && Object.values(chartEl.chart.fmt.colors).indexOf('C62828') >= 0));
   const dataEl = doc.slides[0].elements.find(e => e.type === 'data');
   ok('KPI 转活数据框(绑定 stockflow)', !!(dataEl && dataEl.binding && dataEl.binding.dataset === 'stockflow'));
   if (dataEl) console.log('   KPI 绑定: ' + JSON.stringify(dataEl.binding));

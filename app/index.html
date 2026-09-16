@@ -175,6 +175,15 @@ input.color-inp{width:40px;height:28px;border:1px solid var(--line);border-radiu
 .cb-head .chip b{color:var(--ink)}
 .cb-head .spacer{flex:1}
 .cb-table-wrap{overflow-x:auto;overflow-y:visible}
+/* 国家看板备注列（2026-09-15）：与表同缩放（在 .cb-table-wrap 内）；框随内容长高；右下角最近编辑时间 */
+.cb-note-th{text-align:left!important;min-width:220px}
+.cb-note-td{text-align:left!important;padding:4px 8px!important;vertical-align:top;min-width:220px;max-width:320px}
+.cb-note-box{position:relative;display:flex;flex-direction:column}
+textarea.cb-note{width:100%;min-height:22px;box-sizing:border-box;resize:none;overflow:hidden;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);font:12px/1.45 inherit;font-family:inherit;padding:2px 6px 12px 6px;outline:none}
+textarea.cb-note:hover{border-color:var(--c-line)}
+textarea.cb-note:focus{border-color:var(--c-brand);background:var(--c-bg-elev)}
+.cb-note-ts{position:absolute;right:6px;bottom:1px;font-size:9px;line-height:1;color:var(--ink3);pointer-events:none;white-space:nowrap}
+tr.total .cb-note-td textarea.cb-note{font-weight:500}
 .dot-dos{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:5px;vertical-align:middle}
 .dot-g{background:var(--good)}.dot-y{background:var(--warn)}.dot-r{background:var(--bad)}
 
@@ -891,7 +900,7 @@ body.fc-resizing *{cursor:col-resize!important}
           <div class="divider"></div>
           <span class="fld"><label>数据单位</label><div class="seg" id="indUnitSeg"><button data-u="one" class="on">台</button><button data-u="k">千台K</button><button data-u="w">万台W</button></div></span>
           <span class="fld"><label>线型</label><div class="seg" id="indSmoothSeg"><button data-s="1" class="on">平滑</button><button data-s="0">折线</button></div></span>
-          <span class="fld"><label>今年线颜色</label><input type="color" id="indColor" value="#B91C1C" class="color-inp"></span>
+          <span class="fld"><label>今年线颜色</label><input type="color" id="indColor" value="#C62828" class="color-inp"></span>
           <span class="fld"><label>去年线颜色</label><input type="color" id="indColorPrev" value="#B9BEC6" class="color-inp"></span>
           <div class="divider"></div>
           <button class="btn primary" id="indExport">📊 导出表格 (Excel)</button>
@@ -1115,12 +1124,15 @@ body.fc-resizing *{cursor:col-resize!important}
   <script src="i18n.js"></script>
   <script src="demo-seed.js"></script>
   <script src="archive.js"></script>
+  <script src="telemetry.js"></script>
+  <script src="user-store-core.js"></script>
   <script src="common.js"></script>
   <script src="analytics-core.js"></script>
   <script src="ai-context.js"></script>
 
   <script src="conclusion-check.js"></script>
   <script src="ai-orchestrator.js"></script>
+  <script src="ai-trace.js"></script>
   <script src="settings-panel.js"></script>
   <script src="agent-board.js"></script>
   <script src="ai-panel.js"></script>
@@ -1159,6 +1171,7 @@ body.fc-resizing *{cursor:col-resize!important}
   <script src="views/agentchat-view.js"></script>
   <script src="views/stockflow-view.js"></script>
   <script src="views/source-view.js"></script>
+  <script src="country-notes-core.js"></script>
   <script src="views/country-view.js"></script>
   <script src="views/custom-view.js"></script>
   <script src="views/finance-view.js"></script>
@@ -1200,6 +1213,7 @@ body.fc-resizing *{cursor:col-resize!important}
   <script src="forecast-core.js"></script>
   <script src="views/forecast-view.js"></script>
   <script src="views/audio-newprod.js"></script>
+  <script src="action-guard.js"></script>
   <script src="app.js"></script>
   <script src="ux-guide.js"></script>
   <script>try{window.SbUI&&window.SbUI.init();}catch(e){console.warn("UI kit init failed",e);}try{window.SbI18n&&window.SbI18n.init();}catch(e){console.warn("i18n init failed",e);}</script>

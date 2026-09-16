@@ -29,7 +29,7 @@ const INV_LABEL_W = 96, INV_COL_W = 64;
    按月循环作默认色（月 m → INV_PALETTE[(m-1)%len]）。用户可在「图例颜色」面板逐月改色，
    存 localStorage（INV_MONTH_COLORS_KEY，JSON）。三图型(bar/area/pct)共用 invBuildChartOption，
    故在那里把 itemStyle.color 改成 invMonthColor(ym) 即可三型通用。 */
-const INV_PALETTE = ['#B91C1C', '#5B8FF9', '#5AD8A6', '#F6BD16', '#945FB9', '#FF9845', '#6DC8EC', '#FF99C3', '#1E9493', '#D3CEFD'];
+const INV_PALETTE = ['#C62828', '#5B8FF9', '#5AD8A6', '#F6BD16', '#945FB9', '#FF9845', '#6DC8EC', '#FF99C3', '#1E9493', '#D3CEFD'];
 const INV_MONTH_COLORS_KEY = 'paneo.sosim.monthColors.v1';
 /* 跨版本存档键：archive.js 把任何 sb.* 键自动持久化到存档文件（debounce 存盘 + 开机回载
    + beforeunload 兜底）。写进此键 → 预测+设置自动跨刷新/跨版本持久化。只存预测(稀疏)+视图设置，

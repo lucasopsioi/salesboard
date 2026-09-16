@@ -7,7 +7,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const el = (id) => document.getElementById(id);
   const LKEY = 'sb.roadmap.launch.v1';
-  const ACCENT = '#B91C1C';
+  const ACCENT = '#C62828';
   const TEMPLATES = [['A', '简洁轴'], ['B', '密集轴'], ['C', '国家表'], ['D', 'MKT泳道'], ['E', '操盘曲线']];
   const DISP_STYLES = ['M.D', 'M月D日', 'YYYY/M/D'];
 
@@ -1037,7 +1037,7 @@
     const L = RL.pptxLaunch(l, prod, GEO);
     const pptx = new PptxGenJS(); pptx.defineLayout({ name: 'W', width: 13.333, height: 7.5 }); pptx.layout = 'W';
     const s = pptx.addSlide();
-    const accent = L.accent || 'B91C1C';
+    const accent = L.accent || 'C62828';
     // 标题
     s.addText(L.title.text, { x: L.title.x, y: L.title.y, w: L.title.w, h: L.title.h, fontSize: 24, bold: true, color: accent });
     if (l.subtitle) s.addText(String(l.subtitle), { x: L.title.x, y: L.title.y + L.title.h, w: L.title.w, h: 0.35, fontSize: 13, color: '5A5F66' });

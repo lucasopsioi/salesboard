@@ -104,12 +104,12 @@ st2.setBaseline({ [old + '|202512']: 489.0, [old + '|202601']: 501.0 });
 const extM = F.extract(F.parsePaste(S.toColumn()), 202607, false, '');
 st2.addSnapshot(extM, { label: 'M' });
 ok('M1 合并前是两行', [old, target].every(k => Object.keys(st2.boardCells()).some(c => c.slice(0, c.lastIndexOf('|')) === k)));
-const wooki607 = st2.boardCells()[target + '|202607'];
+const tovik607 = st2.boardCells()[target + '|202607'];
 const stats = st2.mergeModel(old, target);
 b = st2.boardCells();
 ok('M2 合并后只剩标准型号', !Object.keys(b).some(c => c.slice(0, c.lastIndexOf('|')) === old) && Object.keys(b).some(c => c.slice(0, c.lastIndexOf('|')) === target));
 ok('M3 历史值搬过去了', near(b[target + '|202512'], 489.0), 'got ' + b[target + '|202512']);
-ok('M4 未来值没被覆盖(保留目标的导出值)', near(b[target + '|202607'], wooki607, 0.01), 'got ' + b[target + '|202607'] + ' want ' + wooki607);
+ok('M4 未来值没被覆盖(保留目标的导出值)', near(b[target + '|202607'], tovik607, 0.01), 'got ' + b[target + '|202607'] + ' want ' + tovik607);
 ok('M5 搬运统计正确', stats.baseline === 2, JSON.stringify(stats));
 // 以后导入旧写法自动归到标准型号
 const extA = F.extract(F.parsePaste(S.toColumn(S.ROWS.slice(0, 2))), 202607, false, '');

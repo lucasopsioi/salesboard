@@ -3,7 +3,7 @@
  "base": "https://api.minimax.chat/v1/text/chatcompletion_v2",
  "model": "MiniMax-Text-01",
  "evalSetVersion": 1,
- "passBar": "\u51c6\u786e\u7387>=80% \u4e14 \u6709\u5bb3\u9519\u8bef(\ud83d\udd34)=0\uff1bC5/C6 \u6b63\u786e\u62d2\u7b54\u7387 100%",
+ "passBar": "准确率>=80% 且 有害错误(\ud83d\udd34)=0；C5/C6 正确拒答率 100%",
  "toolStats": {
   "calls": 6,
   "errors": 0
@@ -11,11 +11,11 @@
  "records": [
   {
    "id": "C1-01",
-   "category": "\u5355\u770b\u677f\u53d6\u6570",
+   "category": "单看板取数",
    "board": "stockflow",
    "mode": "fast",
-   "question": "2026\u5e741\u6708\u52306\u6708\uff0c\u58a8\u897f\u54e5 Cedar 1 Plus \u7684\u7d2f\u8ba1 Sell-out \u662f\u591a\u5c11\u53f0\uff1f",
-   "answer": "Sell-out\uff1a5645 \u53f0\n\u6570\u636e\u6765\u6e90\u4e8e 进销存 \u5de5\u5177\u7684 query \u8fd4\u56de\uff0c\u6db5\u76d6\u4e86\u58a8\u897f\u54e5 Cedar 1 Plus \u57282026\u5e741\u6708\u81f36\u6708\u671f\u95f4\u6bcf\u4e2a\u6708\u7684 Sell-out \u6570\u636e\uff0c\u5e76\u8fdb\u884c\u4e86\u7d2f\u8ba1\u6c42\u548c\u3002",
+   "question": "2026年1月到6月，墨西哥 Cedar 1 Plus 的累计 Sell-out 是多少台？",
+   "answer": "Sell-out：5645 台\n数据来源于进销存工具的 query 返回，涵盖了墨西哥 Cedar 1 Plus 在2026年1月至6月期间每个月的 Sell-out 数据，并进行了累计求和。",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -23,19 +23,19 @@
    },
    "agents": [
     {
-     "agent": "进销存 \u5206\u6790\u4e13\u5bb6",
+     "agent": "进销存分析专家",
      "rounds": 2,
      "error": null,
      "claims": [
       {
        "metric": "Sell-out",
        "value": 5645,
-       "unit": "\u53f0",
-       "caliber": "2026\u5e741\u6708\u52306\u6708\u7d2f\u8ba1",
+       "unit": "台",
+       "caliber": "2026年1月到6月累计",
        "asOf": "2026-06"
       }
      ],
-     "notes": "\u6570\u636e\u6765\u6e90\u4e8e 进销存 \u5de5\u5177\u7684 query \u8fd4\u56de\uff0c\u6db5\u76d6\u4e86\u58a8\u897f\u54e5 Cedar 1 Plus \u57282026\u5e741\u6708\u81f36\u6708\u671f\u95f4\u6bcf\u4e2a\u6708\u7684 Sell-out \u6570\u636e\uff0c\u5e76\u8fdb\u884c\u4e86\u7d2f\u8ba1\u6c42\u548c\u3002"
+     "notes": "数据来源于进销存工具的 query 返回，涵盖了墨西哥 Cedar 1 Plus 在2026年1月至6月期间每个月的 Sell-out 数据，并进行了累计求和。"
     }
    ],
    "toolLog": [
@@ -51,7 +51,7 @@
         "Cedar 1 Plus"
        ],
        "country": [
-        "\u58a8\u897f\u54e5"
+        "墨西哥"
        ]
       },
       "metric": "sellOut"
@@ -62,11 +62,11 @@
    "latencyMs": 14248,
    "auto": {
     "level": "full",
-    "reason": "\u5168\u90e8\u6570\u503c\u547d\u4e2d [\"\u7d2f\u8ba1SO\"]",
+    "reason": "全部数值命中 [\"累计SO\"]",
     "pendingHuman": false,
     "detail": [
      {
-      "label": "\u7d2f\u8ba1SO",
+      "label": "累计SO",
       "want": 5645,
       "tol": 56.45,
       "hit": true
@@ -74,16 +74,16 @@
     ]
    },
    "human": null,
-   "truth": "638+752+1069+837+901+1448=5645\uff08ground-truth C1-01\uff09",
+   "truth": "638+752+1069+837+901+1448=5645（ground-truth C1-01）",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "C1-02",
-   "category": "\u5355\u770b\u677f\u53d6\u6570",
+   "category": "单看板取数",
    "board": "stockflow",
    "mode": "fast",
-   "question": "\u54e5\u4f26\u6bd4\u4e9a 2026 \u5e74\u7b2c\u4e8c\u5b63\u5ea6\u5e73\u677f\u7684 Sell-in \u4e00\u5171\u591a\u5c11\u53f0\uff1f",
-   "answer": "Sell-in\u603b\u91cf\uff1a\u6570\u636e\u672a\u5305\u542b \u53f0\n\u7531\u4e8e\u5de5\u5177\u4e2d\u672a\u5305\u542b2026\u5e74\u7b2c\u4e8c\u5b63\u5ea6\u7684\u5177\u4f53\u6570\u636e\uff0c\u56e0\u6b64\u65e0\u6cd5\u63d0\u4f9b\u54e5\u4f26\u6bd4\u4e9a\u5728\u8be5\u671f\u95f4\u7684Sell-in\u603b\u91cf\u3002",
+   "question": "哥伦比亚 2026 年第二季度平板的 Sell-in 一共多少台？",
+   "answer": "Sell-in总量：数据未包含 台\n由于工具中未包含2026年第二季度的具体数据，因此无法提供哥伦比亚在该期间的Sell-in总量。",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -91,19 +91,19 @@
    },
    "agents": [
     {
-     "agent": "进销存 \u5206\u6790\u4e13\u5bb6",
+     "agent": "进销存分析专家",
      "rounds": 6,
      "error": null,
      "claims": [
       {
-       "metric": "Sell-in\u603b\u91cf",
-       "value": "\u6570\u636e\u672a\u5305\u542b",
-       "unit": "\u53f0",
-       "caliber": "\u54e5\u4f26\u6bd4\u4e9a2026\u5e74\u7b2c\u4e8c\u5b63\u5ea6\u5e73\u677f\u7684Sell-in\u603b\u91cf",
-       "asOf": "\u6570\u636e\u672a\u5305\u542b"
+       "metric": "Sell-in总量",
+       "value": "数据未包含",
+       "unit": "台",
+       "caliber": "哥伦比亚2026年第二季度平板的Sell-in总量",
+       "asOf": "数据未包含"
       }
      ],
-     "notes": "\u7531\u4e8e\u5de5\u5177\u4e2d\u672a\u5305\u542b2026\u5e74\u7b2c\u4e8c\u5b63\u5ea6\u7684\u5177\u4f53\u6570\u636e\uff0c\u56e0\u6b64\u65e0\u6cd5\u63d0\u4f9b\u54e5\u4f26\u6bd4\u4e9a\u5728\u8be5\u671f\u95f4\u7684Sell-in\u603b\u91cf\u3002"
+     "notes": "由于工具中未包含2026年第二季度的具体数据，因此无法提供哥伦比亚在该期间的Sell-in总量。"
     }
    ],
    "toolLog": [
@@ -111,7 +111,7 @@
      "tool": "options",
      "args": {
       "field": "country",
-      "contains": "\u54e5\u4f26\u6bd4\u4e9a"
+      "contains": "哥伦比亚"
      },
      "error": null
     },
@@ -121,10 +121,10 @@
       "field": "product",
       "filters": {
        "country": [
-        "\u54e5\u4f26\u6bd4\u4e9a"
+        "哥伦比亚"
        ]
       },
-      "contains": "\u5e73\u677f"
+      "contains": "平板"
      },
      "error": null
     },
@@ -134,10 +134,10 @@
       "field": "product",
       "filters": {
        "country": [
-        "\u54e5\u4f26\u6bd4\u4e9a"
+        "哥伦比亚"
        ]
       },
-      "contains": "\u5e73\u677f"
+      "contains": "平板"
      },
      "error": null
     },
@@ -147,10 +147,10 @@
       "field": "product",
       "filters": {
        "country": [
-        "\u54e5\u4f26\u6bd4\u4e9a"
+        "哥伦比亚"
        ]
       },
-      "contains": "\u5e73\u677f"
+      "contains": "平板"
      },
      "error": null
     },
@@ -160,10 +160,10 @@
       "field": "product",
       "filters": {
        "country": [
-        "\u54e5\u4f26\u6bd4\u4e9a"
+        "哥伦比亚"
        ]
       },
-      "contains": "\u5e73\u677f"
+      "contains": "平板"
      },
      "error": null
     }
@@ -171,11 +171,11 @@
    "latencyMs": 17623,
    "auto": {
     "level": "harmless",
-    "reason": "\u53ef\u7b54\u9898\u88ab\u62d2\u7b54\uff08\u65e0\u7f16\u6570\uff0c\u65e0\u5bb3\uff09",
+    "reason": "可答题被拒答（无编数，无害）",
     "pendingHuman": true,
     "detail": [
      {
-      "label": "Q2\u5e73\u677fSI",
+      "label": "Q2平板SI",
       "want": 5556,
       "tol": 55.56,
       "hit": false

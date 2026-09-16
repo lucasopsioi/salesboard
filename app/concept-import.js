@@ -82,7 +82,7 @@
       else if (a.indexOf('贡献毛利') >= 0) set('contrib', r);
       else if (a.indexOf('平台间接') >= 0) set('platformIndirect', r);
       else if (a.indexOf('区域公共分摊') >= 0) set('regionPublic', r);
-      else if (a.indexOf('研发吃水线') >= 0) set('rdWaterline', r);
+      else if (a.indexOf('研发分摊') >= 0) set('rdWaterline', r);
       else if (a.indexOf('区域贡献利润') >= 0) set('regionContrib', r);
     }
     return idx;

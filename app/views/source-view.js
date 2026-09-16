@@ -215,6 +215,93 @@ async function _srcIdentifiedHtml(d, si){
 }
 
 /* ---------- data source view ---------- */
+/* ============================================================
+   数据质量报告卡（2026-09-15 数据契约）：等级徽章 + 锚点 + 问题清单 + 文件表；「复制报告」给 Markdown。
+   数据来自主进程 engine.qualityReport()（刷新时随解析记账生成，快照里也带）。
+   ============================================================ */
+let _qualityOpen=false;
+async function renderQualityCard(){
+  const view=$('#view-source'); if(!view) return;
+  let host=$('#srcQuality');
+  if(!host){ host=document.createElement('div'); host.id='srcQuality'; const anchor=$('#srcMeta'); if(anchor&&anchor.parentNode) anchor.parentNode.insertBefore(host, anchor.nextSibling); else view.appendChild(host); }
+  let q=null; try{ q=api.dataQuality?await api.dataQuality():null; }catch(e){ q={error:String(e)}; }
+  if(!q||q.error){ host.innerHTML='<div class="meta-card" style="margin:8px 0"><div class="section-h">数据质量报告</div><div style="color:var(--ink3);font-size:12px">'+_esc(q&&q.error?('取不到：'+q.error):'暂无（先锚定文件夹并刷新）')+'</div></div>'; return; }
+  const LV={ok:['#1E9E57','正常'],warn:['#D08700','有警告'],error:['#C62828','有错误']}[q.level]||['#888',q.level];
+  const a=q.anchors||{}, s=q.summary||{};
+  const chips=[
+    '数据截至 <b>'+_esc(a.dataTo||'—')+'</b>'+(a.isoWeek?'（W'+a.isoWeek.week+'）':''),
+    '距今 <b>'+(a.staleDays==null?'—':a.staleDays+' 天')+'</b>',
+    a.flowDate?('库龄表运行日 <b>'+_esc(a.flowDate)+'</b>'):'',
+    a.finActualToM?('财务实际截至 <b>'+_esc(a.finYear+' 年 '+a.finActualToM+' 月')+'</b>'):'',
+    '文件 <b>'+s.files+'</b> · 扫描 <b>'+(s.scanned||0).toLocaleString()+'</b> 行 · 留下 <b>'+(s.kept||0).toLocaleString()+'</b> · 丢弃 <b>'+(s.dropped||0).toLocaleString()+'</b> · 记录 <b>'+(s.records||0).toLocaleString()+'</b>',
+  ].filter(Boolean).map(t=>'<span class="chip" style="font-size:11px;background:var(--c-line-soft);padding:2px 9px;border-radius:20px;margin-right:6px">'+t+'</span>').join('');
+  const ic=i=>i.level==='error'?'⛔':i.level==='warn'?'⚠️':'ℹ️';
+  const issues=(q.issues||[]);
+  const list=issues.length?issues.map(i=>'<div style="padding:3px 0;font-size:12px;color:var(--ink1)">'+ic(i)+' '+(i.file?'<b>'+_esc(i.file)+'</b>：':'')+_esc(i.msg)+'</div>').join(''):'<div style="font-size:12px;color:var(--ink3)">没有问题：必填列齐、无丢行、日期都能解析。</div>';
+  const rows=(q.files||[]).map(f=>'<tr><td>'+_esc(f.name)+'</td><td>'+_esc(f.kind)+'</td><td style="text-align:right">'+(f.scanned==null?'—':f.scanned.toLocaleString())+'</td><td style="text-align:right">'+((f.kept==null?f.rows:f.kept)||0).toLocaleString()+'</td><td style="text-align:right">'+(f.droppedTotal==null?'—':f.droppedTotal.toLocaleString())+'</td><td>'+_esc(f.period&&f.period.min?(f.period.min+' ~ '+f.period.max):'—')+'</td><td>'+_esc(f.columns&&f.columns.missing&&f.columns.missing.length?('缺 '+f.columns.missing.join('、')):(f.columns?Object.keys(f.columns.mapped||{}).length+' 列已识别':(f.note||'')))+'</td><td style="text-align:right">'+f.issues.length+'</td></tr>').join('');
+  host.innerHTML='<div class="meta-card" style="margin:8px 0">'
+    +'<div style="display:flex;align-items:center;gap:12px"><span id="srcQArrow" style="color:var(--ink3);cursor:pointer">'+(_qualityOpen?'▾':'▸')+'</span><div class="section-h" id="srcQHead" style="margin:0;cursor:pointer">数据质量报告</div>'
+    +'<span style="font-size:11px;color:#fff;background:'+LV[0]+';padding:2px 9px;border-radius:20px">'+LV[1]+' · 错误 '+(s.errors||0)+' / 警告 '+(s.warnings||0)+' / 提示 '+(s.infos||0)+'</span>'
+    +'<span style="flex:1"></span><button class="btn" id="srcQCopy" style="padding:2px 10px" title="复制 Markdown 版报告（可贴进邮件/周报）">复制报告</button></div>'
+    +'<div style="margin-top:8px">'+chips+'</div>'
+    +'<div id="srcQBody" style="display:'+(_qualityOpen?'block':'none')+';margin-top:10px">'
+    +'<div style="font-size:11px;color:var(--ink3);margin-bottom:4px">'+_esc(a.prevYearCut||'')+'</div>'
+    +'<div style="margin:6px 0 10px">'+list+'</div>'
+    +'<table class="data" style="font-size:12px"><tr><th>文件</th><th>类型</th><th>扫描</th><th>留下</th><th>丢弃</th><th>期间</th><th>列</th><th>问题</th></tr>'+rows+'</table>'
+    +'<div style="font-size:11px;color:var(--ink3);margin-top:8px">口径：'+_esc((q.caliber||[]).join('；'))+'</div>'
+    +'</div></div>';
+  const tog=()=>{ _qualityOpen=!_qualityOpen; const b=$('#srcQBody'); if(b) b.style.display=_qualityOpen?'block':'none'; const ar=$('#srcQArrow'); if(ar) ar.textContent=_qualityOpen?'▾':'▸'; };
+  const h=$('#srcQHead'), ar=$('#srcQArrow'); if(h) h.onclick=tog; if(ar) ar.onclick=tog;
+  const cp=$('#srcQCopy'); if(cp) cp.onclick=async()=>{ try{ const md=api.dataQualityMd?await api.dataQualityMd():''; await navigator.clipboard.writeText(md||''); toast('数据质量报告已复制（Markdown）','ok'); }catch(e){ toast('复制失败：'+e,'err'); } };
+}
+
+/* 诊断卡（2026-09-15 可观测性）：最近错误 / 最近 AI 问答摘要 / 导出诊断包 / 打开日志文件夹 */
+async function renderDiagCard(){
+  const view=$('#view-source'); if(!view) return;
+  let host=$('#srcDiag');
+  if(!host){ host=document.createElement('div'); host.id='srcDiag'; const anchor=$('#srcQuality')||$('#srcMeta'); if(anchor&&anchor.parentNode) anchor.parentNode.insertBefore(host, anchor.nextSibling); else view.appendChild(host); }
+  let errs=[], traces=[];
+  try{ errs=(api.logTail?await api.logTail(8):[])||[]; }catch(e){ errs=[]; }
+  try{ traces=(api.aiTraceTail?await api.aiTraceTail(5):[])||[]; }catch(e){ traces=[]; }
+  const fmtT=ts=>{ try{ return new Date(ts).toLocaleString('zh-CN',{hour12:false}); }catch(e){ return ts; } };
+  const errHtml=errs.length?errs.map(r=>'<div style="font-size:11px;color:var(--ink2);padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+_esc(r.msg)+'">'+(r.lvl==='error'?'⛔':'⚠️')+' '+_esc(fmtT(r.ts))+' ['+_esc(r.src||'')+'] '+_esc(String(r.msg||'').split('\n')[0].slice(0,140))+'</div>').join(''):'<div style="font-size:11px;color:var(--ink3)">最近 3 天没有错误/警告</div>';
+  const trHtml=traces.length?traces.map(t=>'<div style="font-size:11px;color:var(--ink2);padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+_esc(t.question||'')+'">'+(t.ok?'✅':'❌')+' '+_esc(fmtT(t.ts))+' '+(t.ms||0)+'ms · 工具 '+((t.tools||[]).length)+' · 模型 '+(t.chat?t.chat.calls:0)+' 次/'+(t.chat?(t.chat.promptTokens+t.chat.completionTokens):0)+' tok · 门禁拦 '+((t.blocked||[]).length)+' · '+_esc(String(t.question||'').slice(0,60))+'</div>').join(''):'<div style="font-size:11px;color:var(--ink3)">还没有 AI 问答记录</div>';
+  host.innerHTML='<div class="meta-card" style="margin:8px 0">'
+    +'<div style="display:flex;align-items:center;gap:12px"><div class="section-h" style="margin:0">诊断</div><span style="font-size:11px;color:var(--ink3)">日志按日滚动保留 14 天 · AI 问答 trace 保留 30 天 · 诊断包不含任何底表数据</span><span style="flex:1"></span>'
+    +'<button class="btn" id="srcDiagPack" style="padding:2px 10px" title="日志+AI trace+版本+数据质量报告+用户数据文件+系统信息，打成一个 zip 并定位到文件">📦 导出诊断包</button>'
+    +'<button class="btn" id="srcOpenLogs" style="padding:2px 10px">📂 打开日志文件夹</button></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px"><div><div style="font-size:12px;font-weight:600;margin-bottom:4px">最近错误 / 警告</div>'+errHtml+'</div>'
+    +'<div><div style="font-size:12px;font-weight:600;margin-bottom:4px">最近 AI 问答</div>'+trHtml+'</div></div></div>';
+  const b1=$('#srcDiagPack'); if(b1) b1.onclick=async()=>{ b1.disabled=true; b1.textContent='打包中…'; try{ const r=await api.diagPack(); if(r&&r.ok) toast('诊断包已生成：'+r.path+'（'+Math.round(r.bytes/1024)+' KB，'+r.entries+' 个文件）','ok'); else window.reportError('导出诊断包', (r&&r.error)||'未知错误'); }catch(e){ window.reportError('导出诊断包', e); } finally{ b1.disabled=false; b1.textContent='📦 导出诊断包'; } };
+  const b2=$('#srcOpenLogs'); if(b2) b2.onclick=async()=>{ try{ const r=await api.openLogsFolder(); if(!r||!r.ok) window.reportError('打开日志文件夹',(r&&r.error)||'失败'); }catch(e){ window.reportError('打开日志文件夹', e); } };
+}
+
+/* 用户数据卡（2026-09-15 统一仓）：本机有多少键、最近备份、立即备份 / 导出文件 / 从文件恢复 / 恢复最近备份 */
+async function renderUserDataCard(){
+  const view=$('#view-source'); if(!view||!window.UserStore) return;
+  let host=$('#srcUserData');
+  if(!host){ host=document.createElement('div'); host.id='srcUserData'; const anchor=$('#srcDiag')||$('#srcQuality')||$('#srcMeta'); if(anchor&&anchor.parentNode) anchor.parentNode.insertBefore(host, anchor.nextSibling); else view.appendChild(host); }
+  const U=window.UserStore; const snap=U.snapshot(localStorage,{}); const d=U.describe(snap);
+  let list=[]; try{ list=(api.userDataBackups?await api.userDataBackups():[])||[]; }catch(e){ list=[]; }
+  const fmtT=t=>{ try{ return new Date(t).toLocaleString('zh-CN',{hour12:false}); }catch(e){ return String(t); } };
+  const opts=list.slice(0,10).map(b=>'<option value="'+_esc(b.name)+'">'+_esc(fmtT(b.mtime))+' · '+(b.keys||'?')+' 键 · '+Math.round(b.bytes/1024)+' KB · '+_esc(b.reason||'')+'</option>').join('');
+  host.innerHTML='<div class="meta-card" style="margin:8px 0">'
+    +'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div class="section-h" style="margin:0">用户数据（备份 / 恢复）</div>'
+    +'<span style="font-size:11px;color:var(--ink3)">本机 '+d.keys+' 项（一手数据 '+d.data+'、界面偏好 '+d.pref+'）· schema v'+U.SCHEMA_VERSION+' · 每 24 小时自动备份到本机，保留 20 份 · 不含 API 密钥</span>'
+    +'<span style="flex:1"></span>'
+    +'<button class="btn" id="udBackup" style="padding:2px 10px">💾 立即备份</button>'
+    +'<button class="btn" id="udExport" style="padding:2px 10px" title="导出成 JSON 文件（换机器/发同事）">⬇ 导出到文件</button>'
+    +'<button class="btn" id="udImport" style="padding:2px 10px" title="从 JSON 文件恢复：只补本机没有的项（merge）；按住 Shift 点=以文件为准覆盖">⬆ 从文件恢复</button></div>'
+    +'<div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px"><span>最近备份：</span>'+(list.length?'<select id="udList" style="max-width:420px">'+opts+'</select><button class="btn" id="udRestore" style="padding:2px 10px" title="只补本机没有的项；按住 Shift 点=以备份为准覆盖">恢复所选</button>':'<span style="color:var(--ink3)">还没有备份</span>')+'</div>'
+    +'<div style="font-size:11px;color:var(--ink3);margin-top:6px">包含：'+_esc(d.labels.slice(0,14).join('、'))+(d.labels.length>14?' 等 '+d.labels.length+' 项':'')+'</div></div>';
+  const ver=()=>{ try{ return (window.__appVer&&window.__appVer.version)||null; }catch(e){ return null; } };
+  const applySnap=async(snap,mode,src)=>{ const desc=U.describe(snap); if(!confirm('从「'+src+'」恢复 '+desc.keys+' 项（一手数据 '+desc.data+'、偏好 '+desc.pref+'）\n模式：'+(mode==='replace'?'以备份为准覆盖同名项':'只补本机没有的项')+'\n恢复后页面会重新加载。继续？')) return; try{ const bk=U.snapshot(localStorage,{app:ver()}); await api.userDataBackup(bk,'before-restore'); }catch(e){} const r=U.restore(localStorage,snap,{mode}); toast('已恢复 '+r.applied.length+' 项'+(r.steps.length?'（迁移 '+r.steps.join(' ')+'）':'')+'，跳过 '+r.skipped.length+' 项，正在重新加载…','ok'); try{ api.log&&api.log('info','renderer','user data restored',{applied:r.applied.length,skipped:r.skipped.length,mode,src}); }catch(e){} setTimeout(()=>location.reload(),900); };
+  const b=$('#udBackup'); if(b) b.onclick=async()=>{ try{ const r=await api.userDataBackup(U.snapshot(localStorage,{app:ver()}),'manual'); if(r&&r.ok){ toast('已备份：'+r.name,'ok'); renderUserDataCard(); } else window.reportError('备份用户数据',(r&&r.error)||'失败'); }catch(e){ window.reportError('备份用户数据',e); } };
+  const ex=$('#udExport'); if(ex) ex.onclick=async()=>{ try{ const r=await api.userDataExport(U.snapshot(localStorage,{app:ver()}),'sb-user-data-'+new Date().toISOString().slice(0,10)+'.json'); if(r&&r.ok) toast('已导出：'+r.path,'ok'); else if(!(r&&r.canceled)) window.reportError('导出用户数据',(r&&r.error)||'失败'); }catch(e){ window.reportError('导出用户数据',e); } };
+  const im=$('#udImport'); if(im) im.onclick=async(ev)=>{ try{ const r=await api.userDataImport(); if(!r||!r.ok){ if(!(r&&r.canceled)) window.reportError('导入用户数据',(r&&r.error)||'失败'); return; } const bad=U.validate(r.snap); if(bad){ window.reportError('导入用户数据',bad); return; } await applySnap(r.snap, ev.shiftKey?'replace':'merge', r.path); }catch(e){ window.reportError('导入用户数据',e); } };
+  const rs=$('#udRestore'); if(rs) rs.onclick=async(ev)=>{ try{ const name=$('#udList').value; const r=await api.userDataBackupRead(name); if(!r||r.error){ window.reportError('读取备份',(r&&r.error)||'失败'); return; } await applySnap(r.snap, ev.shiftKey?'replace':'merge', name); }catch(e){ window.reportError('恢复备份',e); } };
+}
+
 function renderSource(){
   const m=$('#srcMeta');
   m.innerHTML=`
@@ -227,6 +314,7 @@ function renderSource(){
     <div class="meta-card"><div class="k">上次刷新</div><div class="v" style="font-size:13px">${state.lastRefresh?new Date(state.lastRefresh).toLocaleString('zh-CN'):'-'}</div></div>`;
   const t=$('#srcTable');
   t.innerHTML='<tr><th>文件名</th><th>记录数</th></tr>'+(state.files.length?state.files.map(f=>`<tr><td>${f.name}</td><td>${(f.rows||0).toLocaleString()}</td></tr>`).join(''):'<tr><td colspan=2 style="color:var(--c-ink-3)">暂无文件</td></tr>');
+  renderQualityCard().then(()=>renderDiagCard()).then(()=>renderUserDataCard()).catch(()=>{ renderDiagCard().then(()=>renderUserDataCard()); });   // 数据质量报告 → 诊断卡 → 用户数据卡（2026-09-15）
   renderSourceRows();    // 底表源统一富行（文件夹 · 字段 · 预览 · 更新时间）
   renderArchiveCard();   // 异步渲染存档卡片，不阻塞数据源页
   renderFormatGuide();   // 各底表「导入格式说明」（2026-07 用户要：表识别不出来时能对着查格式）

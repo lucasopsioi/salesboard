@@ -88,7 +88,7 @@
           '.rmc-box.rm-dim{filter:grayscale(1);opacity:.28!important}' +
           '.rmc-box.eomed{filter:grayscale(1);opacity:.45;border-style:dashed}' +
           '.rmc-svg .rml{transition:opacity .16s ease}.rmc-svg .rml.rm-dim{opacity:.12}' +
-          '.rmc-svg .rml.rm-hl{stroke:#B91C1C;stroke-width:1.8}' +
+          '.rmc-svg .rml.rm-hl{stroke:#C62828;stroke-width:1.8}' +
           '.rmc-box:hover{border-color:var(--red);box-shadow:var(--shadow-l);z-index:5}.rmc-box.missing{opacity:.4}' +
           '.rmc-box .nm{font-weight:700;font-size:12px;margin-bottom:2px}.rmc-box .dots{margin:2px 0}.rmc-box .dot{display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid rgba(0,0,0,.08);margin-right:2px}' +
           '.rmc-box .meta{color:var(--ink3);font-size:10px}.rmc-ax{position:absolute;color:var(--ink3);font-size:10px}' +
@@ -344,7 +344,7 @@
           const e2 = DET.newEdit[i] || {};
           h += '<tr>'
             + '<td style="padding:4px 6px"><input type="checkbox" data-newsel="' + i + '"' + (DET.newSel[i] ? ' checked' : '') + '></td>'
-            + '<td style="padding:4px 6px">' + (c.kind === 'newSku' ? '<span style="color:#B91C1C">新SKU</span>' : '新品') + '</td>'
+            + '<td style="padding:4px 6px">' + (c.kind === 'newSku' ? '<span style="color:#C62828">新SKU</span>' : '新品') + '</td>'
             + '<td style="padding:4px 6px"><input value="' + esc(e2.name != null ? e2.name : c.name) + '" data-newname="' + i + '" style="width:170px"></td>'
             + '<td style="padding:4px 6px">' + esc((c.line || '') + (c.series ? '/' + c.series : '')) + '</td>'
             + '<td style="padding:4px 6px"><input value="' + esc(e2.ship != null ? e2.ship : window.RoadmapDetect.toRoadmapMonth(c.launchMonth)) + '" data-newship="' + i + '" style="width:80px" placeholder="YYYY/MM"></td>'
@@ -358,7 +358,7 @@
         });
         h += '</table><div style="margin-top:8px"><button class="btn primary" id="rmDetCreate">一键新建勾选产品</button>'
           + '<span style="font-size:11px;color:var(--ink3);margin-left:10px">上市价自动从定价库匹配(未匹配可手填)；晚上市≥3个月的 SKU 已拆为独立新SKU卡'
-          + (DET.newCards.some(c => c.noProductCol) ? '；<b style="color:#B91C1C">底表无「产品」列，部分卡按型号编码命名——建前请改名</b>' : '') + '</span></div></div>';
+          + (DET.newCards.some(c => c.noProductCol) ? '；<b style="color:#C62828">底表无「产品」列，部分卡按型号编码命名——建前请改名</b>' : '') + '</span></div></div>';
       }
       h += '<div class="card" style="overflow:auto;padding:8px"><table style="border-collapse:collapse;font-size:12px;width:100%">'
         + '<tr>'
@@ -625,7 +625,7 @@
     const routed = RoadmapChart.orthoRoute(links.map(l => ({ x1: px(l.from.x), y1: py(l.from.y), x2: px(l.to.x), y2: py(l.to.y) })), { gap: 14, pad: 10 });
     h += '<svg class="rmc-svg" width="' + W + '" height="' + H + '"><defs>' +
       '<marker id="rmArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#888"/></marker>' +
-      '<marker id="rmArrowHl" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#B91C1C"/></marker></defs>' +
+      '<marker id="rmArrowHl" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#C62828"/></marker></defs>' +
       routed.map((r, i) => {
         const segs = r.segs; if (!segs.length) return '';
         const d = 'M' + segs[0].x1 + ',' + segs[0].y1 + segs.map(s => 'L' + s.x2 + ',' + s.y2).join('');
@@ -653,7 +653,7 @@
       const eomPast = eomYm && (RoadmapChart.ymNum(eomYm) != null) && (RoadmapChart.ymNum(eomYm) <= (new Date().getFullYear() * 12 + new Date().getMonth() + 1));
       h += '<div class="rmc-box' + (p.missing ? ' missing' : '') + (eomPast ? ' eomed' : '') + '" data-rid="' + esc(p.realId) + '" style="left:' + x + 'px;top:' + y + 'px;background:' + esc(st.fill) + ';opacity:' + op + '">' +
         '<div class="nm" style="font-weight:' + nmWeight + ';font-size:' + nmSize + 'px">' + esc(p.name) + '</div>' + (dots ? '<div class="dots">' + dots + '</div>' : '') +
-        '<div class="meta" style="font-size:' + metaSize + 'px">' + esc(p.config) + '</div><div class="meta" style="font-size:' + metaSize + 'px">' + val + ' · ' + esc(p.shipLate) + '</div></div>' + (eomYm ? ('<div class="meta" style="color:' + (eomPast ? '#999' : '#B91C1C') + ';font-size:9px">' + (eomPast ? '已退市' : 'EOM → ' + esc(eomYm)) + '</div>') : '') + '';
+        '<div class="meta" style="font-size:' + metaSize + 'px">' + esc(p.config) + '</div><div class="meta" style="font-size:' + metaSize + 'px">' + val + ' · ' + esc(p.shipLate) + '</div></div>' + (eomYm ? ('<div class="meta" style="color:' + (eomPast ? '#999' : '#C62828') + ';font-size:9px">' + (eomPast ? '已退市' : 'EOM → ' + esc(eomYm)) + '</div>') : '') + '';
     });
     const sPts = RoadmapChart.samplePoints(samplesForView, state.products, { mode: state.chart.mode, country: state.chart.country, tScale: out.tScale, pScale: out.pScale });
     sPts.forEach(s => {
@@ -1103,7 +1103,7 @@
   // 品类比对按「归一后相等」：老数据里存的「音频」也能落进「音频」页签
   function catMatch(pc, cat) { if (!cat) return true; if (pc === cat) return true; const RD = window.RoadmapDetect; return !!(RD && RD.lineToCategory && RD.lineToCategory(pc) === cat); }
   const reqStar = ' <span style="color:var(--c-brand)">*</span>';
-  const bord = (v) => String(v == null ? '' : v).trim() ? '#E6E8EB' : '#B91C1C';
+  const bord = (v) => String(v == null ? '' : v).trim() ? '#E6E8EB' : '#C62828';
   const inpReq = (id, val, w) => '<input id="' + id + '" value="' + esc(val) + '" style="border:1px solid ' + bord(val) + ';border-radius:7px;padding:6px 9px;width:' + (w || 200) + 'px">';
   const ddl = (id, opts, val) => '<select id="' + id + '" style="border:1px solid var(--c-line);border-radius:7px;padding:6px 8px">' + opts.map(o => '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
   function fieldRow(label, html) { return '<div style="margin-bottom:10px"><div style="font-size:12px;color:var(--c-ink-2);margin-bottom:3px">' + label + '</div>' + html + '</div>'; }
@@ -1117,7 +1117,7 @@
   }
   function dateInput(id, val, req) {
     const dv = toDateValue(val);
-    const bd = (req && !dv) ? '#B91C1C' : '#E6E8EB';   // 必填未填→红框（与原 ymSelect/inpReq 一致）
+    const bd = (req && !dv) ? '#C62828' : '#E6E8EB';   // 必填未填→红框（与原 ymSelect/inpReq 一致）
     return '<input type="date" id="' + esc(id) + '" value="' + dv + '" style="border:1px solid ' + bd + ';border-radius:7px;padding:6px 9px;font:inherit">';
   }
   function dateRead(id) {   // <input type=date> 的 'YYYY-MM-DD' → 存储 'YYYY/MM/DD'（空/非法→''）
@@ -1143,13 +1143,13 @@
     h += fieldRow('产品传播名' + reqStar, inpReq('rmF_name', e.name, 280));
     h += fieldRow('品类' + reqStar, '<select id="rmF_cat" style="border:1px solid ' + bord(e.category) + ';border-radius:7px;padding:6px 9px;min-width:160px"><option value="">（选择品类）</option>' +
       CATEGORIES.map(c => '<option' + (e.category === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>');
-    h += fieldRow('产品内部代号 (offering)', inp('rmF_code', e.internalCode, 280));
+    h += fieldRow('产品内部代号', inp('rmF_code', e.internalCode, 280));
     h += fieldRow('产品准入认证型号', inp('rmF_cert', e.certModel, 280));
     const preOpts = state.products.filter(p => p.id !== e.id);
     h += fieldRow('前代产品（路线图接续，可空）', '<select id="rmF_pre" style="border:1px solid var(--c-line);border-radius:7px;padding:6px 9px;min-width:280px"><option value="">（无）</option>' +
       preOpts.map(p => '<option value="' + esc(p.id) + '"' + (e.predecessorId === p.id ? ' selected' : '') + '>' + esc(p.name || p.id) + '</option>').join('') + '</select>');
-    // 柔光屏总开关
-    h += fieldRow('柔光屏', ['none', 'all', 'bySku'].map(m => '<label style="margin-right:14px;font-size:13px"><input type="radio" name="rmMatte" value="' + m + '"' + (e.matteMode === m ? ' checked' : '') + '> ' + ({ none: '否', all: '是', bySku: '按SKU' }[m]) + '</label>').join(''));
+    // 雾面屏总开关
+    h += fieldRow('雾面屏', ['none', 'all', 'bySku'].map(m => '<label style="margin-right:14px;font-size:13px"><input type="radio" name="rmMatte" value="' + m + '"' + (e.matteMode === m ? ' checked' : '') + '> ' + ({ none: '否', all: '是', bySku: '按SKU' }[m]) + '</label>').join(''));
     // SKU 表
     h += '<div style="font-size:12px;color:var(--c-ink-2);margin:6px 0 3px">产品颜色 / SKU / 配置</div><div id="rmSkuBox"></div>';
     h += '<button class="btn" id="rmAddSku" style="margin-top:6px;padding:4px 10px">＋加SKU</button>';
@@ -1611,7 +1611,7 @@
     { k: 'name', t: 'SKU名', w: 150 }, { k: 'color', t: '颜色', w: 96 }, { k: 'ean', t: 'EAN', w: 160 },
     { k: 'ram', t: 'RAM', w: 92 }, { k: 'rom', t: 'ROM', w: 92 }, { k: 'chip', t: '芯片', w: 130 },
     { k: 'bom', t: 'BOM编码', w: 124 }, { k: 'priceUsd', t: '售价USD', w: 92 }, { k: 'inbox', t: 'inbox', w: 180 },
-    { k: 'pkg', t: '包装', w: 150 }, { k: 'matte', t: '柔光屏', w: 64 }, { k: 'del', t: '', w: 46 },
+    { k: 'pkg', t: '包装', w: 150 }, { k: 'matte', t: '雾面屏', w: 64 }, { k: 'del', t: '', w: 46 },
   ];
 
   /* 逐 SKU 包装清单弹层：⦿继承产品级 / ○单独设置 + 8 个勾选项。

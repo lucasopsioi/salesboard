@@ -2,7 +2,7 @@ const CR=require('./chart-render.js');
 let f=0; const ok=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n); if(!c)f++;};
 const res={cats:['1月','2月'], series:['A','B'], data:{A:{'1月':1,'2月':2},B:{'1月':3,'2月':4}}, total:10};
 const fmt={showLegend:true,showLabels:false,legendPos:'bottom'};
-const pal=['#B91C1C','#5A5F66'];
+const pal=['#C62828','#5A5F66'];
 ok('column→bar series', CR.chartOption('column',fmt,res,pal).series[0].type==='bar');
 ok('line→line', CR.chartOption('line',fmt,res,pal).series[0].type==='line');
 ok('area→line+areaStyle', !!CR.chartOption('area',fmt,res,pal).series[0].areaStyle);
@@ -17,7 +17,7 @@ ok('bar→横向(yAxis为category)', CR.chartOption('bar',fmt,res,pal).yAxis.typ
 ok('stack100→value max=100', CR.chartOption('stack100',fmt,res,pal).yAxis.max===100);
 ok('funnel', CR.chartOption('funnel',fmt,res,pal).series[0].type==='funnel');
 ok('combo 首系列为line/次为bar', (()=>{const s=CR.chartOption('combo',fmt,res,pal).series; return s[0].type==='line'&&s[1].type==='bar';})());
-ok('palette 用于 color', CR.chartOption('column',fmt,res,pal).color[0]==='#B91C1C');
+ok('palette 用于 color', CR.chartOption('column',fmt,res,pal).color[0]==='#C62828');
 
 // ---- A3: 单位/小数/9图例位/系列色/字号 ----
 { const res2={cats:['1月','2月'],series:['A','B'],data:{A:{'1月':10000,'2月':20000},B:{'1月':5,'2月':6}},total:1};

@@ -22,13 +22,13 @@ ok('yAxisMax 空返回null', P.yAxisMax([]) === null);
 
 // labelStyle
 ok('labelStyle 默认', P.labelStyle({}).size === 12 && P.labelStyle({}).color === null);
-ok('labelStyle 自定义', (() => { const s = P.labelStyle({ labelSize: 16, labelColor: '#B91C1C' }); return s.size === 16 && s.color === '#B91C1C'; })());
+ok('labelStyle 自定义', (() => { const s = P.labelStyle({ labelSize: 16, labelColor: '#C62828' }); return s.size === 16 && s.color === '#C62828'; })());
 
 // buildPptxSeries
-const hex = n => ({ Pro: 'B91C1C', Air: 'E63340', Base: 'ACACAC' }[n] || '999999');
+const hex = n => ({ Pro: 'C62828', Air: 'E63340', Base: 'ACACAC' }[n] || '999999');
 const bs = P.buildPptxSeries(ord, ['W1', 'W2'], valFn, { chartType: 'area', labels: true, colorHexFn: hex });
 ok('buildPptxSeries cd 已反转(Base 在前)', bs.cd[0].name === 'Base' && bs.cd[2].name === 'Pro');
-ok('buildPptxSeries colors 对齐', JSON.stringify(bs.colors) === JSON.stringify(['ACACAC', 'E63340', 'B91C1C']));
+ok('buildPptxSeries colors 对齐', JSON.stringify(bs.colors) === JSON.stringify(['ACACAC', 'E63340', 'C62828']));
 ok('buildPptxSeries 含总计', !!bs.total && JSON.stringify(bs.total.values) === JSON.stringify([13, 14]));
 ok('buildPptxSeries valMax 留余量', bs.valMax === 14 * 1.1);
 const bs2 = P.buildPptxSeries(ord, ['W1', 'W2'], valFn, { chartType: 'area', labels: false, colorHexFn: hex });

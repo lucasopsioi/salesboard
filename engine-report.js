@@ -5,7 +5,7 @@
    ============================================================ */
 'use strict';
 const C = require('./engine-core');
-const { buildFilters, seriesAllowedSet, hasFilterVal, isoYW, asArr, isSubtotal } = C;
+const { buildFilters, seriesAllowedSet, hasFilterVal, isoYW, asArr, isSubtotal, ymdToStr } = C;
 
 /* ---------- 汇总表 report: 累计SO/同期SO/同比/近N周/WoW/库存/DOS ---------- */
 C.Engine.prototype.report = function(p){
@@ -133,5 +133,5 @@ C.Engine.prototype.report = function(p){
       total.dcfdc=totFlow; total.flowInv=(total.inv||0)+totFlow; total.flowDos=total.last4>0?Math.round(total.flowInv/(total.last4/28)):(total.hasAu?null:0);
     }
     return {weekLabels:lastN.map(w=>'W'+w), rows, total, curYear:actY, prevYear:prevY, hasPrev, hasFlow,
-      groupLabel:gd };
+      groupLabel:gd, asOf: s.maxYmd ? ymdToStr(s.maxYmd) : null, flowDate: (hasFlow && this.flowDate) ? ymdToStr(this.flowDate) : null };
 };

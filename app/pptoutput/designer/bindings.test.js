@@ -147,7 +147,7 @@ const api={
     const apiR={ report:(p)=>{ repSeen=p; return {
       weekLabels:['W10','W11'],
       rows:[{key:'Acme平板',cumCur:5000,cumPrev:4000,yoy:0.25,weekly:[100,120],wow:0.2,inv:800,dos:30,flowInv:900,flowDos:33,dcfdc:200},
-            {key:'友商平板',cumCur:3000,cumPrev:3200,yoy:-0.0625,weekly:[80,90],wow:0.12,inv:600,dos:25,flowInv:null,flowDos:null,dcfdc:null}],
+            {key:'星耀平板',cumCur:3000,cumPrev:3200,yoy:-0.0625,weekly:[80,90],wow:0.12,inv:600,dos:25,flowInv:null,flowDos:null,dcfdc:null}],
       total:{cumCur:8000,cumPrev:7200,yoy:0.111,weekly:[180,210],wow:0.17,inv:1400,dos:28,flowInv:900,flowDos:33,dcfdc:200} }; } };
     const el={type:'table',binding:{dataset:'report',groupDim:'line',weeks:9,filters:{}}};
     const r=await B.resolveElement(apiR,PptBind,el);

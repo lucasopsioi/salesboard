@@ -103,7 +103,7 @@ function ensureCbCustomSortUI(){
 function cbSortNote(){ return cb.custom
   ? ' · 自定义排序【开】：点表头按该列排(块内行，所有块同步，▲升 ▼降)'
   : ' · 默认排序：系列高→低端/累计SO高→低（开「自定义排序」可点表头自选列）'; }
-function cbApplyNote(){ const el=$('#cbNote'); if(el&&cb.noteBase!=null) el.textContent=cb.noteBase+cbSortNote()+' · 每块右上可单独导出'; }
+function cbApplyNote(){ const el=$('#cbNote'); if(el&&cb.noteBase!=null) el.textContent=cb.noteBase+cbSortNote()+' · 每块右上可单独导出'+(cbNotesShow()?' · 备注列【显示】：写完自动保存(本地)，随筛选显示、随表导出，AI 可读':' · 备注列【隐藏】(内容仍保存)'); }
 /* ---- 隐藏行(跨启动记住)：localStorage sb.cb.hidden = { "看板维度|块名|拆分维度": [行key,…] }
    隐藏只影响显示/导出的明细行；合计行来自引擎按筛选范围全量汇总，不随隐藏变。 ---- */
 const CB_HIDE_LS='sb.cb.hidden';
@@ -145,7 +145,7 @@ function saveCbZoom(){
   const wz=zw?(parseFloat(zw.style.zoom)||1):1;
   const z=Math.round(lz*wz*100)/100; // 实际视觉倍数=列表缩放×单表缩放
   try{ localStorage.setItem(CB_ZOOM_LS,String(z)); }catch(e){}
-  list.style.zoom=''; wraps.forEach(x=>x.style.zoom=(z===1?'':z));
+  list.style.zoom=''; wraps.forEach(x=>x.style.zoom=(z===1?'':z)); cbRefitNotes();
   const btn=$('#cbZoomSave'); if(btn) btn.textContent='💾 保存缩放('+Math.round(z*100)+'%)';
   toast('已保存缩放 '+Math.round(z*100)+'%（下次打开自动应用）','ok');
 }
@@ -159,6 +159,51 @@ function ensureCbZoomUI(){
   $('#cbZoomSave').onclick=saveCbZoom;
 }
 
+/* ---- 备注列（2026-09-15 用户：每两周和国家开例会，国家反馈先记在表后面；本地存档、最近编辑时间、随筛选显示、可隐藏、随表导出、AI 能读） ----
+   内核见 country-notes-core.js；键 = 看板维度|块名|拆分维度|行key（与隐藏行/行顺序同串），合计行 = 国家整体备注（__total__）。
+   存两份：localStorage 是主存（同步读、AI 工具直接读），userData/country-notes.json 是镜像（防清缓存丢 例会记录；启动时缺哪边补哪边）。 */
+const CB_NOTES_SHOW_LS='sb.cb.notes.show';
+function cbCN(){ return (typeof window!=='undefined'&&window.CountryNotes)?window.CountryNotes:require('../country-notes-core.js'); }
+function cbNotesShow(){ try{ return localStorage.getItem(CB_NOTES_SHOW_LS)==='1'; }catch(e){ return false; } }
+function cbNotesAll(){ return cbCN().loadAll(localStorage); }
+function cbNoteKey(v,rowKey){ return cbCN().noteKey(cb.scope,v,cb.dim,rowKey); }
+function cbNoteGet(v,rowKey){ return cbCN().get(cbNotesAll(),cbNoteKey(v,rowKey)); }
+let cbNotesMirrorT=null;
+function cbNotesMirror(all){ clearTimeout(cbNotesMirrorT); cbNotesMirrorT=setTimeout(()=>{ try{ if(api&&api.cbNotesSave) api.cbNotesSave(all); }catch(e){} },800); }
+function cbNoteSet(v,rowKey,text){ const CN=cbCN(); const all=CN.loadAll(localStorage); const r=CN.set(all,cbNoteKey(v,rowKey),text); if(r.changed){ CN.saveAll(localStorage,all); cbNotesMirror(all); } return r; }
+// 启动时把文件镜像里有、localStorage 里没有的补回来（清过缓存 / 换机器拷了文件）
+let cbNotesRestored=false;
+async function cbNotesRestore(){ if(cbNotesRestored) return; cbNotesRestored=true;
+  try{ if(!api||!api.cbNotesLoad) return; const f=await api.cbNotesLoad(); const file=(f&&f.data&&typeof f.data==='object')?f.data:null; if(!file) return;
+    const CN=cbCN(); const all=CN.loadAll(localStorage); let added=0; Object.keys(file).forEach(k=>{ if(!all[k]&&file[k]&&file[k].text){ all[k]=file[k]; added++; } });
+    if(added){ CN.saveAll(localStorage,all); renderCbCards(); } }catch(e){} }
+function cbNotesToggle(){ const on=!cbNotesShow(); try{ localStorage.setItem(CB_NOTES_SHOW_LS,on?'1':'0'); }catch(e){} syncCbNotesUI(); renderCbCards(); cbApplyNote(); }
+function syncCbNotesUI(){ const b=$('#cbNotesToggle'); if(!b) return; const on=cbNotesShow(); b.textContent=on?'📝 备注列：显示':'📝 备注列：隐藏'; b.title=on?'点击隐藏备注列（内容仍保存）':'点击显示备注列：每行一个输入框，写完自动保存并记最近编辑时间；随筛选显示、随表导出、AI 可读';
+  b.style.background=on?'var(--c-brand-soft)':''; b.style.borderColor=on?'var(--c-brand)':''; b.style.color=on?'var(--c-brand)':''; }
+function ensureCbNotesUI(){
+  if($('#cbNotesToggle')){ syncCbNotesUI(); return; }
+  const xb=$('#cbExportXlsx'); if(!xb||!xb.parentNode) return;
+  const b=document.createElement('button'); b.id='cbNotesToggle'; b.className='btn'; b.style.padding='2px 10px';
+  xb.parentNode.insertBefore(b,xb); b.onclick=cbNotesToggle; syncCbNotesUI();
+  cbNotesRestore();
+}
+const cbEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function cbNoteTd(v,rowKey,isTot){ const n=cbNoteGet(v,rowKey); const CN=cbCN(); const ts=n?CN.stamp(n.ts):'';
+  return '<td class="col-sep cb-note-td"><div class="cb-note-box"><textarea class="cb-note" draggable="false" rows="1" data-nk="'+encodeURIComponent(rowKey)+'" placeholder="'+(isTot?'国家整体备注…':'记一句…')+'" spellcheck="false">'+cbEsc(n?n.text:'')+'</textarea><span class="cb-note-ts" title="最近一次编辑">'+(ts?'编辑 '+ts:'')+'</span></div></td>'; }
+// 备注框：输入即自动存（600ms 防抖）、失焦立存；文字真变了才刷新右下角时间戳；高度随内容
+function cbBindNotes(wrapEl,v){
+  const CN=cbCN();
+  const fit=ta=>{ ta.style.height='auto'; ta.style.height=Math.max(22,ta.scrollHeight)+'px'; };
+  wrapEl.querySelectorAll('textarea.cb-note').forEach(ta=>{
+    const rowKey=decodeURIComponent(ta.dataset.nk); const tsEl=ta.parentNode.querySelector('.cb-note-ts'); let t=null;
+    const save=()=>{ const r=cbNoteSet(v,rowKey,ta.value); if(r.changed&&tsEl) tsEl.textContent=r.note?('编辑 '+CN.stamp(r.note.ts)):''; };
+    fit(ta);
+    ta.oninput=()=>{ fit(ta); clearTimeout(t); t=setTimeout(save,600); };
+    ta.onblur=()=>{ clearTimeout(t); save(); };
+    ta.onkeydown=e=>{ e.stopPropagation(); };   // 别触发看板级快捷键
+    ta.onmousedown=e=>{ e.stopPropagation(); };  // 别触发整行拖拽
+  });
+}
 function cbTableHtml(v,r){
   const cols=cbColumns(r);
   const TS=cbTS(); const st=cbSortState(cols);
@@ -167,7 +212,8 @@ function cbTableHtml(v,r){
   const doMerge=showSeries && !TS.isActive(st) && !cbOrderGet(v).length;   // 默认序才按系列合并；列排序/行拖拽序都会打散系列归并
   // 行首「隐藏」按钮列：纯界面元素，不进任何导出
   // 开关关：表头不可点、不出箭头（无 sortable 类=无手型/无 hover），保证「关掉=完全回到默认」
-  const thead='<tr><th style="width:20px"></th>'+cols.map(c=>`<th data-k="${c.key}" class="${cb.custom?'sortable':''}${c.sep?' col-sep':''}${c.wk?' wk':''}"${cb.custom?' title="点击按此列排序（再点切换升↔降）· 所有国家的表同步"':''}>${c.label}${TS.arrow(c.key,st)}</th>`).join('')+'</tr>';
+  const notesOn=cbNotesShow();
+  const thead='<tr><th style="width:20px"></th>'+cols.map(c=>`<th data-k="${c.key}" class="${cb.custom?'sortable':''}${c.sep?' col-sep':''}${c.wk?' wk':''}"${cb.custom?' title="点击按此列排序（再点切换升↔降）· 所有国家的表同步"':''}>${c.label}${TS.arrow(c.key,st)}</th>`).join('')+(notesOn?'<th class="col-sep cb-note-th" title="例会记录：写完自动保存，右下角是最近一次编辑时间">备注</th>':'')+'</tr>';
   let body='';
   for(let i=0;i<rows.length;i++){ const o=rows[i];
     let tds=`<td style="white-space:nowrap"><button class="cb-hide-btn row-hide-btn" data-hiderow="${encodeURIComponent(o.key)}" title="隐藏此行（不影响合计，卡片头「行」chip 可恢复）" style="border:none;background:none;color:var(--c-ink-3);cursor:pointer;font-size:11px;line-height:1;padding:0 3px">✕</button><span style="cursor:grab;color:var(--c-ink-3);font-size:10px" title="按住整行拖动调顺序(会记住)">⠿</span></td>`;
@@ -178,9 +224,10 @@ function cbTableHtml(v,r){
         tds+=`<td class="col-sep" rowspan="${span}" style="vertical-align:middle;font-weight:600;background:var(--c-bg-sunken)">${o.line||''}</td>`;
       } else { const cv = c.totalOnly ? '<span class="wk">—</span>' : c.cell(o); tds+=`<td class="${c.sep?'col-sep':''}${c.wk?' wk':''}">${cv}</td>`; }
     });
+    if(notesOn) tds+=cbNoteTd(v,o.key,false);
     body+='<tr draggable="true" data-rowkey="'+encodeURIComponent(o.key)+'">'+tds+'</tr>';
   }
-  if(r.total){ let tds='<td></td>'; cols.forEach(c=>{ if(c.key==='__line') tds+='<td class="col-sep"></td>'; else tds+=`<td class="${c.sep?'col-sep':''}">${c.key==='key'?'合计':c.cell(r.total)}</td>`; }); body+='<tr class="total">'+tds+'</tr>'; }
+  if(r.total){ let tds='<td></td>'; cols.forEach(c=>{ if(c.key==='__line') tds+='<td class="col-sep"></td>'; else tds+=`<td class="${c.sep?'col-sep':''}">${c.key==='key'?'合计':c.cell(r.total)}</td>`; }); if(notesOn) tds+=cbNoteTd(v,cbCN().TOTAL_KEY,true); body+='<tr class="total">'+tds+'</tr>'; }
   return thead+body;
 }
 function renderCbCard(v,r){
@@ -200,6 +247,7 @@ function renderCbCard(v,r){
     +`<span class="fa-exp"><button data-ex="xlsx">📊 Excel</button><button data-ex="png">🖼 图片</button></span>`;
   const wrapEl=document.createElement('div'); wrapEl.className='cb-table-wrap';
   const tbl=document.createElement('table'); tbl.className='rep-table'; tbl.innerHTML=cbTableHtml(v,r); wrapEl.appendChild(tbl);
+  if(cbNotesShow()) cbBindNotes(wrapEl,v);
   head.querySelectorAll('.fa-exp button').forEach(btn=>btn.onclick=()=>{ if(btn.dataset.ex==='xlsx') exportCbCardXlsx(v,r); else exportCbCardPng(v,r); });
   const chip=head.querySelector('.cb-hidchip');
   if(chip) chip.onclick=()=>{
@@ -223,7 +271,7 @@ function renderCbCard(v,r){
   (function(){
     let drag=null;
     wrapEl.querySelectorAll('tr[data-rowkey]').forEach(tr=>{
-      tr.ondragstart=e=>{ drag=tr.dataset.rowkey; try{ e.dataTransfer.effectAllowed='move'; }catch(_){ } };
+      tr.ondragstart=e=>{ if(e.target&&e.target.closest&&e.target.closest('textarea')){ e.preventDefault(); return; } drag=tr.dataset.rowkey; try{ e.dataTransfer.effectAllowed='move'; }catch(_){ } };
       tr.ondragover=e=>e.preventDefault();
       tr.ondrop=e=>{
         e.preventDefault();
@@ -249,9 +297,11 @@ async function exportCbCardXlsx(v,r){
 // 单国导出：图片(画布)
 async function exportCbCardPng(v,r){
   const cols=cbColumns(r); const rows=cbVisibleRows(v,r,cols);
-  const header=cols.map(c=>c.label);
-  const body=rows.map(o=>({cells:cols.map(c=>c.totalOnly?{t:'—',c:'wk'}:cellPlain(c.cell(o)))}));
-  if(r.total) body.push({tot:true, cells:cols.map(c=>c.key==='__line'?{t:''}:(c.key==='key'?{t:'合计'}:cellPlain(c.cell(r.total))))});
+  const notesOn=cbNotesShow(); const CN=cbCN();
+  const noteCell=(rk)=>{ const n=cbNoteGet(v,rk); return {t:n?(n.text+'\n（'+CN.stamp(n.ts)+'）'):'',wrap:true,maxW:260}; };
+  const header=cols.map(c=>c.label).concat(notesOn?['备注']:[]);
+  const body=rows.map(o=>({cells:cols.map(c=>c.totalOnly?{t:'—',c:'wk'}:cellPlain(c.cell(o))).concat(notesOn?[noteCell(o.key)]:[])}));
+  if(r.total) body.push({tot:true, cells:cols.map(c=>c.key==='__line'?{t:''}:(c.key==='key'?{t:'合计'}:cellPlain(c.cell(r.total)))).concat(notesOn?[noteCell(CN.TOTAL_KEY)]:[])});
   const b64=drawTablePNG(v+' · '+DIM_LABEL[cb.dim]+'明细', header, body);
   const res=await api.saveFile('国家看板_'+String(v).replace(/[\\/:*?"<>|]/g,'_')+'_'+todayStr()+'.png',b64,'png'); if(res&&res.path)toast('已导出图片','ok');
 }
@@ -260,6 +310,7 @@ async function drawCountryBoard(){
   ensureCbBlockSortUI();
   ensureCbCustomSortUI();
   ensureCbZoomUI();
+  ensureCbNotesUI();
   const token=++cb.token;
   const scope=cb.scope;
   const scopeVals=await api.options(scope, cb.filters);
@@ -277,7 +328,9 @@ async function drawCountryBoard(){
   sortCbBlocks();
   renderCbCards();
 }
-function renderCbCards(){ const list=$('#cbList'); list.innerHTML=''; (cb.last||[]).forEach(({v,r})=>list.appendChild(renderCbCard(v,r))); applyCbZoom(); }
+// 备注框高度要在卡片挂进 DOM 之后再量（挂之前 scrollHeight=0，第二行会被截住）；缩放变化后也要重量
+function cbRefitNotes(){ document.querySelectorAll('#cbList textarea.cb-note').forEach(ta=>{ ta.style.height='auto'; ta.style.height=Math.max(22,ta.scrollHeight)+'px'; }); }
+function renderCbCards(){ const list=$('#cbList'); list.innerHTML=''; (cb.last||[]).forEach(({v,r})=>list.appendChild(renderCbCard(v,r))); applyCbZoom(); cbRefitNotes(); }
 // 国家/国家组「块」上下顺序：独立排序下拉(按合计行指标或名称 + 升降)
 function sortCbBlocks(){
   const bs=cb.blockSort||{key:'cumCur',dir:-1}; const key=bs.key, dir=bs.dir;
@@ -314,9 +367,11 @@ function cbSheetInto(wb,v,r){
   const pc=x=>x==null?'':+(x*100).toFixed(1)+'%';
   const nz=x=>x==null||!isFinite(x)?'':x;
   const nzv=x=>x==null||!isFinite(x)?undefined:x; // 缓存值：number 或 undefined
-  const head=(showSeries?['Product Series']:[]).concat([DIM_LABEL[cb.dim],cyy+'累计SO',py+'同期SO总','SO同比',cyy+'累计SI',py+'同期SI总','SI同比']).concat(r.weekLabels).concat(['近4周SO','WoW%','库存','DOS'].concat(r.hasFlow?['全流程库存','全流程DOS','国家仓+FDC']:[]));
+  const notesOn=cbNotesShow(); const CN=cbCN();
+  const noteCols=(rk)=>{ if(!notesOn) return []; const n=cbNoteGet(v,rk); return [n?n.text:'', n?CN.stamp(n.ts,{full:true}):'']; };
+  const head=(showSeries?['Product Series']:[]).concat([DIM_LABEL[cb.dim],cyy+'累计SO',py+'同期SO总','SO同比',cyy+'累计SI',py+'同期SI总','SI同比']).concat(r.weekLabels).concat(['近4周SO','WoW%','库存','DOS'].concat(r.hasFlow?['全流程库存','全流程DOS','国家仓+FDC']:[])).concat(notesOn?['备注','备注时间']:[]);
   const line=(o,isTot)=>{ const sp=isTot||!skuLevel; // sp: 是否输出同期SO/SI及同比
-    return (showSeries?[o.line||'']:[]).concat([o.key,o.cumCur,sp?o.cumPrev:'',sp?nz(o.yoy):'',o.siCur,sp?o.siPrev:'',sp?nz(o.siYoy):'']).concat(o.weekly).concat([nz(o.last4),pc(o.wow),o.inv,o.dos].concat(r.hasFlow?[o.flowInv,o.flowDos,o.dcfdc]:[])); };
+    return (showSeries?[o.line||'']:[]).concat([o.key,o.cumCur,sp?o.cumPrev:'',sp?nz(o.yoy):'',o.siCur,sp?o.siPrev:'',sp?nz(o.siYoy):'']).concat(o.weekly).concat([nz(o.last4),pc(o.wow),o.inv,o.dos].concat(r.hasFlow?[o.flowInv,o.flowDos,o.dcfdc]:[])).concat(noteCols(isTot?CN.TOTAL_KEY:o.key)); };
   const rows=cbVisibleRows(v,r,cbColumns(r)); // 已隐藏行不导出；合计仍为引擎全量汇总
   const aoa=[head]; rows.forEach(o=>aoa.push(line(o,false)));
   let totIdx=-1; if(r.total){ totIdx=aoa.length; aoa.push(line(Object.assign({line:''},r.total),true)); }
@@ -353,14 +408,16 @@ async function exportCbPpt(){
   const cell=(t,o)=>({text:String(t),options:Object.assign({fontFace:'微软雅黑',fontSize:8,align:'right',valign:'middle'},o||{})});
   cb.last.forEach(({v,r})=>{
     const s=pptx.addSlide(); const cyy=r.curYear%100;
-    s.addText(v+' · '+DIM_LABEL[cb.dim]+'明细',{x:0.4,y:0.2,w:12.5,h:0.5,fontFace:'微软雅黑',fontSize:18,bold:true,color:'B91C1C'});
-    const headTexts=[DIM_LABEL[cb.dim],cyy+'累计SO','同期SO总','同比'].concat(r.weekLabels).concat(['WoW','库存','DOS'].concat(r.hasFlow?['全流程','全流程DOS','仓+FDC']:[]));
-    const rows=[headTexts.map((h,i)=>cell(h,{bold:true,color:'FFFFFF',fill:{color:'B91C1C'},align:i===0?'left':'right'}))];
+    s.addText(v+' · '+DIM_LABEL[cb.dim]+'明细',{x:0.4,y:0.2,w:12.5,h:0.5,fontFace:'微软雅黑',fontSize:18,bold:true,color:'C62828'});
+    const notesOn=cbNotesShow(); const CN=cbCN();
+    const headTexts=[DIM_LABEL[cb.dim],cyy+'累计SO','同期SO总','同比'].concat(r.weekLabels).concat(['WoW','库存','DOS'].concat(r.hasFlow?['全流程','全流程DOS','仓+FDC']:[])).concat(notesOn?['备注']:[]);
+    const rows=[headTexts.map((h,i)=>cell(h,{bold:true,color:'FFFFFF',fill:{color:'C62828'},align:i===0?'left':'right'}))];
     // 25年同期SO+同比只在合计行(全档位总数)；明细行留空
     const mk=(o,tot)=>{ const a=[cell(o.key,{align:'left',bold:!!tot,fill:tot?{color:'FFF1F1'}:undefined}),cell(num(o.cumCur),{bold:!!tot}),cell(tot?num(o.cumPrev):'—',{bold:!!tot,color:tot?undefined:'A8AEB5'}),
-      cell(!tot?'—':(o.yoy==null?'—':(o.yoy*100).toFixed(0)+'%'),{color:(tot&&o.yoy!=null)?(o.yoy>=0?'1E9E57':'B91C1C'):'A8AEB5',bold:!!tot})];
+      cell(!tot?'—':(o.yoy==null?'—':(o.yoy*100).toFixed(0)+'%'),{color:(tot&&o.yoy!=null)?(o.yoy>=0?'1E9E57':'C62828'):'A8AEB5',bold:!!tot})];
       o.weekly.forEach(x=>a.push(cell(num(x),{color:'5A5F66'}))); a.push(cell(o.wow==null?'—':(o.wow*100).toFixed(0)+'%'),cell(num(o.inv),{bold:!!tot}),cell(num(o.dos),{bold:!!tot}));
-      if(r.hasFlow){ a.push(cell(num(o.flowInv)),cell(num(o.flowDos)),cell(num(o.dcfdc))); } return a; };
+      if(r.hasFlow){ a.push(cell(num(o.flowInv)),cell(num(o.flowDos)),cell(num(o.dcfdc))); }
+      if(notesOn){ const n=cbNoteGet(v,tot?CN.TOTAL_KEY:o.key); a.push(cell(n?(n.text+'\n（'+CN.stamp(n.ts)+'）'):'',{align:'left',fontSize:7,color:'5A5F66'})); } return a; };
     cbVisibleRows(v,r,cbColumns(r)).forEach(o=>rows.push(mk(o))); if(r.total)rows.push(mk(r.total,true));
     const fr=_fitLib().fit(rows,{availIn:12.733,fontSize:9,minFontSize:6,minColIn:0.26});
     s.addTable(fr.rows,_fitLib().tableOpts(fr,{x:(13.333-fr.totalIn)/2,y:0.8,

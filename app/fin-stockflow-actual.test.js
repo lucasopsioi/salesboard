@@ -18,11 +18,11 @@ ok('si26', near(r.si26,E26.si), {got:r.si26,exp:E26.si});
 ok('so26', near(r.so26,E26.so), {got:r.so26,exp:E26.so});
 ok('si25', near(r.si25,E25.si), {got:r.si25,exp:E25.si});
 ok('so25', near(r.so25,E25.so), {got:r.so25,exp:E25.so});
-// 国家组过滤(命名归一)：财务侧用「<地名>国家组」,进销存底表是「<地名>终端事业部」,经 finStockflowRepNorm 归一桥接。
-// 传财务口径名 巴西国家组 → 命中进销存巴西终端事业部 子集,且 0 < 子集 ≤ 全量(证明既归一又是真子集)。
-const finRep='巴西国家组';  // 财务命名(进销存侧无此名,只有 巴西终端事业部)
+// 国家组过滤(命名归一)：财务侧用「<地名>国家组」,进销存底表是「<地名>业务部」,经 finStockflowRepNorm 归一桥接。
+// 传财务口径名 巴西国家组 → 命中进销存巴西业务部 子集,且 0 < 子集 ≤ 全量(证明既归一又是真子集)。
+const finRep='巴西国家组';  // 财务命名(进销存侧无此名,只有 巴西业务部)
 const r2=e._stockflowActual({year:2026,fromM:1,toM:3,reps:[finRep]});
-ok('rep 命名归一: 财务国家组名命中进销存终端事业部子集', r2.si26>0 && r2.si26<=r.si26+1e-6, {sub:r2.si26,all:r.si26});
+ok('rep 命名归一: 财务国家组名命中进销存业务部子集', r2.si26>0 && r2.si26<=r.si26+1e-6, {sub:r2.si26,all:r.si26});
 // _finProductScope：财务 LV 筛选 → family/series 名称集
 const sc1=e._finProductScope({lv1:['平板']});
 ok('scope lv1=平板 -> families非空', sc1.families&&sc1.families.length>0, sc1);

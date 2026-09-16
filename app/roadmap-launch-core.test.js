@@ -78,14 +78,14 @@ ok('curveScale empty safe', RL.curveScale([], {}).max >= 0);
 
 // --- pptxLaunch：A/B/C/D/E 布局 ---
 const GEO = { W: 13.333, H: 7.5 };
-const product = { id: 'p1', name: '友商X9', pricing: [{ country: '墨西哥' }, { country: '智利' }] };
+const product = { id: 'p1', name: '星耀X9', pricing: [{ country: '墨西哥' }, { country: '智利' }] };
 const inPage = (o) => (o.x == null || (o.x >= -1e-6 && o.x <= GEO.W + 1e-6)) &&
   (o.y == null || (o.y >= -1e-6 && o.y <= GEO.H + 1e-6)) &&
   (o.w == null || o.x + o.w <= GEO.W + 1e-6) && (o.h == null || o.y + o.h <= GEO.H + 1e-6);
 const noHash = (c) => c == null || String(c).indexOf('#') < 0;
 
 // A 模板
-const la = { template: 'A', accentColor: '#B91C1C', dispStyle: 'M.D', milestones: [
+const la = { template: 'A', accentColor: '#C62828', dispStyle: 'M.D', milestones: [
   { id: 'a1', label: '预售', date: '2026/1/1' },
   { id: 'a2', label: '全球发布会', date: '2026/6/1' },
   { id: 'a3', label: '首销结束', date: '2026/12/1' },
@@ -98,7 +98,7 @@ ok('pptxLaunch A labels = ms count', pa.labels.length === 3);
 ok('pptxLaunch A dates = ms count', pa.dates.length === 3);
 ok('pptxLaunch A all in page', [pa.title].concat(pa.tris, pa.labels, pa.dates).every(inPage));
 ok('pptxLaunch A axis in page', pa.axis.x1 >= 0 && pa.axis.x2 <= GEO.W + 1e-6 && pa.axis.y1 >= 0 && pa.axis.y1 <= GEO.H);
-ok('pptxLaunch A accent no hash', noHash(pa.accent) && (pa.accent === undefined || pa.accent === 'B91C1C'));
+ok('pptxLaunch A accent no hash', noHash(pa.accent) && (pa.accent === undefined || pa.accent === 'C62828'));
 ok('pptxLaunch A label text', pa.labels.some(l => l.text === '全球发布会'));
 ok('pptxLaunch A date text fmt', pa.dates.some(d => d.text === '1.1'));
 
@@ -138,7 +138,7 @@ ok('pptxLaunch D phase below axis', pd.phaseRects.every(r => r.y >= pd.axis.y1 -
 // E 模板：图表占位 + bandRects
 const le = Object.assign({}, la, { template: 'E',
   curve: { startDate: '2026/1/1', gran: 'week',
-    plan: { name: '本代推演', values: [10, 20, 30, 40, 30, 20], color: '#B91C1C' },
+    plan: { name: '本代推演', values: [10, 20, 30, 40, 30, 20], color: '#C62828' },
     last: { name: '上代实际', values: [8, 15, 25, 35, 28, 18], color: '#888888' },
     bands: [{ from: '2026/1/15', to: '2026/2/1', text: '情人节', color: '#FFE0E0' }, { from: '2026/2/1', to: '2026/2/15', text: '促销', color: '' }] } });
 const pe = RL.pptxLaunch(le, product, GEO);
@@ -151,7 +151,7 @@ ok('pptxLaunch E axis below chart', pe.axis.y1 >= pe.chart.y + pe.chart.h - 1e-6
 ok('pptxLaunch E tris still there', pe.tris.length === 3 && pe.tris.every(inPage));
 
 // 默认标题（空 title → 「<产品名> 上市节奏」）
-ok('pptxLaunch default title', RL.pptxLaunch({ template: 'A', milestones: [] }, product, GEO).title.text.indexOf('友商X9') >= 0);
+ok('pptxLaunch default title', RL.pptxLaunch({ template: 'A', milestones: [] }, product, GEO).title.text.indexOf('星耀X9') >= 0);
 // 空里程碑安全
 ok('pptxLaunch empty ms safe', RL.pptxLaunch({ template: 'A', milestones: [] }, product, GEO).tris.length === 0);
 // 默认 geom（不传）

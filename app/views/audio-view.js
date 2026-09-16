@@ -919,7 +919,7 @@ async function renderAuBountyImpl() {
   const D = auLoad(), B = D.bounty, AW = auAW();
   // 悬赏奖按产业:音频周报默认带(用户 2026-08-21 第二轮),平板默认不带
   if (!(D.showBounty && D.showBounty[auW.industry])) { host.innerHTML = ''; return; }
-  const head = extra => '<div class="au-sec-t">M3 · $0-50美金扩大覆盖悬赏奖 SI 进展' + (extra || '') + '</div>';
+  const head = extra => '<div class="au-sec-t">入门档覆盖激励 SI 进展' + (extra || '') + '</div>';
   if (!state.dims.length) { host.innerHTML = head() + '<div class="au-empty">请先锚定进销存数据或载入示例。</div>'; return; }
   /* R3 五级筛选:产品线/Family/系列/产品/型号 逐级级联。
      （auBountyOpts 是 R3 之前的两字段版本,重构时删掉了却漏改这两处调用,

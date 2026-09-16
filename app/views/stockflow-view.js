@@ -314,7 +314,7 @@ function renderOrderList(order){
   el.querySelectorAll('input.sw').forEach(inp=>inp.oninput=()=>{ state.colorOverride[inp.dataset.c]=inp.value; drawChart(); stockflowStateSave(); });
 }
 function moveOrder(i,dir){const a=state.stackOrder,j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];saveStackOrder();renderOrderList(a);drawChart();}
-const STOCKFLOW_SWATCHES=['#B91C1C','#E63340','#F08200','#E0A400','#1E9E57','#0E9AA7','#2563C9','#5A7FB5','#7A4FBF','#D24DAA','#C77A00','#3FA796','#9CA2A8','#5A5F66','#1A1A1A','#000000'];
+const STOCKFLOW_SWATCHES=['#C62828','#E63340','#F08200','#E0A400','#1E9E57','#0E9AA7','#2563C9','#5A7FB5','#7A4FBF','#D24DAA','#C77A00','#3FA796','#9CA2A8','#5A5F66','#1A1A1A','#000000'];
 function openColorPop(name, ev){
   const pop=$('#stockflowColorPop'); if(!pop) return;
   const cur='#'+colorHex(name);
@@ -371,7 +371,7 @@ async function doExportPPT(){
   const _div=state.metric==='dos'?1:unitInfo().div;   // 导出按所选单位换算(不带后缀)；DOS 是「天」不换算（同 exportXLSX）
   const val=(name,b)=>+((((data[name]&&data[name][b])||0))/_div).toFixed(_div===1?2:3);
   const pptx=new PptxGenJS(); pptx.defineLayout({name:'W',width:13.333,height:7.5}); pptx.layout='W';
-  const RED='B91C1C';
+  const RED='C62828';
   let s=pptx.addSlide(); s.background={color:'FFFFFF'};
   s.addShape(pptx.ShapeType.rect,{x:0,y:0,w:13.333,h:1.4,fill:{color:RED}});
   s.addText('进销存趋势分析',{x:0.6,y:0.3,w:12,h:0.8,fontFace:'微软雅黑',fontSize:30,bold:true,color:'FFFFFF'});

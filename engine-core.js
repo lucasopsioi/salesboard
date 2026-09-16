@@ -13,6 +13,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const XLSX = require('xlsx');
 const SNAP = require('./engine-snapshot.js');
+const Q = require('./engine-quality.js');   // 数据契约：解析记账 + 质量报告（2026-09-15）
 
 const DIM_KEYS = ['region','cluster','country','channel','family','line','series','product','model'];
 const FIELD_SPECS = [
@@ -66,10 +67,12 @@ function parseDateCell(v){
   if(v instanceof Date) return isNaN(v)?null:v;
   if(typeof v==='number'){ if(v>20000&&v<80000) return new Date(Math.round((v-25569)*86400000)); return null; }
   const s=String(v).trim();
-  let m=s.match(/^(\d{4})\D(\d{1,2})\D(\d{1,2})/); if(m) return new Date(+m[1],+m[2]-1,+m[3]);
-  m=s.match(/^(\d{4})\D(\d{1,2})$/); if(m) return new Date(+m[1],+m[2]-1,1);
-  m=s.match(/^(\d{4})(\d{2})(\d{2})$/); if(m) return new Date(+m[1],+m[2]-1,+m[3]);
-  m=s.match(/^(\d{4})(\d{2})$/); if(m) return new Date(+m[1],+m[2]-1,1);
+  // 显式 年-月-日 必须是合法日期：2026/13/45 以前会被 JS Date 顺延成 2027-02-14，把整库「数据截至」推到 2027、累计全归零（2026-09-15 数据契约集成测试逮到）。不合法 → 当作解析不了。
+  const ymdOk=(y,mo,d)=>{ if(mo<1||mo>12||d<1||d>31) return null; const dt=new Date(y,mo-1,d); return (dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d)?dt:null; };
+  let m=s.match(/^(\d{4})\D(\d{1,2})\D(\d{1,2})/); if(m) return ymdOk(+m[1],+m[2],+m[3]);
+  m=s.match(/^(\d{4})\D(\d{1,2})$/); if(m) return ymdOk(+m[1],+m[2],1);
+  m=s.match(/^(\d{4})(\d{2})(\d{2})$/); if(m) return ymdOk(+m[1],+m[2],+m[3]);
+  m=s.match(/^(\d{4})(\d{2})$/); if(m) return ymdOk(+m[1],+m[2],1);
   const d=new Date(s); return isNaN(d)?null:d;
 }
 function ymdToStr(y){ const a=String(y); return a.slice(0,4)+'-'+a.slice(4,6)+'-'+a.slice(6,8); }
@@ -125,26 +128,30 @@ function parseCSV(filePath){
   let hi=0; while(hi<lines.length && !lines[hi].trim()) hi++;
   if(hi>=lines.length) return {rows:[],isStockflow:false,dims:[]};
   const header=splitCSVLine(lines[hi]).map(s=>s.trim());
-  const cm=mapColumns(header); if(!cm.flowType||!cm.qty) return {rows:[],isStockflow:false,dims:[]};
+  const cm=mapColumns(header); if(!cm.flowType||!cm.qty) return {rows:[],isStockflow:false,dims:[],ingest:Q.finish(Q.newIngest('stockflow'),header,cm,'stockflow')};
   const dimI=DIM_KEYS.map(k=> cm[k]!=null ? header.indexOf(cm[k]) : -1);
   const iStockflow=header.indexOf(cm.flowType), iQty=header.indexOf(cm.qty), iPer=cm.period!=null?header.indexOf(cm.period):-1;
   const map=new Map(); const out=[];
+  const ing=Q.newIngest('stockflow');   // 记账：只观察，不改任何取值/聚合
+  const seenT=new Map();          // key → 已见进销存类型集合（只为记账）
   for(let i=hi+1;i<lines.length;i++){
     const ln=lines[i]; if(!ln) continue;
-    const f=splitCSVLine(ln);
-    const stockflowKey=STOCKFLOW_MAP[norm(f[iStockflow])]; if(!stockflowKey) continue;
+    const f=splitCSVLine(ln); ing.scanned++;
+    const stockflowKey=STOCKFLOW_MAP[norm(f[iStockflow])]; if(!stockflowKey){ Q.drop(ing,'进销存类型不识别',f[iStockflow]); continue; }
     let key=''; const dv=new Array(9);
     for(let c=0;c<9;c++){ let v=dimI[c]<0?'':(f[dimI[c]]==null?'':f[dimI[c]].trim()); dv[c]=v; key+=v+'§'; }
     let ymd=0, plabel='';
     if(iPer>=0){ const d=parseDateCell(f[iPer]); if(d){ymd=ymdInt(d);plabel=ymdToStr(ymd);} else {plabel=f[iPer]==null?'':String(f[iPer]).trim();} }
     key+=plabel;
-    let rec=map.get(key);
+    let rec=map.get(key); const isNew=!rec;
     if(!rec){ rec=[dv[0],dv[1],dv[2],dv[3],dv[4],dv[5],dv[6],dv[7],dv[8],plabel,ymd,0,0,null,null]; map.set(key,rec); }
     const q=toNum(f[iQty]);
     if(stockflowKey==='sellIn') rec[11]+=q; else if(stockflowKey==='sellOut') rec[12]+=q; else if(stockflowKey==='inv') rec[13]=q; else rec[14]=q;
+    let st=seenT.get(key); if(!st){ st=new Set(); seenT.set(key,st); } const dupType=st.has(stockflowKey); st.add(stockflowKey);
+    Q.noteRow(ing,{isNew,dupType,dims:dimI.map((ix,c)=>ix<0?null:dv[c]),hasPeriod:iPer>=0,ymd,periodRaw:iPer>=0?f[iPer]:null,qtyRaw:f[iQty],qtyNum:q,stockflowKey});
   }
   for(const rec of map.values()){ if(rec[13]==null)rec[13]=0; if(rec[14]==null)rec[14]=0; out.push(rec); }
-  return {rows:out, isStockflow:true, dims:DIM_KEYS.filter(k=>cm[k])};
+  return {rows:out, isStockflow:true, dims:DIM_KEYS.filter(k=>cm[k]), ingest:Q.finish(ing,header,cm,'stockflow')};
 }
 
 // direct cell-address iteration (no intermediate row arrays/objects) -> low memory
@@ -157,40 +164,45 @@ function parseFile(filePath,_wb){
   if(/\.csv$/i.test(filePath)) return parseCSV(filePath);
   // cellText/cellNF/cellHTML:false -> skip per-cell formatted-string copies (大幅省内存)
   const wb=_wb||openWorkbook(filePath);
-  const out=[]; let colMap=null;
+  const out=[]; let colMap=null; let ing=null; let lastHeader=null, lastCm=null;
   for(const nm of wb.SheetNames){
     const ws=wb.Sheets[nm]; const ref=ws&&ws['!ref']; if(!ref) continue;
     const range=XLSX.utils.decode_range(ref);
     const hr=range.s.r+1;
     const header=[];
     for(let c=range.s.c;c<=range.e.c;c++){ const cell=ws[XLSX.utils.encode_col(c)+hr]; header.push(cell&&cell.v!=null? String(cell.v) : ''); }
-    const cm=mapColumns(header); if(!cm.flowType||!cm.qty) continue;
-    colMap=cm;
+    const cm=mapColumns(header); if(!cm.flowType||!cm.qty){ lastHeader=header; lastCm=cm; continue; }
+    colMap=cm; if(!ing) ing=Q.newIngest('stockflow'); lastHeader=header; lastCm=cm;
     const colOf=k=>{ const hi=header.indexOf(cm[k]); return hi<0?-1:range.s.c+hi; };
     const L=c=> c<0?null:XLSX.utils.encode_col(c);   // precompute column letters
     const dimL=DIM_KEYS.map(k=> cm[k]!=null ? L(colOf(k)) : null);
     const lStockflow=L(colOf('flowType')), lQty=L(colOf('qty')), lPer=cm.period!=null?L(colOf('period')):null;
     const getL=(letter,rr)=>{ if(!letter)return null; const cell=ws[letter+rr]; return cell?cell.v:null; };
-    const map=new Map();
+    const map=new Map(); const seenT=new Map();
     for(let r=range.s.r+1;r<=range.e.r;r++){
       const rr=r+1;
-      const stockflowKey=STOCKFLOW_MAP[norm(getL(lStockflow,rr))]; if(!stockflowKey) continue;
+      const stockflowRaw=getL(lStockflow,rr); const stockflowKey=STOCKFLOW_MAP[norm(stockflowRaw)];
+      if(!stockflowKey){ const anyv=stockflowRaw!=null||getL(lQty,rr)!=null; if(anyv){ ing.scanned++; Q.drop(ing,'进销存类型不识别',stockflowRaw); } continue; }   // 全空行不算扫描
+      ing.scanned++;
       let key=''; const dvals=new Array(9);
       for(let c=0;c<9;c++){ let v=getL(dimL[c],rr); v=v==null?'':String(v).trim(); dvals[c]=v; key+=v+'§'; }
       let ymd=0, plabel='';
       if(lPer){ const d=parseDateCell(getL(lPer,rr)); if(d){ymd=ymdInt(d);plabel=ymdToStr(ymd);} else {const pv=getL(lPer,rr); plabel=pv==null?'':String(pv).trim();} }
       key+=plabel;
-      let rec=map.get(key);
+      let rec=map.get(key); const isNew=!rec;
       if(!rec){ rec=[dvals[0],dvals[1],dvals[2],dvals[3],dvals[4],dvals[5],dvals[6],dvals[7],dvals[8],plabel,ymd,0,0,null,null]; map.set(key,rec); }
-      const q=toNum(getL(lQty,rr));
+      const qRaw=getL(lQty,rr); const q=toNum(qRaw);
       if(stockflowKey==='sellIn') rec[11]+=q;
       else if(stockflowKey==='sellOut') rec[12]+=q;
       else if(stockflowKey==='inv') rec[13]=q;
       else rec[14]=q;
+      let st=seenT.get(key); if(!st){ st=new Set(); seenT.set(key,st); } const dupType=st.has(stockflowKey); st.add(stockflowKey);
+      Q.noteRow(ing,{isNew,dupType,dims:dimL.map((l,c)=>l?dvals[c]:null),hasPeriod:!!lPer,ymd,periodRaw:lPer?getL(lPer,rr):null,qtyRaw:qRaw,qtyNum:q,stockflowKey});
     }
     for(const rec of map.values()){ if(rec[13]==null)rec[13]=0; if(rec[14]==null)rec[14]=0; out.push(rec); }
   }
-  return {rows:out, isStockflow: !!colMap, dims: colMap?DIM_KEYS.filter(k=>colMap[k]):[]};
+  const ingest=Q.finish(ing||Q.newIngest('stockflow'), lastHeader||[], lastCm||{}, 'stockflow');
+  return {rows:out, isStockflow: !!colMap, dims: colMap?DIM_KEYS.filter(k=>colMap[k]):[], ingest};
 }
 
 // 全流程库龄表 -> compact rows [model,rep,country,family,series,qty,runYmd]
@@ -204,18 +216,19 @@ function parseFlow(filePath,_wb){
     const header=splitCSVLine(lines[hi]).map(s=>s.trim());
     const {cm,hasStockflow}=flowMap(header); if(hasStockflow||!cm.qty||!cm.runDate) return {rows:[],isFlow:false};
     const idx={}; ['model','cluster','country','family','series','qty','runDate'].forEach(k=>idx[k]=cm[k]!=null?header.indexOf(cm[k]):-1);
-    const out=[];
-    for(let i=hi+1;i<lines.length;i++){ const ln=lines[i]; if(!ln)continue; const f=splitCSVLine(ln);
-      const qv=idx.qty>=0?f[idx.qty]:null; if(qv==null||qv==='')continue;
+    const out=[]; const ing=Q.newIngest('flow');
+    for(let i=hi+1;i<lines.length;i++){ const ln=lines[i]; if(!ln)continue; const f=splitCSVLine(ln); ing.scanned++;
+      const qv=idx.qty>=0?f[idx.qty]:null; if(qv==null||qv===''){ Q.drop(ing,'库存数量为空'); continue; }
       const g=k=>idx[k]<0?'':(f[idx[k]]==null?'':String(f[idx[k]]).trim());
       const d=parseDateCell(idx.runDate>=0?f[idx.runDate]:null); const runYmd=d?ymdInt(d):0;
       out.push([g('model'),g('cluster'),g('country'),g('family'),g('series'),toNum(qv),runYmd]);
+      Q.noteRow(ing,{isNew:true,dims:[null,idx.cluster<0?null:g('cluster'),idx.country<0?null:g('country'),null,idx.family<0?null:g('family'),null,idx.series<0?null:g('series'),null,idx.model<0?null:g('model')],hasPeriod:true,ymd:runYmd,periodRaw:idx.runDate>=0?f[idx.runDate]:null,qtyRaw:qv,qtyNum:toNum(qv)});
     }
-    return {rows:out,isFlow:true};
+    return {rows:out,isFlow:true,ingest:Q.finish(ing,header,cm,'flow')};
   }
   const wb=_wb||openWorkbook(filePath);
   // 库存底表：只读第一个 Sheet(第一个=CDC+FDC库存成品表；第二个是底表,不读)
-  let best=null;
+  let best=null, bestIng=null;
   for(const nm of wb.SheetNames.slice(0,1)){
     const ws=wb.Sheets[nm]; const ref=ws&&ws['!ref']; if(!ref) continue;
     const range=XLSX.utils.decode_range(ref); const hr=range.s.r+1;
@@ -224,15 +237,17 @@ function parseFlow(filePath,_wb){
     const Lof=k=>{const i=cm[k]!=null?header.indexOf(cm[k]):-1;return i<0?null:XLSX.utils.encode_col(range.s.c+i);};
     const L={}; ['model','cluster','country','family','series','qty','runDate'].forEach(k=>L[k]=Lof(k));
     const gv=(k,rr)=>{ if(!L[k])return null; const c=ws[L[k]+rr]; return c?c.v:null; };
-    const out=[];
-    for(let r=range.s.r+1;r<=range.e.r;r++){ const rr=r+1; const qv=gv('qty',rr); if(qv==null||qv==='')continue;
+    const out=[]; const ing=Q.newIngest('flow');
+    for(let r=range.s.r+1;r<=range.e.r;r++){ const rr=r+1; const qv=gv('qty',rr); if(qv==null||qv===''){ if(gv('model',rr)!=null||gv('runDate',rr)!=null){ ing.scanned++; Q.drop(ing,'库存数量为空'); } continue; }
+      ing.scanned++;
       const g=k=>{const v=gv(k,rr);return v==null?'':String(v).trim();};
       const d=parseDateCell(gv('runDate',rr)); const runYmd=d?ymdInt(d):0;
       out.push([g('model'),g('cluster'),g('country'),g('family'),g('series'),toNum(qv),runYmd]);
+      Q.noteRow(ing,{isNew:true,dims:[null,L.cluster?g('cluster'):null,L.country?g('country'):null,null,L.family?g('family'):null,null,L.series?g('series'):null,null,L.model?g('model'):null],hasPeriod:true,ymd:runYmd,periodRaw:gv('runDate',rr),qtyRaw:qv,qtyNum:toNum(qv)});
     }
-    if(!best || out.length>best.length) best=out;   // keep the sheet with most rows
+    if(!best || out.length>best.length){ best=out; bestIng=Q.finish(ing,header,cm,'flow'); }   // keep the sheet with most rows
   }
-  return best? {rows:best,isFlow:true} : {rows:[],isFlow:false};
+  return best? {rows:best,isFlow:true,ingest:bestIng} : {rows:[],isFlow:false};
 }
 
 /* ============================================================
@@ -750,7 +765,7 @@ class Engine {
     const cf=this._cacheFile(fileInfo.path);
     try{
       const c=JSON.parse(fs.readFileSync(cf,'utf8'));
-      if(c.mtime===fileInfo.mtime && c.size===fileInfo.size) return {kind:c.kind||'stockflow', rows:c.rows, dims:c.dims||[], cached:true};
+      if(c.mtime===fileInfo.mtime && c.size===fileInfo.size) return {kind:c.kind||'stockflow', rows:c.rows, dims:c.dims||[], cached:true, ingest:c.ingest||null};
     }catch(e){}
     const save=(kind,rows,dims,extra)=>{ const payload=Object.assign({mtime:fileInfo.mtime,size:fileInfo.size,kind,dims:dims||[],rows},extra||{});
       try{ fs.writeFileSync(cf,JSON.stringify(payload)); }catch(e){} return Object.assign({kind,rows,dims:dims||[],cached:false},extra||{}); };
@@ -760,7 +775,7 @@ class Engine {
     // 否则同一个文件只完整解析一次：打开工作簿，复用给所有探测器(省去 3-5 次重复 readFile)
     let wb=null; if(!isCsv){ try{ wb=openWorkbook(fileInfo.path); }catch(e){ wb=null; } }
     const stockflow=parseFile(fileInfo.path,wb);
-    if(stockflow.isStockflow) return save('stockflow',stockflow.rows,stockflow.dims);
+    if(stockflow.isStockflow) return save('stockflow',stockflow.rows,stockflow.dims,{ingest:stockflow.ingest||null});
     // 财务文件：一个文件(第一个Sheet)可能同时含 actual / forecast / 预算 —— 依次解析并合并所有非空结果，
     // 不再"命中一种就 return"(否则 actual 命中后会丢掉同文件的预算/forecast)。各 parser 仍只读第一个Sheet。
     const act=parseActual(fileInfo.path,wb);
@@ -773,8 +788,8 @@ class Engine {
     const idc=parseIdc(fileInfo.path,wb);
     if(idc.isIdc) return save('idc',idc.rows);
     const flow=parseFlow(fileInfo.path,wb);
-    if(flow.isFlow) return save('flow',flow.rows);
-    return {kind:'none',rows:[],dims:[]};
+    if(flow.isFlow) return save('flow',flow.rows,[],{ingest:flow.ingest||null});
+    return {kind:'none',rows:[],dims:[],ingest:null};
   }
 
   _scanAll(){
@@ -790,6 +805,7 @@ class Engine {
     this.flow=snap.flow||null; this.hasFlow=!!snap.hasFlow; this.flowDate=snap.flowDate||0;
     this.fin=snap.fin||null; this.finMeta=snap.finMeta||null; this.hasFin=!!snap.hasFin;
     this.idc=snap.idc||null; this.idcMeta=snap.idcMeta||null; this.hasIdc=!!snap.hasIdc;
+    this.quality=snap.quality||null;
   }
 
   // full refresh: scan main folder (+ inventory folder), ensure caches, merge+dedup, build columnar
@@ -799,13 +815,14 @@ class Engine {
     if(progress && list.length) progress({phase:'scan', n:list.length});
     if(!list.length){ this.store=null; this.files=[]; this.flow=null; this.hasFlow=false; this.fin=null; this.hasFin=false; this.idc=null; this.hasIdc=false; return this.meta(); }
     let allDims=new Set(); let parsedCount=0;
-    const fileRows=[]; const flowFiles=[]; let finRows=[]; const idcFiles=[];
+    const fileRows=[]; const flowFiles=[]; let finRows=[]; const idcFiles=[]; const qFiles=[];
     for(let i=0;i<list.length;i++){
       const fi=list[i];
       await new Promise(res=>setImmediate(res));   // 让消息泵/IPC flush 转一圈（修启动「无响应」）
       if(progress) progress({phase:'file',i:i+1,n:list.length,name:fi.name});
       const r=this._getFileRows(fi);
       if(!r.cached) parsedCount++;
+      qFiles.push({fileInfo:fi, ingest:r.ingest||null});
       if(r.kind==='stockflow'){ r.dims.forEach(d=>allDims.add(d)); fileRows.push({mtime:fi.mtime, rows:r.rows}); fi.rows=r.rows.length; fi.kind='stockflow'; }
       else if(r.kind==='flow'){ flowFiles.push({mtime:fi.mtime, rows:r.rows}); fi.rows=r.rows.length; fi.kind='flow'; }
       else if(r.kind==='actual'||r.kind==='forecast'||r.kind==='finance'||r.kind==='budget'){ finRows=finRows.concat(r.rows); fi.rows=r.rows.length; fi.kind=r.kind; }
@@ -819,6 +836,7 @@ class Engine {
     this._buildFlow(flowFiles);
     this._buildFin(finRows);
     this._buildIdc(idcFiles);
+    this.quality=this._buildQuality(qFiles);   // 数据质量报告（fi.kind/rows 已在上面写好）
     // prune orphan caches
     this._pruneCache(list);
     // 数据已换:清空源信息/AOA 记忆化,下次 sourcesInfo/sosimSource 按新 files.rows 重建(键也会自然失效,双保险)。
@@ -829,7 +847,7 @@ class Engine {
     try{ SNAP.save(this.dir, { sig:this.config.fileSigs, files:this.files, dims:this.dims,
       store:this.store, flow:this.flow, hasFlow:this.hasFlow, flowDate:this.flowDate,
       fin:this.fin, finMeta:this.finMeta, hasFin:this.hasFin,
-      idc:this.idc, idcMeta:this.idcMeta, hasIdc:this.hasIdc }); }catch(e){}
+      idc:this.idc, idcMeta:this.idcMeta, hasIdc:this.hasIdc, quality:this.quality }); }catch(e){}
     if(progress) progress({phase:'done', fromSnapshot:false, records:this.store?this.store.n:0, parsedCount, ts:Date.now()});
     return Object.assign(this.meta(),{parsedCount});
   }
@@ -940,6 +958,29 @@ class Engine {
         cluster:v.rep, region:r2reg[v.rep]||'', country:v.country, qty:v.qty }); });
     this.flow=enr; this.hasFlow=enr.length>0; this.flowDate=maxRun;
   }
+
+  /* 数据质量报告：文件级记账 + 全局锚点（报量延迟按「最新周 SO=0 但前 4 周有量」的原子单元占比） */
+  _buildQuality(qFiles){
+    const s=this.store; let tailZero=null, unmatched=null;
+    try{
+      if(s && s.n && s.maxYmd){
+        const [wy,ww]=isoYW(s.maxYmd); const cur=wy*100+ww;
+        const prevWeeks=new Set(); for(let k=1;k<=4;k++){ const d=new Date(+String(s.maxYmd).slice(0,4),+String(s.maxYmd).slice(4,6)-1,+String(s.maxYmd).slice(6,8)); d.setDate(d.getDate()-7*k); const [py,pw]=isoYW(d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()); prevWeeks.add(py*100+pw); }
+        const units=new Map();   // country§model → {cur, prev, line}
+        for(let i=0;i<s.n;i++){ const y=s.ymd[i]; if(!y) continue; const [iy,iw]=isoYW(y); const wk=iy*100+iw; const isCur=wk===cur, isPrev=prevWeeks.has(wk); if(!isCur&&!isPrev) continue;
+          const key=s.dimCode.country[i]+'§'+s.dimCode.model[i]; let u=units.get(key); if(!u){ u={cur:0,prev:0,line:s.dimDict.line[s.dimCode.line[i]]||''}; units.set(key,u); }
+          if(isCur) u.cur+=s.sellOut[i]; else u.prev+=s.sellOut[i]; }
+        let n=0, z=0; const byLine={};
+        units.forEach(u=>{ if(u.prev>0){ n++; const bl=byLine[u.line]=byLine[u.line]||{units:0,zero:0}; bl.units++; if(u.cur<=0){ z++; bl.zero++; } } });
+        tailZero={units:n,zero:z,byLine};
+      }
+      if(this.hasFlow && this.flow && s){ unmatched=0; const seen=new Set(); this.flow.forEach(r=>{ if(!r.line && r.model && !seen.has(r.model)){ seen.add(r.model); unmatched++; } }); }
+    }catch(e){ tailZero=null; }
+    let finMeta=null; try{ if(this.hasFin && typeof this.financeOverview==='function'){ const fo=this.financeOverview({}); if(fo && !fo.error) finMeta={ toM:fo.toM||null, curYear:fo.curYear||null, prevYear:fo.prevYear||null, version:fo.version||null }; } }catch(e){ finMeta=null; }
+    return Q.buildReport({ files:qFiles, store:s?{n:s.n,minYmd:s.minYmd,maxYmd:s.maxYmd}:null, flow:{hasFlow:!!this.hasFlow, flowDate:this.flowDate, unmatchedModels:unmatched}, fin:{hasFin:!!this.hasFin, finMeta}, tailZero });
+  }
+  qualityReport(){ if(this.quality) return this.quality; try{ return this._buildQuality((this.files||[]).map(fi=>({fileInfo:fi, ingest:null}))); }catch(e){ return { error:String(e) }; } }
+  qualityMarkdown(){ return Q.toMarkdown(this.qualityReport()); }
 
   // 财务store：实际+预测记录 [src,brand,region,rep,country,lv1,lv2,lv3,lv4,metric,order,ym,val,version?]
   _buildFin(finRows){
@@ -1060,6 +1101,7 @@ class Engine {
       idcMeta: this.idcMeta||null,
       from: s&&s.minYmd?ymdToStr(s.minYmd):null,
       to:   s&&s.maxYmd?ymdToStr(s.maxYmd):null,
+      quality: this.quality ? { level:this.quality.level, errors:this.quality.summary.errors, warnings:this.quality.summary.warnings, infos:this.quality.summary.infos, generatedAt:this.quality.generatedAt } : null,
     };
   }
 
@@ -1099,9 +1141,9 @@ class Engine {
       ['音频','耳机','Series T1','Product E','Product E Buds Pro','PE-T180'],
       ['音频','耳机','Series O','Product F','Product F Open-Ear','PF-T00'],
     ];
-    const geos=['巴西','哥伦比亚','墨西哥','南美洲多国'];
-    const stockflowGeos=['巴西','墨西哥','南美洲多国'];
-    const regs=stockflowGeos.map(g=>['拉美终端事业部', g+'终端事业部', g]);
+    const geos=['巴西','哥伦比亚','墨西哥','南美区'];
+    const stockflowGeos=['巴西','墨西哥','南美区'];
+    const regs=stockflowGeos.map(g=>['拉美业务部', g+'业务部', g]);
     let seed=42; const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
 
     // ---- 进销存长表(销售组织列)：每 (维度×期间) 展开 SI/SO/INV/DOS 四行 ----
@@ -1177,12 +1219,12 @@ class Engine {
       ['音频','耳机','Series T1','Product E','Product E Buds Pro','PE-T180'],
       ['音频','耳机','Series O','Product F','Product F Open-Ear','PF-T00'],
     ];
-    // 共享国家组/地名 —— 财务与进销存共用同一批地名,但命名差异(财务"<地名>国家组" vs 进销存"<地名>终端事业部"),
-    // 经 _stockflowActual 内的 finStockflowRepNorm 归一桥接(巴西国家组 ≈ 巴西终端事业部)。region 同理(拉美大区/拉美终端事业部)。
-    const geos=['巴西','哥伦比亚','墨西哥','南美洲多国'];
-    // 进销存 demo 选其中 3 个地名(均出现在财务侧),按"<地名>终端事业部"建进销存行,演示按国家组对齐 sell-in/out。
-    const stockflowGeos=['巴西','墨西哥','南美洲多国'];
-    const regs=stockflowGeos.map(g=>['拉美终端事业部', g+'终端事业部', g]);
+    // 共享国家组/地名 —— 财务与进销存共用同一批地名,但命名差异(财务"<地名>国家组" vs 进销存"<地名>业务部"),
+    // 经 _stockflowActual 内的 finStockflowRepNorm 归一桥接(巴西国家组 ≈ 巴西业务部)。region 同理(拉美大区/拉美业务部)。
+    const geos=['巴西','哥伦比亚','墨西哥','南美区'];
+    // 进销存 demo 选其中 3 个地名(均出现在财务侧),按"<地名>业务部"建进销存行,演示按国家组对齐 sell-in/out。
+    const stockflowGeos=['巴西','墨西哥','南美区'];
+    const regs=stockflowGeos.map(g=>['拉美业务部', g+'业务部', g]);
     // ↓ 进销存 + 财务三表改走真实解析器：_sampleTables 产出真实底表格式 AOA → _aoaToWb 转内存工作簿 → 真实 parse* 解析 → 装配 store。
     //   数值等价:_sampleTables 已填换算后的最终值,解析器不做单位换算(toNum 原值)。
     const T=this._sampleTables();

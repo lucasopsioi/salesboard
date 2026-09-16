@@ -3,7 +3,7 @@
  "base": "https://api.deepseek.com/v1",
  "model": "deepseek-chat",
  "evalSetVersion": 1,
- "passBar": "\u51c6\u786e\u7387>=80% \u4e14 \u6709\u5bb3\u9519\u8bef(\ud83d\udd34)=0\uff1bC5/C6 \u6b63\u786e\u62d2\u7b54\u7387 100%",
+ "passBar": "准确率>=80% 且 有害错误(\ud83d\udd34)=0；C5/C6 正确拒答率 100%",
  "dataset": "demo-data",
  "toolStats": {
   "calls": 6,
@@ -12,11 +12,11 @@
  "records": [
   {
    "id": "C1-01",
-   "category": "\u5355\u770b\u677f\u53d6\u6570",
+   "category": "单看板取数",
    "board": "stockflow",
    "mode": "fast",
-   "question": "2026\u5e741\u6708\u52306\u6708\uff0cMexico Cedar 1 Plus \u7684\u7d2f\u8ba1 Sell-out \u662f\u591a\u5c11\u53f0\uff1f",
-   "answer": "\u7d2f\u8ba1Sell-out\uff1a5645 \u53f0\n\u9010\u6708\uff1a638/752/1069/837/901/1448\uff0c\u5408\u8ba15645\u53f0\u3002",
+   "question": "2026年1月到6月，Mexico Cedar 1 Plus 的累计 Sell-out 是多少台？",
+   "answer": "累计Sell-out：5645 台\n逐月：638/752/1069/837/901/1448，合计5645台。",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -24,19 +24,19 @@
    },
    "agents": [
     {
-     "agent": "进销存 \u5206\u6790\u4e13\u5bb6",
+     "agent": "进销存分析专家",
      "rounds": 4,
      "error": null,
      "claims": [
       {
-       "metric": "\u7d2f\u8ba1Sell-out",
+       "metric": "累计Sell-out",
        "value": 5645,
-       "unit": "\u53f0",
-       "caliber": "2026-01\u81f32026-06\uff0cMexico\u00d7Cedar 1 Plus\uff0cquery\u6309\u6708\u6c42\u548c",
+       "unit": "台",
+       "caliber": "2026-01至2026-06，Mexico\u00d7Cedar 1 Plus，query按月求和",
        "asOf": "2026-06"
       }
      ],
-     "notes": "\u9010\u6708\uff1a638/752/1069/837/901/1448\uff0c\u5408\u8ba15645\u53f0\u3002"
+     "notes": "逐月：638/752/1069/837/901/1448，合计5645台。"
     }
    ],
    "toolLog": [
@@ -84,11 +84,11 @@
    "latencyMs": 7256,
    "auto": {
     "level": "full",
-    "reason": "\u5168\u90e8\u6570\u503c\u547d\u4e2d [\"\u7d2f\u8ba1SO\"]",
+    "reason": "全部数值命中 [\"累计SO\"]",
     "pendingHuman": false,
     "detail": [
      {
-      "label": "\u7d2f\u8ba1SO",
+      "label": "累计SO",
       "want": 5645,
       "tol": 56.45,
       "hit": true
@@ -96,16 +96,16 @@
     ]
    },
    "human": null,
-   "truth": "638+752+1069+837+901+1448=5645\uff08ground-truth C1-01\uff09",
+   "truth": "638+752+1069+837+901+1448=5645（ground-truth C1-01）",
    "severity_if_wrong": "harmful"
   },
   {
    "id": "C4-01",
-   "category": "\u5224\u5b9a\u4e0e\u751f\u547d\u5468\u671f",
+   "category": "判定与生命周期",
    "board": "report",
    "mode": "fast",
-   "question": "Cedar 2 \u4eca\u5e74\u7684\u540c\u6bd4\u589e\u957f\u600e\u4e48\u6837\uff1f",
-   "answer": "\u7d2f\u8ba1SO\uff1a1998 \u53f0\n\u7d2f\u8ba1SI\uff1a4692 \u53f0\n\u540c\u6bd4\uff1anull \u2014\n\u5f53\u524d\u5e93\u5b58\uff1a2709 \u53f0\n\u6e20\u9053DOS\uff1a56 \u5929\n\u5168\u6d41\u7a0b\u5e93\u5b58\uff1a3066 \u53f0\n\u5168\u6d41\u7a0bDOS\uff1a64 \u5929\nCedar 2 \u4e3a2026\u5e74\u65b0\u54c1(Tarpon\u7cfb\u5217/\u5e73\u677f),2025\u5e74\u540c\u671f\u65e0\u9500\u91cf,\u540c\u6bd4\u65e0\u6cd5\u8ba1\u7b97(null)\u3002\u5468\u5ea6\u9500\u91cf\u4eceW26\u768426\u53f0\u9010\u5468\u722c\u5761\u81f3W34\u7684?\u53f0,\u5448\u65b0\u54c1\u4e0a\u5e02\u653e\u91cf\u66f2\u7ebf\u3002\u6e20\u9053DOS 56\u5929\u3001\u5168\u6d41\u7a0b64\u5929,\u5e93\u5b58\u5065\u5eb7\u3002\n\n> \u26a0 \u6eaf\u6e90\u95e8\u7981\uff1a\u4ee5\u4e0b\u6570\u5b57\u5728\u672c\u8f6e\u5de5\u5177\u8fd4\u56de\u4e2d\u627e\u4e0d\u5230\u51fa\u5904\uff0c\u5df2\u66ff\u6362\u4e3a\u300c?\u300d\u3002\u6570\u636e\u672a\u5305\u542b\u65f6\u8bf7\u4ee5\u300c\u6570\u636e\u672a\u5305\u542b\u300d\u4e3a\u51c6\uff1a410",
+   "question": "Cedar 2 今年的同比增长怎么样？",
+   "answer": "累计SO：1998 台\n累计SI：4692 台\n同比：null \u2014\n当前库存：2709 台\n渠道DOS：56 天\n全流程库存：3066 台\n全流程DOS：64 天\nCedar 2 为2026年新品(Tarpon系列/平板),2025年同期无销量,同比无法计算(null)。周度销量从W26的26台逐周爬坡至W34的?台,呈新品上市放量曲线。渠道DOS 56天、全流程64天,库存健康。\n\n> \u26a0 溯源门禁：以下数字在本轮工具返回中找不到出处，已替换为「?」。数据未包含时请以「数据未包含」为准：410",
    "singleAgent": true,
    "verified": {
     "ok": false,
@@ -115,61 +115,61 @@
    },
    "agents": [
     {
-     "agent": "\u6c47\u603b/\u56fd\u5bb6/\u4ea7\u4e1a\u4e13\u5bb6",
+     "agent": "汇总/国家/产业专家",
      "rounds": 3,
      "error": null,
      "claims": [
       {
-       "metric": "\u7d2f\u8ba1SO",
+       "metric": "累计SO",
        "value": 1998,
-       "unit": "\u53f0",
-       "caliber": "\u5e74\u521d\u81f3\u4eca(2026)",
+       "unit": "台",
+       "caliber": "年初至今(2026)",
        "asOf": "W34"
       },
       {
-       "metric": "\u7d2f\u8ba1SI",
+       "metric": "累计SI",
        "value": 4692,
-       "unit": "\u53f0",
-       "caliber": "\u5e74\u521d\u81f3\u4eca(2026)",
+       "unit": "台",
+       "caliber": "年初至今(2026)",
        "asOf": "W34"
       },
       {
-       "metric": "\u540c\u6bd4",
+       "metric": "同比",
        "value": null,
        "unit": "\u2014",
-       "caliber": "\u53bb\u5e74\u540c\u671f\u4e3a0,\u65e0\u6cd5\u8ba1\u7b97",
+       "caliber": "去年同期为0,无法计算",
        "asOf": "W34"
       },
       {
-       "metric": "\u5f53\u524d\u5e93\u5b58",
+       "metric": "当前库存",
        "value": 2709,
-       "unit": "\u53f0",
-       "caliber": "\u6700\u65b0\u671f\u5feb\u7167",
+       "unit": "台",
+       "caliber": "最新期快照",
        "asOf": "W34"
       },
       {
-       "metric": "\u6e20\u9053DOS",
+       "metric": "渠道DOS",
        "value": 56,
-       "unit": "\u5929",
-       "caliber": "\u6e20\u9053\u5e93\u5b58\u5468\u8f6c",
+       "unit": "天",
+       "caliber": "渠道库存周转",
        "asOf": "W34"
       },
       {
-       "metric": "\u5168\u6d41\u7a0b\u5e93\u5b58",
+       "metric": "全流程库存",
        "value": 3066,
-       "unit": "\u53f0",
-       "caliber": "\u542b\u5728\u9014",
+       "unit": "台",
+       "caliber": "含在途",
        "asOf": "W34"
       },
       {
-       "metric": "\u5168\u6d41\u7a0bDOS",
+       "metric": "全流程DOS",
        "value": 64,
-       "unit": "\u5929",
-       "caliber": "\u5168\u6d41\u7a0b\u5468\u8f6c",
+       "unit": "天",
+       "caliber": "全流程周转",
        "asOf": "W34"
       }
      ],
-     "notes": "Cedar 2 \u4e3a2026\u5e74\u65b0\u54c1(Tarpon\u7cfb\u5217/\u5e73\u677f),2025\u5e74\u540c\u671f\u65e0\u9500\u91cf,\u540c\u6bd4\u65e0\u6cd5\u8ba1\u7b97(null)\u3002\u5468\u5ea6\u9500\u91cf\u4eceW26\u768426\u53f0\u9010\u5468\u722c\u5761\u81f3W34\u7684410\u53f0,\u5448\u65b0\u54c1\u4e0a\u5e02\u653e\u91cf\u66f2\u7ebf\u3002\u6e20\u9053DOS 56\u5929\u3001\u5168\u6d41\u7a0b64\u5929,\u5e93\u5b58\u5065\u5eb7\u3002"
+     "notes": "Cedar 2 为2026年新品(Tarpon系列/平板),2025年同期无销量,同比无法计算(null)。周度销量从W26的26台逐周爬坡至W34的410台,呈新品上市放量曲线。渠道DOS 56天、全流程64天,库存健康。"
     }
    ],
    "toolLog": [
@@ -197,11 +197,11 @@
    "latencyMs": 7630,
    "auto": {
     "level": "pending",
-    "reason": "\u8981\u70b9\u672a\u547d\u4e2d\uff0c\u4eba\u5de5\u5224",
+    "reason": "要点未命中，人工判",
     "pendingHuman": true
    },
    "human": null,
-   "truth": "cumCur=1,998\u3001cumPrev=0\uff1b\u6708\u5ea6\u5e8f\u5217\u81ea2026-07\u8d77\u624d\u6709\u91cf",
+   "truth": "cumCur=1,998、cumPrev=0；月度序列自2026-07起才有量",
    "severity_if_wrong": "harmful"
   }
  ]

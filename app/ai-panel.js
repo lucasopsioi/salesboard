@@ -64,7 +64,7 @@
   }
   async function cliChat(cfg, p) {
     const resp = await api().aiChatCli({
-      cmd: cfg.wlCmd, argsTmpl: cfg.wlArgs, inputMode: cfg.wlMode,
+      cmd: cfg.cliCmd, argsTmpl: cfg.cliArgs, inputMode: cfg.cliMode,
       prompt: cliBuildPrompt(p), timeoutMs: 240000,
     });
     if (!resp || resp.error) return { error: (resp && resp.error) || 'CLI 无响应' };
@@ -112,9 +112,9 @@
         dsKey: o.dsKey || '',
         dsModel: DS_MODELS.includes(o.dsModel) ? o.dsModel : DS_MODELS[0],
         dsMigrated: !!o.dsMigrated,
-        wlCmd: o.wlCmd || '',
-        wlArgs: o.wlArgs || '',
-        wlMode: ['stdin', 'file', 'arg'].includes(o.wlMode) ? o.wlMode : 'stdin',
+        cliCmd: o.cliCmd || '',
+        cliArgs: o.cliArgs || '',
+        cliMode: ['stdin', 'file', 'arg'].includes(o.cliMode) ? o.cliMode : 'stdin',
         anKey: o.anKey || '',
         anModel: o.anModel || AN_MODELS[0],
         oaKey: o.oaKey || '',
@@ -401,7 +401,7 @@
     const cfg = loadCfg();
     if (cfg.provider === 'minimax' && !cfg.key) { openSettings(); toastSafe('请先在设置里填写 API Key', 'err'); return; }
     if (cfg.provider === 'deepseek' && !cfg.dsKey) { openSettings(); toastSafe('请先在设置里填写 DeepSeek API Key', 'err'); return; }
-    if (cfg.provider === 'corplink' && !cfg.wlCmd) { openSettings(); toastSafe('请先在设置里配置 CorpLink CLI 命令', 'err'); return; }
+    if (cfg.provider === 'corplink' && !cfg.cliCmd) { openSettings(); toastSafe('请先在设置里配置 CorpLink CLI 命令', 'err'); return; }
     if (cfg.provider === 'anthropic' && !cfg.anKey) { openSettings(); toastSafe('请先在设置里填写 Anthropic API Key', 'err'); return; }
     if (cfg.provider === 'openai' && !cfg.oaKey) { openSettings(); toastSafe('请先在设置里填写 OpenAI API Key', 'err'); return; }
     if (cfg.provider === 'lmstudio' && !cfg.lmModel) {
@@ -430,6 +430,7 @@
         st.messages.push({ role: 'assistant', content: answer });
       }
     } catch (e) {
+      try { window.reportError && window.reportError('AI 提问', e, { silent: true }); } catch (e2) {}   // 气泡里已经显示，只记日志
       st.messages.push({ role: 'assistant', content: '⚠ 出错了：' + String((e && e.message) || e) });
     } finally {
       st.busy = false; streamState = null; renderMessages();
@@ -598,6 +599,10 @@
         } else if (e.type === 'preoutlook') {
           if (detail) push({ k: 'plan', label: '代码前瞻：未来 ' + e.weeks + ' 周' + (e.top ? '，第 1 名 ' + e.top.name + ' 中性 ' + e.top.中性 + ' 台' : '') + (e.dosTarget ? '，DOS 目标 ' + e.dosTarget + ' 天' : ''), state: 'ok' });
           setProg('代码已算好前瞻推演');
+        } else if (e.type === 'prescope') {
+          if (detail) push({ k: 'plan', label: '代码取数：' + e.country + ' 累计SO ' + e.cumCur + '、DOS ' + e.dos, state: 'ok' });
+        } else if (e.type === 'prenotes') {
+          if (detail) push({ k: 'plan', label: '带上用户备注 ' + e.n + ' 条' + (e.country ? '（' + e.country + '）' : ''), state: 'ok' });
         } else if (e.type === 'precmp') {
           if (detail) push({ k: 'plan', label: '代码预对比：' + e.names.join(' vs '), state: 'ok' });
           setProg('代码已算好对比表');
@@ -625,7 +630,9 @@
         .filter(m => m && !m.progress && !m.streaming && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
         .slice(0, -1)                                     // 最后一条是本轮刚推进去的问题本身
         .slice(-6).map(m => ({ role: m.role, content: m.content }));
-      out = await OR.orchestrate(question, st.boardId, deps, { mode: cfg.lmDeep ? 'deep' : 'fast', streamInto: bubble, history: history });
+      try { out = await OR.orchestrate(question, st.boardId, deps, { mode: cfg.lmDeep ? 'deep' : 'fast', streamInto: bubble, history: history }); }
+      catch (e) { try { window.AITrace && window.AITrace.finish(deps, question, null, e); } catch (e2) {} throw e; }
+      try { window.AITrace && window.AITrace.finish(deps, question, out); } catch (e2) {}
     } finally {
       clearInterval(timer);
       const i = st.messages.indexOf(prog); if (i >= 0) st.messages.splice(i, 1);
@@ -783,13 +790,13 @@
             '<div class="ai-set-note">标准 OpenAI 接口。模型名可手输（厂商迭代快，下拉仅为常用款）。</div>' +
           '</div>' +
           // ── CorpLink CLI 组 ──
-          '<div id="aiGrpWl"' + (cfg.provider === 'corplink' ? '' : ' style="display:none"') + '>' +
-            '<label class="ai-fld"><span>CLI 命令（如 corplink，需在 PATH 或写全路径）</span><input type="text" id="aiSetWlCmd" value="' + esc(cfg.wlCmd) + '" placeholder="corplink"></label>' +
-            '<label class="ai-fld"><span>参数模板（空格分隔；文件方式用 {PROMPT_FILE} 占位）</span><input type="text" id="aiSetWlArgs" value="' + esc(cfg.wlArgs) + '" placeholder="ai chat --model deepseek"></label>' +
+          '<div id="aiGrpCli"' + (cfg.provider === 'corplink' ? '' : ' style="display:none"') + '>' +
+            '<label class="ai-fld"><span>CLI 命令（如 corplink，需在 PATH 或写全路径）</span><input type="text" id="aiSetWlCmd" value="' + esc(cfg.cliCmd) + '" placeholder="corplink"></label>' +
+            '<label class="ai-fld"><span>参数模板（空格分隔；文件方式用 {PROMPT_FILE} 占位）</span><input type="text" id="aiSetWlArgs" value="' + esc(cfg.cliArgs) + '" placeholder="ai chat --model deepseek"></label>' +
             '<label class="ai-fld"><span>问题怎么传给 CLI</span><select id="aiSetWlMode">' +
-              '<option value="stdin"' + (cfg.wlMode === 'stdin' ? ' selected' : '') + '>标准输入（stdin，最常见）</option>' +
-              '<option value="file"' + (cfg.wlMode === 'file' ? ' selected' : '') + '>临时文件（参数里 {PROMPT_FILE}）</option>' +
-              '<option value="arg"' + (cfg.wlMode === 'arg' ? ' selected' : '') + '>命令行参数（追加到末尾）</option>' +
+              '<option value="stdin"' + (cfg.cliMode === 'stdin' ? ' selected' : '') + '>标准输入（stdin，最常见）</option>' +
+              '<option value="file"' + (cfg.cliMode === 'file' ? ' selected' : '') + '>临时文件（参数里 {PROMPT_FILE}）</option>' +
+              '<option value="arg"' + (cfg.cliMode === 'arg' ? ' selected' : '') + '>命令行参数（追加到末尾）</option>' +
             '</select></label>' +
             '<div class="ai-set-note">适配Acme内网「CorpLink CLI → DeepSeek」通道：CLI 需一次调用完成一问一答、回答走标准输出。数据工具调用走文本协议，护栏与数字溯源门禁全部生效。在办公电脑上跑一次 CLI 的 --help 把命令与参数填进来即可。</div>' +
           '</div>' +
@@ -843,7 +850,7 @@
     const grpMini = q('#aiGrpMinimax'), grpLocal = q('#aiGrpLocal'), grpLm = q('#aiGrpLm'), testBtn = q('#aiTest');
     let lmAutoFetched = false;
     let doLmFetch = null;          // 先声明(初次 syncProvider() 早于赋值,避免 TDZ),下方赋真函数
-    const grpDs = q('#aiGrpDs'), grpWl = q('#aiGrpWl'), grpAn = q('#aiGrpAn'), grpOa = q('#aiGrpOa');
+    const grpDs = q('#aiGrpDs'), grpWl = q('#aiGrpCli'), grpAn = q('#aiGrpAn'), grpOa = q('#aiGrpOa');
     const syncProvider = () => {
       const v = providerSel.value;
       grpDs.style.display = v === 'deepseek' ? '' : 'none';
@@ -879,9 +886,9 @@
         dsKey: (q('#aiSetDsKey').value || '').trim(),
         dsModel: (q('#aiSetDsModel').value || DS_MODELS[0]),
         dsMigrated: true,
-        wlCmd: (q('#aiSetWlCmd').value || '').trim(),
-        wlArgs: (q('#aiSetWlArgs').value || '').trim(),
-        wlMode: (q('#aiSetWlMode').value || 'stdin'),
+        cliCmd: (q('#aiSetWlCmd').value || '').trim(),
+        cliArgs: (q('#aiSetWlArgs').value || '').trim(),
+        cliMode: (q('#aiSetWlMode').value || 'stdin'),
         anKey: (q('#aiSetAnKey').value || '').trim(),
         anModel: (q('#aiSetAnModel').value === '__custom__' ? (q('#aiSetAnCustom').value || '').trim() : q('#aiSetAnModel').value) || AN_MODELS[0],
         oaKey: (q('#aiSetOaKey').value || '').trim(),
@@ -977,10 +984,10 @@
         return;
       }
       if (c.provider === 'corplink') {
-        if (!c.wlCmd) { status.textContent = '请先填 CLI 命令'; status.className = 'ai-set-status err'; return; }
+        if (!c.cliCmd) { status.textContent = '请先填 CLI 命令'; status.className = 'ai-set-status err'; return; }
         status.textContent = '测试中…（跑一次 CLI）'; status.className = 'ai-set-status';
         try {
-          const resp = await api().aiChatCli({ cmd: c.wlCmd, argsTmpl: c.wlArgs, inputMode: c.wlMode, prompt: '只回复两个字:在线', timeoutMs: 120000 });
+          const resp = await api().aiChatCli({ cmd: c.cliCmd, argsTmpl: c.cliArgs, inputMode: c.cliMode, prompt: '只回复两个字:在线', timeoutMs: 120000 });
           if (resp && resp.error) { status.textContent = '失败：' + resp.error; status.className = 'ai-set-status err'; }
           else { status.textContent = '连接成功 ✓ CLI 回复：' + String(resp.content || '').slice(0, 60); status.className = 'ai-set-status ok'; }
         } catch (e) { status.textContent = '失败：' + String((e && e.message) || e); status.className = 'ai-set-status err'; }
@@ -1063,7 +1070,7 @@
       '@keyframes aiSlide{from{transform:translateX(100%)}to{transform:translateX(0)}}' +
       '.ai-flow{font:11px/1.7 Consolas,monospace;color:var(--ink2,#555);margin:2px 0 6px;max-height:180px;overflow-y:auto}' +
       '.ai-flow-row{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '.ai-fs-ok{color:#1E9E57}.ai-fs-err{color:#B91C1C}.ai-fs-run{opacity:.7}' +
+      '.ai-fs-ok{color:#1E9E57}.ai-fs-err{color:#C62828}.ai-fs-run{opacity:.7}' +
       '.ai-fs-ms{color:var(--ink3,#999);margin-left:6px;font-size:10px}' +
       '.ai-flow-done{margin-bottom:8px}.ai-flow-done summary{cursor:pointer;font-size:11px;color:var(--ink3,#888)}' +
       '.ai-head{flex-shrink:0;height:50px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line)}' +
@@ -1102,7 +1109,7 @@
       '.ai-btn.primary{background:var(--red);border-color:var(--red);color:#fff}' +
       '.ai-btn.primary:hover{background:var(--red-d)}' +
       '.ai-set-status{font-size:12px;min-height:16px;word-break:break-all}' +
-      '.ai-set-status.ok{color:#1E9E57}.ai-set-status.err{color:#B91C1C}' +
+      '.ai-set-status.ok{color:#1E9E57}.ai-set-status.err{color:#C62828}' +
       '.ai-path-row{display:flex;gap:6px;align-items:center}' +
       '.ai-path-row input{flex:1;min-width:0}' +
       '.ai-path-row .ai-btn{white-space:nowrap;flex-shrink:0}' +
@@ -1132,8 +1139,12 @@
   function makeOrchDeps(cfg, onProgress) {
     const AD = AIData(), OR = window.AIOrch;
     const registry = AD ? AD.buildToolRegistry() : {};
+    const trace = (typeof window !== 'undefined' && window.AITrace) ? window.AITrace.begin('', { provider: cfg.provider, model: cfg.provider === 'deepseek' ? cfg.dsModel : cfg.provider === 'minimax' ? cfg.model : cfg.provider === 'anthropic' ? cfg.anModel : cfg.provider === 'openai' ? cfg.oaModel : cfg.provider }) : null;
+    const userProgress = onProgress || (() => {});
     return {
+      __trace: trace,
       schemas: AD.TOOL_SCHEMAS,
+      qualityDirect: async () => { try { return await registry.dataQuality({}); } catch (e) { return null; } },   // 数据质量锚点直连（2026-09-15）
       buildToolSpecs: names => (AD.buildToolSpecs ? AD.buildToolSpecs(names) : []),
       pickTools: AD.pickTools,
       parseToolCall: AD.parseToolCall,
@@ -1145,9 +1156,12 @@
       catalogDirect: async () => { try { return await api().stockflowCatalog(); } catch (e) { return null; } },
       catalogDirect: async () => { try { return await api().stockflowCatalog(); } catch (e) { return null; } },
       provRetry: true,
-      onProgress: onProgress || (() => {}),
+      onProgress: e => { try { if (trace && window.AITrace) window.AITrace.event(trace, e); } catch (e2) {} return userProgress(e); },
       visionEndpoint: () => pickVisionEndpoint(cfg),
-      chat: async p => {
+      chat: async p => { const t0 = Date.now(); const r = await chatRaw(p); try { if (trace && window.AITrace) window.AITrace.chatCall(trace, Date.now() - t0, r); } catch (e2) {} return r; },
+      chatRaw: chatRaw,
+    };
+    async function chatRaw(p) {
         if (p.forceEndpoint) {
           const fe = p.forceEndpoint; let mt = p.maxTokens;
           if (/vision|pro|reasoner|thinking/i.test(String(fe.model || '')) && (!mt || mt < 3000)) mt = 3000;   // 视觉/推理模型 token 给足否则返空
@@ -1167,8 +1181,8 @@
         if (p.system) payload.messages = [{ role: 'system', content: p.system }].concat(p.messages || []);
         if (p.tools && p.tools.length) payload.tools = p.tools;
         return api().aiChat(payload);
-      },
-    };
+      
+    }
   }
   window.AIPanel = { init, open, close, injectButtons, openSettings, makeOrchDeps, loadCfg, saveCfg, md, pickVisionEndpoint };
 

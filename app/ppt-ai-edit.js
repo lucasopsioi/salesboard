@@ -55,7 +55,7 @@
     '· 位置尺寸 x,y,w,h —— 单位英寸，相对页面左上角',
     '· 文字 text —— 元素的文字内容',
     '· 样式 fontSize(磅) bold italic underline color fill line fontFace align(left/center/right) valign(top/middle/bottom) opacity(0~1)',
-    '· 颜色一律 6 位十六进制、不带 #，例如 B91C1C',
+    '· 颜色一律 6 位十六进制、不带 #，例如 C62828',
     '',
     '铁律：',
     '1 id 必须来自我给你的元素清单，不许编造；不在清单里的一律不要出现。',
@@ -137,7 +137,7 @@
     if (STYLE.indexOf(k) < 0) { rejected.push('忽略不支持的样式 ' + k); return undefined; }
     if (k === 'color' || k === 'fill' || k === 'line') {
       const s = String(v == null ? '' : v).replace(/^#/, '').toUpperCase();
-      if (!HEX.test(s)) { rejected.push('忽略 ' + k + '：颜色要 6 位十六进制（如 B91C1C），收到 ' + JSON.stringify(v)); return undefined; }
+      if (!HEX.test(s)) { rejected.push('忽略 ' + k + '：颜色要 6 位十六进制（如 C62828），收到 ' + JSON.stringify(v)); return undefined; }
       return s;
     }
     if (k === 'bold' || k === 'italic' || k === 'underline') return !!v;

@@ -134,7 +134,7 @@
     return {textStyle:{fontFamily:YH},series:[{type:'gauge',min:0,max:Math.round(max),progress:{show:true,width:14},axisLine:{lineStyle:{width:14}},
       pointer:{show:true},detail:{valueAnimation:true,fontFamily:YH,fontSize:18,formatter:v=>nf(v),offsetCenter:[0,'60%']},
       data:[{value:Math.round(total),name:name||''}],title:{fontFamily:YH,fontSize:11,offsetCenter:[0,'88%']},
-      axisLabel:{fontFamily:YH,fontSize:9},itemStyle:{color:'#B91C1C'}}]};
+      axisLabel:{fontFamily:YH,fontSize:9},itemStyle:{color:'#C62828'}}]};
   }
 
   /* ---- 瀑布 ---- */
@@ -149,7 +149,7 @@
       grid:{left:48,right:14,top:14,bottom:28},xAxis:{type:'category',data:cats,axisLabel:{fontFamily:YH,fontSize:catFs,color:'#8A9099',rotate:cats.length>6?30:0}},
       yAxis:{type:'value',axisLabel:{fontFamily:YH,fontSize:valFs,formatter:v=>nf(v)},splitLine:{lineStyle:{color:'#F0F1F3'}}},
       series:[{type:'bar',stack:'w',itemStyle:{borderColor:'transparent',color:'transparent'},data:base},
-        {type:'bar',stack:'w',data:vals.map(v=>({value:v,itemStyle:{color:v>=0?'#1E9E57':'#B91C1C'}})),label:{show:fmtOpt.showLabels,position:'top',fontFamily:YH,fontSize:labFs,formatter:p=>nf(p.value)}}]};
+        {type:'bar',stack:'w',data:vals.map(v=>({value:v,itemStyle:{color:v>=0?'#1E9E57':'#C62828'}})),label:{show:fmtOpt.showLabels,position:'top',fontFamily:YH,fontSize:labFs,formatter:p=>nf(p.value)}}]};
   }
 
   /* ---- 入口：按 vtype 返回 echarts option（纯函数，无 DOM/无 setOption）----

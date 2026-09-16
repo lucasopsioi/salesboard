@@ -54,6 +54,7 @@ function _ANALYTICS() {
   if (typeof window !== 'undefined' && window.AnalyticsCore) return window.AnalyticsCore;
   try { return require('./analytics-core.js'); } catch (e) { return { SCHEMAS: {}, build: () => ({}) }; }
 }
+const DIM_LABEL_AI = { series: '产品系列', product: '产品', model: '型号', line: '产品线', family: '产品家族', country: '国家', cluster: '国家组', channel: '渠道' };
 const TOOL_SCHEMAS = {
   meta: { description: '数据源元信息：维度、日期范围、有无财务/IDC/全流程库存。开头先调。', properties: {}, required: [] },
   options: {
@@ -90,6 +91,13 @@ const TOOL_SCHEMAS = {
   financeCustom: { description: '经营自定义取数：按财务维度取指定指标。', properties: { rowDim: { type: 'string', enum: ['rep', 'lv1', 'lv2', 'lv3', 'lv4', 'model'] }, metrics: { type: 'array', items: { type: 'string', enum: ['rev', 'gm', 'gmr', 'cp', 'sellIn', 'sellOut', 'netAsp', 'budgetAttain', 'fcAttain'] } }, fromM: { type: 'integer' }, toM: { type: 'integer' } }, required: ['rowDim'] },
   industryBoard: { description: '产业 4 个 KPI：今年 SI/SO 累计与同比、当前库存与渠道DOS、全流程库存与DOS。', properties: { filters: FILTERS_SCHEMA, metric: { type: 'string', enum: ['sellIn', 'sellOut', 'inv', 'dos'] }, gran: { type: 'string', enum: ['day', 'week', 'month'] } }, required: [] },
   industryTrend: { description: '产业趋势：今年 vs 去年同期逐期序列。', properties: { filters: FILTERS_SCHEMA, metric: { type: 'string', enum: ['sellIn', 'sellOut', 'inv', 'dos'] }, gran: { type: 'string', enum: ['day', 'week', 'month'] } }, required: [] },
+  dataQuality: {
+    description: '读入库时生成的「数据质量报告」：每张底表扫了多少行、留了多少、丢了多少、为什么（FlowType 不识别 / 数量非数 / 期间不可解析 / 维度列空值）、必填列缺不缺；全局锚点（进销存数据截至日与 ISO 周、去年同期截取口径、库龄表运行日、财务实际截至月、距今天数）；报量延迟判定。问「数据截至什么时候 / 数据有没有问题 / 为什么少了行 / 缺数 / 口径 / 报量延迟」先调它；解释数字异常时也先看它。',
+    properties: {}, required: [] },
+  countryNotes: {
+    description: '读用户在国家看板「备注」列手写的 例会记录（每两周和国家开会记下的国家反馈：促销、断货、渠道动作、承诺等）。这是用户的一手信息，不是系统算的数据；每条带国家、拆分维度（系列/产品/型号）、对象与最近编辑时间。问「备注/SMR/国家反馈/国家说了什么/结合我的记录分析」先调它；分析某国问题时也把它和数据一起看。',
+    properties: { country: { type: 'string', description: '国家/国家组名（模糊）；不给=全部' }, product: { type: 'string', description: '产品/系列/型号名（模糊）；不给=全部（含国家整体备注）' }, dim: { type: 'string', enum: ['series', 'product', 'model', 'line', 'family'] } },
+    required: [] },
   dataCatalog: {
     description: '全域数据目录(RAG索引)：一次拿到本系统全部数据域的「有什么、什么范围、层级树、用哪个工具查」——进销存层级全树(line→family→series→product)、财务(年份/版本/指标)、定价库、路线图产品。开工前、迷路时、取不到数时先查它。',
     properties: {}, required: [] },
@@ -605,7 +613,7 @@ const AIData = (function () {
         pptx.defineLayout({ name: 'W', width: 13.333, height: 7.5 }); pptx.layout = 'W';
         slides.forEach(sl => {
           const pg = pptx.addSlide();
-          pg.addText(String(sl.title || ''), { x: 0.4, y: 0.25, w: 12.5, h: 0.6, fontFace: '微软雅黑', fontSize: 20, bold: true, color: 'B91C1C' });
+          pg.addText(String(sl.title || ''), { x: 0.4, y: 0.25, w: 12.5, h: 0.6, fontFace: '微软雅黑', fontSize: 20, bold: true, color: 'C62828' });
           let y = 1.05;
           const bl = Array.isArray(sl.bullets) ? sl.bullets.slice(0, 12) : [];
           if (bl.length) {
@@ -615,7 +623,7 @@ const AIData = (function () {
           const tb = sl.table;
           if (tb && Array.isArray(tb.headers) && tb.headers.length && Array.isArray(tb.rows)) {
             const cell = (t, o) => ({ text: String(t == null ? '' : t), options: Object.assign({ fontFace: '微软雅黑', fontSize: 9, align: 'right', valign: 'middle' }, o || {}) });
-            const rows = [tb.headers.map((h, i) => cell(h, { bold: true, color: 'FFFFFF', fill: { color: 'B91C1C' }, align: i === 0 ? 'left' : 'right' }))];
+            const rows = [tb.headers.map((h, i) => cell(h, { bold: true, color: 'FFFFFF', fill: { color: 'C62828' }, align: i === 0 ? 'left' : 'right' }))];
             tb.rows.slice(0, 40).forEach(r => rows.push((r || []).map((v, i) => cell(v, i === 0 ? { align: 'left' } : null))));
             const FIT = (typeof window !== 'undefined' && window.PptTableFit) || null;
             if (FIT) {
@@ -818,6 +826,7 @@ const AIData = (function () {
       // 当前看板界面上选了什么（用户说「这个/当前筛选」时先调它）
       dataCatalog: wrap(async () => {
         const out = { 生成时间: new Date().toISOString().slice(0, 10) };
+        try { const q = await api.dataQuality(); if (q && !q.error) out.数据质量 = { 等级: q.level, 错误: q.summary.errors, 警告: q.summary.warnings, 数据截至: q.anchors.dataTo, 距今天数: q.anchors.staleDays, 库龄表运行日: q.anchors.flowDate, 财务实际截至月: q.anchors.finActualToM, 查法: 'dataQuality（丢行原因/缺列/报量延迟/口径）' }; } catch (e) {}
         try {
           const c = await api.stockflowCatalog();
           if (c && !c.error) {
@@ -880,6 +889,20 @@ const AIData = (function () {
       makeExcel: wrap(toolMakeExcel),
       makePpt: wrap(toolMakePpt),
       openBoard: wrap(toolOpenBoard),
+      dataQuality: wrap(async () => {
+        const q = await api.dataQuality();
+        if (!q || q.error) return { error: (q && q.error) || '没有质量报告（先锚定文件夹并刷新）' };
+        return { 等级: q.level, 摘要: q.summary, 锚点: q.anchors, 问题: (q.issues || []).map(i => ({ 级别: i.level, 文件: i.file, 说明: i.msg })), 文件: (q.files || []).map(f => ({ 文件: f.name, 类型: f.kind, 扫描: f.scanned, 留下: f.kept == null ? f.rows : f.kept, 丢弃: f.droppedTotal, 丢弃原因: f.dropped, 期间: f.period, 缺列: f.columns ? f.columns.missing : null })), 口径: q.caliber };
+      }),
+      countryNotes: wrap(async (a) => {
+        const CN = (typeof window !== 'undefined') ? window.CountryNotes : null;
+        if (!CN || typeof localStorage === 'undefined') return { 条数: 0, 备注: [], 说明: '本环境没有备注存储' };
+        const all = CN.loadAll(localStorage);
+        const list = CN.listAll(all, { v: a && a.country, rowKey: a && a.product, dim: a && a.dim });
+        return { 条数: list.length,
+          备注: list.map(n => ({ 看板维度: n.scope === 'cluster' ? '国家组' : '国家', 国家: n.v, 拆分维度: DIM_LABEL_AI[n.dim] || n.dim, 对象: n.rowKey === CN.TOTAL_KEY ? '国家整体' : n.rowKey, 备注: n.text, 备注时间: CN.stamp(n.ts, { full: true }) })),
+          说明: '用户在国家看板备注列手写的 例会记录（一手信息，非系统数据）；备注时间 = 最近一次编辑。引用时注明「用户备注」和时间。' };
+      }),
       boardState: async a => {
         const c = boardContext((a && a.boardId) || null);
         return c ? { 筛选: c.filters, 分组维度: c.groupDim, 设置: truncObj(c.state, BOARD_STATE_MAX) } : { error: '该看板没有可读的界面状态' };

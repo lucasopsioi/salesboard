@@ -3,6 +3,8 @@ const path = require('path');
 const fs = require('fs');
 const { Engine } = require('./engine.js');
 const AS = require('./app/archive-store.js');
+const LOGM = require('./logger.js');      // 主进程日志（2026-09-15 可观测性）
+const ZIPS = require('./zip-store.js');    // 诊断包 zip
 const ud = () => app.getPath('userData'), docs = () => app.getPath('documents');
 const ARCHVER = () => { try { return appVersion().version; } catch (e) { return 0; } };
 const archFile = () => AS.archiveFilePath(ud(), docs(), ARCHVER());
@@ -10,6 +12,13 @@ const archFile = () => AS.archiveFilePath(ud(), docs(), ARCHVER());
 // allow large workbooks (xlsx parsing is memory-heavy) without premature OOM
 app.commandLine.appendSwitch('js-flags', '--max-old-space-size=8192');
 app.setName('Salesboard'); // 缓存/配置存于 %APPDATA%/Salesboard
+/* 日志：userData/logs/sb-YYYY-MM-DD.log；接管崩溃 + 给所有 ipcMain.handle 计时（须在下面任何 handle 注册之前装上） */
+const logger = LOGM.createLogger(path.join(app.getPath('userData'), 'logs'));
+LOGM.install(logger, { ipcMain });
+try { logger.prune(); } catch (e) {}
+try { logger.info('app start', { version: (JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8')) || {}).version, electron: process.versions.electron, node: process.versions.node, platform: process.platform }); } catch (e) {}
+const TRACE_DIR = () => path.join(app.getPath('userData'), 'ai-trace');
+const dayStr = d => { const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
 
 let win = null;
 let splash = null; let bootTimeout = null;
@@ -31,11 +40,10 @@ function createWindow() {
   });
   Menu.setApplicationMenu(null);
   win.webContents.on('console-message', (_e, level, message) => {
-    if (level >= 2) {
-      console.log('[renderer]', message);
-      try { fs.appendFileSync(path.join(app.getPath('userData'), 'renderer.log'), new Date().toISOString() + ' ' + message + '\n'); } catch (e) {}
-    }
+    if (level >= 2) { console.log('[renderer]', message); logger.log(level >= 3 ? 'error' : 'warn', 'renderer-console', String(message).slice(0, 1000)); }
   });
+  win.webContents.on('render-process-gone', (_e, d) => { logger.error('render-process-gone: ' + JSON.stringify(d)); });
+  win.webContents.on('unresponsive', () => { logger.warn('renderer unresponsive'); });
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) { shell.openExternal(url); return { action: 'deny' }; }
@@ -213,7 +221,77 @@ ipcMain.handle('launchScan', (_e, params) => {
   try { return engine.launchScan(params || {}); } catch (e) { return { error: String(e) }; }
 });
 ipcMain.handle('sample', () => engine.loadSample());
-ipcMain.handle('log', (_e, msg) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'renderer.log'), new Date().toISOString() + ' ' + msg + '\n'); } catch (e) {} });
+// 渲染层日志：新签名 (lvl, src, msg, data)；老调用 api.log('一句话') 也兼容
+ipcMain.handle('log', (_e, a, b, c, d) => { try { if (b === undefined && c === undefined) logger.info(String(a), undefined, 'renderer'); else logger.log(a, b || 'renderer', c, d); } catch (e) {} return true; });
+ipcMain.handle('logTail', (_e, n, levels) => { try { return logger.tail(n || 50, levels); } catch (e) { return []; } });
+ipcMain.handle('openLogsFolder', async () => { try { await shell.openPath(logger.dir); return { ok: true, path: logger.dir }; } catch (e) { return { ok: false, error: String(e) }; } });
+/* AI trace：每次问答一条 JSONL（问题/规划/工具/token/门禁/核对/耗时），保留 30 天 */
+ipcMain.handle('aiTraceAppend', (_e, rec) => {
+  try {
+    const dir = TRACE_DIR(); fs.mkdirSync(dir, { recursive: true });
+    const f = path.join(dir, 'ai-' + dayStr(new Date()) + '.jsonl');
+    fs.appendFileSync(f, JSON.stringify(rec) + '\n', 'utf8');
+    try { const cut = new Date(); cut.setDate(cut.getDate() - 30); const cutS = 'ai-' + dayStr(cut) + '.jsonl'; fs.readdirSync(dir).forEach(n => { if (/^ai-\d{4}-\d\d-\d\d\.jsonl$/.test(n) && n < cutS) { try { fs.unlinkSync(path.join(dir, n)); } catch (e) {} } }); } catch (e) {}
+    logger.log(rec && rec.ok ? 'info' : 'warn', 'ai', 'trace ' + (rec && rec.ok ? 'OK' : 'ERR') + ' ' + (rec && rec.ms) + 'ms tools=' + ((rec && rec.tools) || []).length + ' chat=' + (rec && rec.chat ? rec.chat.calls + '/' + rec.chat.ms + 'ms tok=' + rec.chat.promptTokens + '+' + rec.chat.completionTokens : '') + ' blocked=' + ((rec && rec.blocked) || []).length + ' q=' + String(rec && rec.question || '').slice(0, 80), rec && rec.error ? { error: rec.error } : undefined);
+    return { ok: true, path: f };
+  } catch (e) { return { ok: false, error: String(e) }; }
+});
+ipcMain.handle('aiTraceTail', (_e, n) => {
+  try { const dir = TRACE_DIR(); const files = fs.readdirSync(dir).filter(x => /^ai-.*\.jsonl$/.test(x)).sort().slice(-3).reverse(); const out = [];
+    for (const fn of files) { const lines = fs.readFileSync(path.join(dir, fn), 'utf8').split('\n').filter(Boolean).reverse(); for (const ln of lines) { try { out.push(JSON.parse(ln)); } catch (e) {} if (out.length >= (n || 10)) return out; } }
+    return out; } catch (e) { return []; }
+});
+/* 用户数据统一仓（2026-09-15）：备份到 userData/backups/user-data-YYYYMMDD-HHMM.json，保留最近 20 份；导出/导入走系统对话框 */
+const BK_DIR = () => path.join(app.getPath('userData'), 'backups');
+ipcMain.handle('userDataBackup', (_e, snap, reason) => {
+  try {
+    if (!snap || typeof snap !== 'object' || !snap.items) return { ok: false, error: 'bad snapshot' };
+    const dir = BK_DIR(); fs.mkdirSync(dir, { recursive: true });
+    const p = n => String(n).padStart(2, '0'); const d = new Date();
+    const name = 'user-data-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.json';
+    const out = path.join(dir, name); const tmp = out + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(Object.assign({ reason: reason || 'manual' }, snap)), 'utf8'); fs.renameSync(tmp, out);
+    const all = fs.readdirSync(dir).filter(n => /^user-data-.*\.json$/.test(n)).sort();
+    all.slice(0, Math.max(0, all.length - 20)).forEach(n => { try { fs.unlinkSync(path.join(dir, n)); } catch (e) {} });
+    logger.info('user data backup', { name, keys: snap.keyCount, bytes: snap.bytes, reason: reason || 'manual' });
+    return { ok: true, name, path: out, kept: Math.min(all.length, 20) };
+  } catch (e) { logger.error('user data backup failed: ' + e); return { ok: false, error: String(e) }; }
+});
+ipcMain.handle('userDataBackups', () => {
+  try { const dir = BK_DIR(); if (!fs.existsSync(dir)) return []; return fs.readdirSync(dir).filter(n => /^user-data-.*\.json$/.test(n)).sort().reverse().map(n => { const st = fs.statSync(path.join(dir, n)); let meta = null; try { const j = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')); meta = { keys: j.keyCount, app: j.app, exportedAt: j.exportedAt, reason: j.reason }; } catch (e) {} return Object.assign({ name: n, bytes: st.size, mtime: st.mtimeMs }, meta || {}); }); } catch (e) { return []; }
+});
+ipcMain.handle('userDataBackupRead', (_e, name) => {
+  try { if (!/^user-data-[\d-]+\.json$/.test(String(name))) return { error: 'bad name' }; return { snap: JSON.parse(fs.readFileSync(path.join(BK_DIR(), name), 'utf8')) }; } catch (e) { return { error: String(e) }; }
+});
+ipcMain.handle('userDataExport', async (_e, snap, defName) => {
+  try { const r = await dialog.showSaveDialog(win, { title: '导出用户数据备份', defaultPath: defName || 'sb-user-data.json', filters: [{ name: 'JSON', extensions: ['json'] }] }); if (r.canceled || !r.filePath) return { ok: false, canceled: true }; fs.writeFileSync(r.filePath, JSON.stringify(snap, null, 1), 'utf8'); logger.info('user data exported', { path: r.filePath }); return { ok: true, path: r.filePath }; } catch (e) { return { ok: false, error: String(e) }; }
+});
+ipcMain.handle('userDataImport', async () => {
+  try { const r = await dialog.showOpenDialog(win, { title: '选择用户数据备份文件', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] }); if (r.canceled || !r.filePaths || !r.filePaths[0]) return { ok: false, canceled: true }; const snap = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); return { ok: true, path: r.filePaths[0], snap }; } catch (e) { return { ok: false, error: String(e) }; }
+});
+/* 诊断包：一个 zip，里面是日志(近 3 天) + AI trace(近 3 天) + 版本 + 数据质量报告 + 元信息 + 用户数据文件 + 系统信息；不含任何底表数据 */
+ipcMain.handle('diagPack', async () => {
+  try {
+    const udp = app.getPath('userData'); const entries = []; const add = (name, data) => entries.push({ name, data });
+    const readOr = (p) => { try { return fs.readFileSync(p); } catch (e) { return null; } };
+    add('version.json', readOr(path.join(__dirname, 'version.json')) || '{}');
+    add('system.json', JSON.stringify({ platform: process.platform, arch: process.arch, versions: process.versions, mem: process.memoryUsage(), uptimeSec: Math.round(process.uptime()), userData: udp, time: new Date().toISOString() }, null, 1));
+    try { const m = engine ? engine.meta() : null; add('engine-meta.json', JSON.stringify(m, null, 1)); } catch (e) { add('engine-meta.json', '{"error":"' + String(e) + '"}'); }
+    try { add('data-quality.json', JSON.stringify(engine ? engine.qualityReport() : null, null, 1)); add('data-quality.md', engine ? engine.qualityMarkdown() : ''); } catch (e) {}
+    try { logger.files().slice(-3).forEach(fn => { const b = readOr(path.join(logger.dir, fn)); if (b) add('logs/' + fn, b); }); } catch (e) {}
+    try { const td = TRACE_DIR(); fs.readdirSync(td).filter(x => /^ai-.*\.jsonl$/.test(x)).sort().slice(-3).forEach(fn => { const b = readOr(path.join(td, fn)); if (b) add('ai-trace/' + fn, b); }); } catch (e) {}
+    ['country-notes.json', 'fob-data.json'].forEach(fn => { const b = readOr(path.join(udp, fn)); if (b) add('user-data/' + fn, b); });
+    try { const bd = BK_DIR(); const latest = fs.readdirSync(bd).filter(n => /^user-data-.*\.json$/.test(n)).sort().pop(); if (latest) add('user-data/' + latest, readOr(path.join(bd, latest))); } catch (e) {}
+    try { const rl = readOr(path.join(udp, 'renderer.log')); if (rl) add('logs/renderer-legacy.log', rl.slice(-200000)); } catch (e) {}
+    const dir = path.join(udp, 'diag'); fs.mkdirSync(dir, { recursive: true });
+    const p = n => String(n).padStart(2, '0'); const d = new Date();
+    const out = path.join(dir, 'sb-diag-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.zip');
+    const r = ZIPS.writeZip(out, entries);
+    logger.info('diag pack written', { path: out, bytes: r.bytes, entries: r.entries });
+    try { shell.showItemInFolder(out); } catch (e) {}
+    return { ok: true, path: out, bytes: r.bytes, entries: r.entries };
+  } catch (e) { logger.error('diag pack failed: ' + (e && e.stack || e)); return { ok: false, error: String(e) }; }
+});
 
 // Floor FOB 看板持久化:userData/fob-data.json。写走 tmp+rename,断电不留半个文件
 ipcMain.handle('fobLoad', () => {
@@ -222,6 +300,24 @@ ipcMain.handle('fobLoad', () => {
     if (!fs.existsSync(p)) return { data: null };
     return { data: JSON.parse(fs.readFileSync(p, 'utf8')) };
   } catch (err) { return { data: null, error: String(err) }; }
+});
+/* 国家看板备注镜像（2026-09-15）：localStorage 是主存，这里存一份 userData/country-notes.json 防清缓存丢 例会记录；原子写 */
+ipcMain.handle('cbNotesLoad', () => {
+  try {
+    const p = path.join(app.getPath('userData'), 'country-notes.json');
+    if (!fs.existsSync(p)) return { data: null };
+    return { data: JSON.parse(fs.readFileSync(p, 'utf8')), path: p };
+  } catch (err) { return { data: null, error: String(err) }; }
+});
+ipcMain.handle('cbNotesSave', (_e, data) => {
+  try {
+    if (!data || typeof data !== 'object') return { ok: false, error: 'bad data' };
+    const p = path.join(app.getPath('userData'), 'country-notes.json');
+    const tmp = p + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 1), 'utf8');
+    fs.renameSync(tmp, p);
+    return { ok: true, path: p };
+  } catch (err) { return { ok: false, error: String(err) }; }
 });
 ipcMain.handle('fobSave', (_e, data) => {
   try {
@@ -544,7 +640,7 @@ function safeName(n) { n = String(n || 'file').replace(/[\\/:*?"<>|]/g, '_').rep
 function uniqPath(dir, name) { let p = path.join(dir, name); if (!fs.existsSync(p)) return p; const ext = path.extname(name), base = name.slice(0, name.length - ext.length); return path.join(dir, base + '_' + Date.now().toString(36) + ext); }
 function recvPage(code) {
   return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>发送文件到电脑</title>' +
-    '<style>*{box-sizing:border-box}body{font-family:-apple-system,system-ui,"Segoe UI",sans-serif;margin:0;background:#f5f5f7;color:#1d1d1f;-webkit-text-size-adjust:100%}.w{max-width:520px;margin:0 auto;padding:22px}h1{font-size:20px;margin:6px 0 2px}.sub{color:#86868b;font-size:14px;margin-bottom:8px}.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin:14px 0}input[type=file]{width:100%;padding:14px 0;font-size:16px}button{width:100%;padding:15px;font-size:17px;border:0;border-radius:12px;background:#B91C1C;color:#fff;font-weight:600;cursor:pointer}button:disabled{opacity:.45}.li{padding:10px 2px;border-bottom:1px solid #eee;font-size:14px;word-break:break-all}.ok{color:#0a8a3a}.err{color:#B91C1C}#bar{height:6px;background:#eee;border-radius:3px;overflow:hidden;margin-top:12px;display:none}#bar>i{display:block;height:100%;width:0;background:#B91C1C;transition:width .12s}</style></head>' +
+    '<style>*{box-sizing:border-box}body{font-family:-apple-system,system-ui,"Segoe UI",sans-serif;margin:0;background:#f5f5f7;color:#1d1d1f;-webkit-text-size-adjust:100%}.w{max-width:520px;margin:0 auto;padding:22px}h1{font-size:20px;margin:6px 0 2px}.sub{color:#86868b;font-size:14px;margin-bottom:8px}.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin:14px 0}input[type=file]{width:100%;padding:14px 0;font-size:16px}button{width:100%;padding:15px;font-size:17px;border:0;border-radius:12px;background:#C62828;color:#fff;font-weight:600;cursor:pointer}button:disabled{opacity:.45}.li{padding:10px 2px;border-bottom:1px solid #eee;font-size:14px;word-break:break-all}.ok{color:#0a8a3a}.err{color:#C62828}#bar{height:6px;background:#eee;border-radius:3px;overflow:hidden;margin-top:12px;display:none}#bar>i{display:block;height:100%;width:0;background:#C62828;transition:width .12s}</style></head>' +
     '<body><div class="w"><h1>📥 发送文件到电脑</h1><div class="sub">和电脑连同一个 Wi-Fi 即可。文件会直接出现在电脑的 销售团队 软件里。</div>' +
     '<div class="card"><input type="file" id="f" multiple><div id="bar"><i></i></div><div style="height:12px"></div><button id="b">发送到电脑</button></div>' +
     '<div class="card" id="log" style="display:none"><b>发送记录</b><div id="list"></div></div></div><script>' +
@@ -751,7 +847,7 @@ ipcMain.handle('aiChat', async (_e, payload) => {
       const emit = d => { try { if (win && !win.isDestroyed()) win.webContents.send('aiStream', Object.assign({ id: payload.id }, d)); } catch (e) { } };
       const rs = await net.fetch(baseUrl, { method: 'POST', headers, body: JSON.stringify(body), signal: ctrl.signal });
       if (!rs.ok) { let em = ''; try { em = (await rs.text()).slice(0, 300); } catch (e) { } return { error: 'HTTP ' + rs.status + (em ? ('：' + em) : '') }; }
-      let content = '', toolCalls = null, buf = '', sseLines = 0, lastRaw = '';
+      let content = '', toolCalls = null, buf = '', sseLines = 0, lastRaw = '', usage;
       const dec = new TextDecoder();
       for await (const chunk of rs.body) {
         buf += dec.decode(chunk, { stream: true });
@@ -763,6 +859,7 @@ ipcMain.handle('aiChat', async (_e, payload) => {
           sseLines++; lastRaw = data.slice(0, 200);
           if (data === '[DONE]') continue;
           let o = null; try { o = JSON.parse(data); } catch (e) { continue; }
+          if (o && o.usage) usage = o.usage;
           const d = o && o.choices && o.choices[0] && o.choices[0].delta;
           if (!d) continue;
           if (d.content) { content += d.content; emit({ delta: d.content }); }
@@ -784,7 +881,7 @@ ipcMain.handle('aiChat', async (_e, payload) => {
       if (!String(content || '').trim() && !tcs) {
         return { error: 'API 返回空内容(流式收 ' + sseLines + ' 段,HTTP ' + rs.status + ')。最后一段原文: ' + (lastRaw || '(无)') + '。常见原因:企业代理拦截/改写了响应体、模型被内容策略拦截、max_tokens 过小。' };
       }
-      return { content: content, toolCalls: tcs };
+      return { content: content, toolCalls: tcs, usage };
     }
 
     const r = await net.fetch(baseUrl, {
@@ -807,6 +904,7 @@ ipcMain.handle('aiChat', async (_e, payload) => {
     const msg = choice && (choice.message || choice.delta) || {};
     const content = (msg.content != null ? msg.content : (choice && choice.text)) || '';
     const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : undefined;
+    const usage = data && data.usage ? data.usage : undefined;   // token 记账（AI trace）
     /* 空回复尸检(2026-08-31):HTTP 200 但没有内容也没有工具调用——把 finish_reason 与响应骨架带出去 */
     if (!String(content || '').trim() && !toolCalls) {
       // 思考模型专用尸检:reasoning_content 有内容而 content 空 = 思考吃光 max_tokens
@@ -817,7 +915,7 @@ ipcMain.handle('aiChat', async (_e, payload) => {
       try { sk = JSON.stringify(data).slice(0, 260); } catch (e) { sk = '(不可序列化)'; }
       return { error: 'API 返回空内容(HTTP ' + r.status + ', finish_reason=' + ((choice && choice.finish_reason) || '无') + ')。响应骨架: ' + sk + '。常见原因:企业代理改写响应、内容策略拦截、模型名不存在但网关静默兜底。' };
     }
-    return { content: String(content || ''), toolCalls };
+    return { content: String(content || ''), toolCalls, usage };
   } catch (e) {
     const aborted = e && (e.name === 'AbortError');
     return { error: aborted ? ('请求超时（' + Math.round(timeoutMs / 1000) + ' 秒）') : String((e && e.message) || e) };
@@ -1063,6 +1161,8 @@ ipcMain.handle('refreshOne', async (_e, kind) => {
   } catch (e) { return { error: String(e) }; }
 });
 ipcMain.handle('sourcesInfo', () => { try { return engine.sourcesInfo(); } catch (e) { return { error: String(e) }; } });
+ipcMain.handle('dataQuality', () => { try { return engine.qualityReport(); } catch (e) { return { error: String(e) }; } });
+ipcMain.handle('dataQualityMd', () => { try { return engine.qualityMarkdown(); } catch (e) { return ''; } });
 
 // ---- 存档 (archive) IPC ----
 ipcMain.on('archiveLoadSync', (e) => { try { e.returnValue = AS.readBootstrap(ud(), docs(), ARCHVER()); } catch (err) { e.returnValue = null; } });

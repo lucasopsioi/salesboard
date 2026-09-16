@@ -609,6 +609,26 @@ async function gate() {
   // G9 产品线简称：「音频线」→ 实体 line=音频
   const e9 = await O.scanEntities('未来 12 周音频线里哪个产品预计卖得最多？', { optionsDirect: async f => (f === 'line' ? ['平板', '音频'] : f === 'product' ? ['Hazel'] : []) });
   ok('G9 「音频线」识别为 line 实体', JSON.stringify(e9.line) === '["音频"]', e9);
+  // G10 用户备注注入：问「结合我的备注」→ countryNotes 原文并入题面
+  const NOTES = { 条数: 2, 备注: [{ 国家: 'Mexico', 拆分维度: '产品系列', 对象: 'Puffin', 备注: 'W36 促销拉动，渠道说库存偏紧', 备注时间: '2026-09-15 14:32' }, { 国家: 'Mexico', 拆分维度: '产品系列', 对象: '国家整体', 备注: 'Q4 目标 6 万', 备注时间: '2026-09-15 14:40' }] };
+  const e10 = mk([{ content: '{"standalone":"x","tasks":[{"agent":"report","label":"x","question":"结合我的备注分析一下墨西哥的问题"}]}' }, { content: '结论：墨西哥累计 56,808 台，结合用户备注（2026-09-15）促销拉动。' }]);
+  e10.deps.runTool = async (n, a) => (n === 'countryNotes' ? NOTES : { ok: 1 });
+  e10.deps.optionsDirect = async (f) => (f === 'country' ? ['Mexico', 'Brazil'] : []);
+  await O.orchestrate('结合我的备注分析一下墨西哥的问题', 'industry', e10.deps, {});
+  const m10 = (e10.calls[1] && e10.calls[1].messages || []).map(m => String(m.content || '')).join('\n');
+  ok('G10 专家收到「用户备注」原文（带时间）', /用户备注/.test(m10) && /W36 促销拉动/.test(m10) && /2026-09-15 14:32/.test(m10) && /国家整体/.test(m10));
+  ok('G10b 发出 prenotes 事件', e10.ev.some(e => e.type === 'prenotes' && e.n === 2 && e.country === 'Mexico'));
+  // G11 国家画像预取 + 出口补核：点名国家 → 专家收到该国合计；正文没引该国数字 → 钉在最前；引用备注没带时间 → 附录
+  const REP = { total: { cumCur: 13762, cumPrev: 11021, yoy: 0.249, siCur: 13811, siPrev: 11021, siYoy: 0.25, inv: 1214, dos: 13, last4: 2672 }, rows: [{ key: 'Product A', cumCur: 3172, yoy: 0.28, siCur: 3081, inv: 246, dos: 11, last4: 630 }] };
+  const e11 = mk([{ content: '{"standalone":"x","tasks":[{"agent":"report","label":"x","question":"结合我的备注分析一下 Mexico 的问题"}]}' }, { content: '结论：三国合计 40,971 台，促销拉动明显，目标 6 万台有缺口。' }]);
+  e11.deps.runTool = async (n, a) => (n === 'countryNotes' ? NOTES : n === 'report' ? REP : { ok: 1 });
+  e11.deps.optionsDirect = async (f) => (f === 'country' ? ['Mexico', 'Brazil'] : []);
+  const r11 = await O.orchestrate('结合我的备注分析一下 Mexico 的问题', 'industry', e11.deps, {});
+  const m11 = (e11.calls[1] && e11.calls[1].messages || []).map(m => String(m.content || '')).join('\n');
+  ok('G11 专家收到「代码取数·国家」块（合计 13762、DOS 13、明确是单个取值）', /代码取数·国家「Mexico」/.test(m11) && /13762/.test(m11) && /不是几个国家的合称/.test(m11));
+  ok('G11b 正文没引该国合计 → 【系统核对】钉在最前并标 verified.ok=false', /^【系统核对】国家「Mexico」/.test(r11.answer) && /13762/.test(r11.answer) && r11.verified.ok === false && r11.verified.scope && r11.verified.scope.ok === false);
+  ok('G11c 引用备注但没带时间 → 末尾附「引用的用户备注（最近编辑时间）」', /引用的用户备注（最近编辑时间）/.test(r11.answer) && /2026-09-15 14:32/.test(r11.answer) && r11.verified.notes && r11.verified.notes.cited === false);
+  ok('G11d 备注里的「6 万台」不被溯源门禁抹掉（模型自算的 40,971 才该被拦）', /目标 6 万台有缺口/.test(r11.answer) && /40,971\s*\(未取到\)|\(未取到\)/.test(r11.answer.split('引用的用户备注')[0]));
   // G4 集合题不核
   const d = mk([{ content: '{"standalone":"哪些产品在下滑","tasks":[{"agent":"report","label":"x","question":"哪些产品在下滑"}]}' }, CALL, WRONG]);
   const r4 = await O.orchestrate('哪些产品今年同比在下滑？', 'industry', d.deps, {});

@@ -37,14 +37,14 @@ const DZ_HBAR=['bar','stackBar','stack100Bar'];
 // 百分比堆积(归一到100%)
 const DZ_PCT=['stack100','stack100Bar'];
 const dz={tiles:[],sel:null,nextId:1,filters:{stockflow:{},idc:{}},dataset:'stockflow',insTab:'data',
-  palette:['#B91C1C','#E63340','#2563C9','#1E9E57','#E0A400','#7A4FBF','#0E9AA7','#9CA2A8','#C77A00','#5A7FB5','#D24DAA','#3FA796']};
+  palette:['#C62828','#E63340','#2563C9','#1E9E57','#E0A400','#7A4FBF','#0E9AA7','#9CA2A8','#C77A00','#5A7FB5','#D24DAA','#3FA796']};
 // —— 调色板预设(可整图切换,PBI 式)——
 const DZ_PALETTES={
-  acme:['#B91C1C','#E63340','#2563C9','#1E9E57','#E0A400','#7A4FBF','#0E9AA7','#9CA2A8','#C77A00','#5A7FB5','#D24DAA','#3FA796'],
-  classic:['#2563C9','#1E9E57','#E0A400','#B91C1C','#7A4FBF','#0E9AA7','#C77A00','#5A7FB5','#D24DAA','#9CA2A8','#3FA796','#E63340'],
+  acme:['#C62828','#E63340','#2563C9','#1E9E57','#E0A400','#7A4FBF','#0E9AA7','#9CA2A8','#C77A00','#5A7FB5','#D24DAA','#3FA796'],
+  classic:['#2563C9','#1E9E57','#E0A400','#C62828','#7A4FBF','#0E9AA7','#C77A00','#5A7FB5','#D24DAA','#9CA2A8','#3FA796','#E63340'],
   cool:['#1E5FA8','#2E86C1','#17A589','#48C9B0','#5DADE2','#45B39D','#5499C7','#76D7C4','#7FB3D5','#A2D9CE','#2874A6','#1ABC9C'],
   warm:['#C0392B','#E67E22','#E74C3C','#F39C12','#D35400','#CB4335','#DC7633','#F5B041','#EC7063','#F8C471','#A93226','#E59866'],
-  mono:['#B91C1C','#D93A42','#E86B71','#F09CA0','#8A9099','#A8ADB4','#C2C6CB','#5A5F66','#7A4FBF','#9B7FD0','#B9A8E0','#3F3F46'],
+  mono:['#C62828','#D93A42','#E86B71','#F09CA0','#8A9099','#A8ADB4','#C2C6CB','#5A5F66','#7A4FBF','#9B7FD0','#B9A8E0','#3F3F46'],
 };
 const DZ_PALETTE_NAME={acme:'品牌红',classic:'商务',cool:'冷色',warm:'暖色',mono:'单色系'};
 // —— 每个磁贴的完整格式默认值(老布局缺字段时补齐)——
@@ -287,7 +287,7 @@ function dzRenderWaterfall(tile,bodyEl,res){
     grid:{left:48,right:14,top:14,bottom:28},xAxis:{type:'category',data:cats,axisLabel:{fontFamily:YH,fontSize:axFont,color:CT().ink3(),rotate:cats.length>6?30:0}},
     yAxis:{type:'value',axisLabel:{fontFamily:YH,fontSize:axFont,formatter:v=>numF(v)},splitLine:f.yGrid===false?{show:false}:{lineStyle:{color:CT().lineSoft(),type:f.gridStyle||'solid'}}},
     series:[{type:'bar',stack:'w',itemStyle:{borderColor:'transparent',color:'transparent'},data:base},
-      {type:'bar',stack:'w',data:vals.map(v=>({value:v,itemStyle:{color:v>=0?'#1E9E57':'#B91C1C',borderRadius:[br,br,0,0]}})),label:{show:f.showLabels,position:'top',fontFamily:YH,fontSize:f.labelFont||9,formatter:p=>numF(p.value)}}]},true);
+      {type:'bar',stack:'w',data:vals.map(v=>({value:v,itemStyle:{color:v>=0?'#1E9E57':'#C62828',borderRadius:[br,br,0,0]}})),label:{show:f.showLabels,position:'top',fontFamily:YH,fontSize:f.labelFont||9,formatter:p=>numF(p.value)}}]},true);
   setTimeout(()=>ch.resize(),20);
 }
 function dzRenderScatter(tile,bodyEl,res){

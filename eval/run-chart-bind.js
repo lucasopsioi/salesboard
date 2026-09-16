@@ -43,7 +43,7 @@ const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++
   p.defineLayout({ name: 'W', width: 13.333, height: 7.5 }); p.layout = 'W';
   const s = p.addSlide();
   const labels = cats.map(c => (+String(c).slice(5, 7)) + '月');
-  s.addChart(p.ChartType.bar, [{ name: '平板', labels, values: truth }], { x: 0.5, y: 0.6, w: 6, h: 3.5, barDir: 'col', chartColors: ['B91C1C'] });
+  s.addChart(p.ChartType.bar, [{ name: '平板', labels, values: truth }], { x: 0.5, y: 0.6, w: 6, h: 3.5, barDir: 'col', chartColors: ['C62828'] });
   s.addChart(p.ChartType.bar, [{ name: '平板', labels, values: truth.map(v => Math.round(v * 1.8 + 500)) }], { x: 7, y: 0.6, w: 6, h: 3.5, barDir: 'col', chartColors: ['2E75B6'] });
   const tmp = path.join(os.tmpdir(), 'sb-chartbind.pptx');
   await p.writeFile({ fileName: tmp });

@@ -831,12 +831,12 @@ async function exportFinDashboardPpt(){
   const fmtNum=v=>(v===''||v==null)?'':(typeof v==='number'?Math.round(v).toLocaleString('en-US'):String(v));
   slides.forEach(([title,spec])=>{
     const s=pptx.addSlide();
-    s.addText(title,{x:0.35,y:0.22,w:12.6,h:0.4,fontFace:'微软雅黑',fontSize:16,bold:true,color:'B91C1C'});
+    s.addText(title,{x:0.35,y:0.22,w:12.6,h:0.4,fontFace:'微软雅黑',fontSize:16,bold:true,color:'C62828'});
     const pct=new Set(spec.pctCols||[]);
     const src=spec.aoaText||spec.aoa;           // aoaText 已是屏幕文本(带单位/小数位)，直接用
     const asText=!!spec.aoaText;
     const data=src.map((row,ri)=>row.map((v,ci)=>{
-      if(ri===0) return cl(v,{bold:true,color:'FFFFFF',fill:{color:'B91C1C'},align:ci===0?'left':'center',fontSize:7.5});
+      if(ri===0) return cl(v,{bold:true,color:'FFFFFF',fill:{color:'C62828'},align:ci===0?'left':'center',fontSize:7.5});
       const txt=(ci===0||asText)?String(v==null?'':v):(pct.has(ci)?fmtPct(v):fmtNum(v));
       return cl(txt,{align:ci===0?'left':'center'});
     }));
@@ -897,7 +897,7 @@ async function exportUnitXlsx(id){
 // pctCells(可选)：总看板逐格百分比集合("r,c")；否则按 spec.pctCols 列判定。复用于表/自定义/图底数据页。
 function finPptAddTable(pptx, title, spec, pctCells){
   const s=pptx.addSlide();
-  s.addText(title,{x:0.3,y:0.25,w:12.7,h:0.5,fontFace:'微软雅黑',fontSize:18,bold:true,color:'B91C1C'});
+  s.addText(title,{x:0.3,y:0.25,w:12.7,h:0.5,fontFace:'微软雅黑',fontSize:18,bold:true,color:'C62828'});
   const cl=(t,o)=>({text:String(t),options:Object.assign({fontFace:'微软雅黑',fontSize:8,align:'center',valign:'middle'},o||{})});
   const fmtPct=v=>(v===''||v==null)?'':(v*100).toFixed(1)+'%';
   const fmtNum=v=>(v===''||v==null)?'':(typeof v==='number'?Math.round(v).toLocaleString('en-US'):String(v));
@@ -906,7 +906,7 @@ function finPptAddTable(pptx, title, spec, pctCells){
   // 单表导出同样「所见即所出」：优先用带屏幕格式(单位/小数位)的 aoaText
   const src=spec.aoaText||spec.aoa; const asText=!!spec.aoaText;
   const rows=src.map((row,ri)=>row.map((v,ci)=>{
-    if(ri===0) return cl(v,{bold:true,color:'FFFFFF',fill:{color:'B91C1C'},align:ci===0?'left':'center',fontSize:7.5});
+    if(ri===0) return cl(v,{bold:true,color:'FFFFFF',fill:{color:'C62828'},align:ci===0?'left':'center',fontSize:7.5});
     const txt=(ci===0||asText)?String(v==null?'':v):(isPct(ri,ci)?fmtPct(v):fmtNum(v));
     return cl(txt,{align:ci===0?'left':'center'});
   }));
@@ -926,7 +926,7 @@ async function exportUnitPpt(id){
     const pptx=new PptxGenJS(); pptx.defineLayout({name:'W',width:13.333,height:7.5}); pptx.layout='W';
     // 页1：图片
     const s1=pptx.addSlide();
-    s1.addText(u.title,{x:0.3,y:0.25,w:12.7,h:0.5,fontFace:'微软雅黑',fontSize:18,bold:true,color:'B91C1C'});
+    s1.addText(u.title,{x:0.3,y:0.25,w:12.7,h:0.5,fontFace:'微软雅黑',fontSize:18,bold:true,color:'C62828'});
     const url=ch.getDataURL({pixelRatio:2, backgroundColor:'#ffffff'});
     // 空图守卫(2026-09-02 全看板冒烟)：图表未渲染出像素时 dataURL 无 base64 段，PptxGenJS 会抛错——改为提示
     if(!/;base64,/.test(String(url||''))){ toast('图表尚未渲染完成，请稍后再导出','err'); return; }

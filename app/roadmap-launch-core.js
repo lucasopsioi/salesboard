@@ -3,7 +3,7 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.RoadmapLaunch = api;
 })(this, function () {
-  const ACCENT = '#B91C1C';
+  const ACCENT = '#C62828';
   const DAY = 86400000;
 
   // 'YYYY/M/D'→天序数；'YYYY/M'→当月 15 日；非法→null
@@ -98,7 +98,7 @@
     const tpl = launch.template || 'A';
     const dense = (tpl === 'B'); // 密集轴用更小字号
     const hex = (c) => String(c == null ? '' : c).replace('#', '') || '';
-    const accentHex = hex(launch.accentColor || ACCENT) || 'B91C1C';
+    const accentHex = hex(launch.accentColor || ACCENT) || 'C62828';
     const dispStyle = launch.dispStyle || 'M.D';
     const ms = (launch.milestones || []).filter(m => dNum(m.date) != null);
 

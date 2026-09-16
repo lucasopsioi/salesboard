@@ -71,7 +71,7 @@ async function refresh(){
   try{
     if(hasMain){
       m=await api.refresh();
-      if(m&&m.error){ hideLoading(); toast('刷新失败：'+m.error,'err'); return; }
+      if(m&&m.error){ hideLoading(); if(window.reportError) window.reportError('刷新数据', m.error, {label:'刷新'}); else toast('刷新失败：'+m.error,'err'); return; }
       applyMeta(m); await renderFilters(); draw(); pptMaybeRefresh();
     }
     // 库存看板底表：重读发货/成本文件夹（持久化源），重填 __sosim 并重渲消费看板（返回行数/SKU数用于提示）。
@@ -126,6 +126,7 @@ function switchView(v){
   $$('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+v));
   renderDataBar(v);
   $('#viewTitle').textContent={stockflow:'进销存数据分析',industry:'产业看板',finance:'经营分析',country:'国家看板',report:'汇总表',custom:'自定义图表',designer:'看板设计器',source:'数据源',pricing:'定价测算',pricinglib:'产品定价库',roadmap:'路线图管理',pptoutput:'PPT output',inventory:'库存管理',textout:'文字输出',audio:'产业周报',fob:'Floor FOB',forecast:'SO 推演',agentchat:'Agent 对话'}[v]||v;
+  if(v==='source'){ try{ if(typeof renderQualityCard==='function') renderQualityCard().then(()=>{ if(typeof renderDiagCard==='function') return renderDiagCard(); }).then(()=>{ if(typeof renderUserDataCard==='function') renderUserDataCard(); }).catch(()=>{}); }catch(e){} }   // 数据质量/诊断卡进页即刷新（2026-09-15）
   if(v==='pricing'&&typeof renderPricing==='function') renderPricing();
   if(v==='pricinglib'&&typeof renderPricingLib==='function') renderPricingLib();
   if(v==='roadmap'&&typeof renderRoadmap==='function') renderRoadmap();
@@ -242,10 +243,11 @@ function showNavMenu(x,y,v){
 }
 
 async function init(){
+  try{ window.ActionGuard&&window.ActionGuard.wrap(); }catch(e){}   // 补包本文件里晚定义的 refresh 等入口（错误 UX）
   try{ api.bootPhase && api.bootPhase('加载界面…'); }catch(e){}
   $$('.nav-item[data-view]').forEach(n=>n.onclick=()=>switchView(n.dataset.view));
   applyNav();
-  try{ const ver=await api.appVersion(); window.__appVer=ver||null; const el=$('#navVersion'); if(el) el.textContent = (ver&&ver.version)? ('v'+ver.version+(ver.builtAt?(' · '+ver.builtAt):'')) : '开发版'; }catch(e){}
+  try{ const ver=await api.appVersion(); window.__appVer=ver||null; const el=$('#navVersion'); if(el) el.textContent = (ver&&ver.version)? ('v'+ver.version+(ver.builtAt?(' · '+ver.builtAt):'')+(ver.commit?(' · '+ver.commit):'')) : '开发版'; }catch(e){}
   // 顶部「进销存/库存/经营/IDC 文件夹」导入按钮已移除，统一收拢到「数据源」看板的「底表来源」面板。
   // btnAnchor2 仍是进销存空状态的锚定入口，保留 anchorFolder 绑定。
   $('#btnAnchor2').onclick=anchorFolder;
@@ -303,7 +305,7 @@ async function init(){
   if(api.selftest){
     try{
       const s1=await api.sample(); applyMeta(s1); await initFilters(); await draw();
-      const opt=await api.options('country',{region:'拉美终端事业部'});
+      const opt=await api.options('country',{region:'拉美业务部'});
       const q=state.lastQuery;
       const seriesCnt = chart? chart.getOption().series.length : 0;
       const rp=await api.report({groupDim:'line',weeks:9,filters:{}});
@@ -314,7 +316,7 @@ async function init(){
         const pptx=new PptxGenJS(); pptx.defineLayout({name:'W',width:13.333,height:7.5}); pptx.layout='W';
         const sl=pptx.addSlide();
         const cell=(t,o)=>({text:String(t),options:Object.assign({fontFace:'微软雅黑',fontSize:8,align:'right'},o||{})});
-        const rows2=[[cell('系列',{bold:true,color:'FFFFFF',fill:{color:'B91C1C'},align:'left'})].concat(rp.weekLabels.map(w=>cell(w,{bold:true,color:'FFFFFF',fill:{color:'B91C1C'}})))];
+        const rows2=[[cell('系列',{bold:true,color:'FFFFFF',fill:{color:'C62828'},align:'left'})].concat(rp.weekLabels.map(w=>cell(w,{bold:true,color:'FFFFFF',fill:{color:'C62828'}})))];
         rp.rows.slice(0,3).forEach(o=>rows2.push([cell(o.key,{align:'left'})].concat(o.weekly.map(v=>cell(Math.round(v))))));
         sl.addTable(rows2,{x:0.3,y:0.8,w:12.7,autoPage:true});
         repPptOk=(await pptx.write('base64')).length>3000;
@@ -825,4 +827,17 @@ async function init(){
     }catch(e){ const m='SELFTEST_ERROR '+(e&&e.stack||e); console.error(m); try{await api.log(m);}catch(_){} }
   }
 }
+/* 用户数据每日自动备份（2026-09-15）：最近一份超过 24 小时就再备一份到 userData/backups/，静默 */
+async function userDataAutoBackup(){
+  try{
+    if(!window.UserStore||!api.userDataBackups) return;
+    const list=await api.userDataBackups(); const last=list&&list[0]?list[0].mtime:0;
+    if(Date.now()-last<24*3600*1000) return;
+    let ver=null; try{ ver=(window.__appVer&&window.__appVer.version)||null; }catch(e){}
+    const snap=window.UserStore.snapshot(localStorage,{app:ver});
+    const r=await api.userDataBackup(snap,'auto');
+    if(r&&r.ok&&api.log) api.log('info','renderer','user data auto backup '+r.name);
+  }catch(e){ try{ window.reportError&&window.reportError('用户数据自动备份',e,{silent:true}); }catch(e2){} }
+}
+setTimeout(userDataAutoBackup, 8000);
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();

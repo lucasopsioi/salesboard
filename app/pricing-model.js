@@ -12,6 +12,7 @@
   const SEED_ACCOUNTS = {
     'Telmax': { channel: 'Telmax', retailFront: 0.25, distMargin: 0, retailRebate: 0.02, jointMkt: 0.05 },
     'Riomart': { channel: 'Riomart', retailFront: 0.1, distMargin: 0, retailRebate: 0.1, jointMkt: 0.05 },
+    'Norte': { channel: 'RS', retailFront: 0.2, distMargin: 0, retailRebate: 0, jointMkt: 0.05 },
     'Casona': { channel: 'RetailKA', retailFront: 0.2, distMargin: 0.05, retailRebate: 0.05, jointMkt: 0.02 },
     'Corella': { channel: 'RetailKA', retailFront: 0.25, distMargin: 0.05, retailRebate: 0, jointMkt: 0.02 },
     'Searl': { channel: 'RetailKA', retailFront: 0.2, distMargin: 0.05, retailRebate: 0.02, jointMkt: 0.02 },
@@ -19,6 +20,7 @@
     'Plaza': { channel: 'RetailKA', retailFront: 0.15, distMargin: 0.05, retailRebate: 0.02, jointMkt: 0.02 },
     'Volt': { channel: 'RetailKA', retailFront: 0.15, distMargin: 0.05, retailRebate: 0.02, jointMkt: 0.02 },
     'Mercantil': { channel: 'RetailKA', retailFront: 0.15, distMargin: 0.05, retailRebate: 0.05, jointMkt: 0.02 },
+    'Vitrina': { channel: 'Distrimax', retailFront: 0.2, distMargin: 0.1, retailRebate: 0.02, jointMkt: 0.02 },
     'ESHOP': { channel: 'ESHOP', retailFront: 0, distMargin: 0, retailRebate: 0, jointMkt: 0.05 },
   };
   const SEED_COINVEST = { 'Casona': [{ label: '20%off', hw: 0.05 }, { label: '30%off', hw: 0.1 }, { label: '40%off', hw: 0.2 }] };

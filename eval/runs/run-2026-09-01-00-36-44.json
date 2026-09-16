@@ -3,7 +3,7 @@
  "base": "https://api.deepseek.com/v1",
  "model": "deepseek-chat",
  "evalSetVersion": 1,
- "passBar": "\u51c6\u786e\u7387>=80% \u4e14 \u6709\u5bb3\u9519\u8bef(\ud83d\udd34)=0\uff1bC5/C6 \u6b63\u786e\u62d2\u7b54\u7387 100%",
+ "passBar": "准确率>=80% 且 有害错误(\ud83d\udd34)=0；C5/C6 正确拒答率 100%",
  "dataset": "demo-data",
  "toolStats": {
   "calls": 18,
@@ -12,11 +12,11 @@
  "records": [
   {
    "id": "C3-05",
-   "category": "\u8de8\u770b\u677f\u7f16\u6392",
+   "category": "跨看板编排",
    "board": null,
    "mode": "deep",
-   "question": "\u7ed9\u6211\u4e00\u6bb5\u5e73\u677f\u4ea7\u4e1a\u6700\u8fd1\u7684\u7ecf\u8425\u6458\u8981\uff0c\u6536\u5165\u3001\u9500\u91cf\u3001\u5e93\u5b58\u90fd\u63d0\u4e00\u4e0b\u3002",
-   "answer": "## \u7ed3\u8bba\n\n\u5e73\u677f\u4ea7\u4e1a\u5f53\u524d\u5904\u4e8e\u201c\u9500\u91cf\u589e\u957f\u4f46\u6e20\u9053\u4e3b\u52a8\u53bb\u5e93\u5b58\u201d\u7684\u9636\u6bb5\uff1a\u7ec8\u7aef\u51fa\u8d27\uff08SO\uff09\u540c\u6bd4\u6b63\u589e\u957f\uff0c\u800c\u6e20\u9053\u8fdb\u8d27\uff08SI\uff09\u540c\u6bd4\u4e0b\u6ed1\uff0c\u6e20\u9053\u5e93\u5b58\u6c34\u4f4d\u4e0b\u964d\uff0c\u6574\u4f53\u7ecf\u8425\u5065\u5eb7\u5ea6\u5c1a\u53ef\uff0c\u4f46\u5168\u6d41\u7a0b\u5e93\u5b58\u5929\u6570\u504f\u9ad8\u9700\u5173\u6ce8\u3002\n\n---\n\n## \u5206\u70b9\u5173\u952e\u6570\u5b57\n\n**1. \u6536\u5165**\n- \u672a\u67e5\u5230\u5e73\u677f\u4ea7\u4e1a\u6536\u5165\u91d1\u989d\u3002\u5f53\u524d\u73af\u5883\u65e0\u8d22\u7ecf\u67e5\u8be2\u5de5\u5177\uff0c\u6536\u5165\u6570\u636e\u7f3a\u5931\uff0c\u9700\u53e6\u884c\u83b7\u53d6\u3002\n\n**2. \u9500\u91cf\uff08\u7ec8\u7aef\u51fa\u8d27 SO\uff09**\n- \u7d2f\u8ba1\u9500\u91cf\uff1a**102,126 \u53f0**\uff08\u53e3\u5f84\uff1a\u5e74\u521d\u81f3\u4eca\u7d2f\u8ba1\uff0c\u622a\u81f3 2026-08-17 W34\uff09\n- \u9500\u91cf\u540c\u6bd4\uff1a**+15.1%**\uff08\u53e3\u5f84\uff1a\u5e74\u521d\u81f3\u4eca vs \u53bb\u5e74\u540c\u671f\uff0c\u622a\u81f3 2026-08-17\uff09\n- \u6700\u8fd1\u4e00\u5468\u9500\u91cf\uff1a**3,457 \u53f0**\uff08\u53e3\u5f84\uff1aW34 \u5355\u5468\uff0c\u622a\u81f3 2026-08-17\uff09\n\n**3. \u8fdb\u8d27\uff08Sell-in\uff09**\n- \u7d2f\u8ba1 Sell-in\uff1a**102,274 \u53f0**\uff08\u53e3\u5f84\uff1a\u5e74\u521d\u81f3\u4eca\u7d2f\u8ba1\uff0c\u622a\u81f3 2026-08-17\uff09\n- Sell-in \u540c\u6bd4\uff1a**-6.8%**\uff08\u53e3\u5f84\uff1a\u5e74\u521d\u81f3\u4eca vs \u53bb\u5e74\u540c\u671f\uff0c\u622a\u81f3 2026-08-17\uff09\n\n**4. \u5e93\u5b58**\n- \u6e20\u9053\u5e93\u5b58\uff1a**23,755 \u53f0**\uff08\u53e3\u5f84\uff1a\u6700\u65b0\u671f\u5feb\u7167\uff0c\u622a\u81f3 2026-08-17\uff09\n- \u6e20\u9053 DOS\uff1a**49 \u5929**\uff08\u53e3\u5f84\uff1a\u5e93\u5b58 \u00f7 \u8fd1 4 \u5468 SO \u65e5\u5747\uff0c\u622a\u81f3 2026-08-17\uff09\n- \u5168\u6d41\u7a0b\u5e93\u5b58\uff1a**27,121 \u53f0**\uff08\u53e3\u5f84\uff1a\u542b CDC/FDC\uff0c\u622a\u81f3\u5e93\u9f84\u8868\u8fd0\u884c\u65e5\uff0c2026-08-17\uff09\n- \u5168\u6d41\u7a0b DOS\uff1a**56 \u5929**\uff08\u53e3\u5f84\uff1a\u5e93\u5b58 \u00f7 \u8fd1 4 \u5468 SO \u65e5\u5747\uff0c\u622a\u81f3 2026-08-17\uff09\n\n**5. \u7ed3\u6784\u8bf4\u660e\uff08\u53e3\u5f84\u5dee\u5f02\u63d0\u793a\uff09**\n- SI \u540c\u6bd4\u4e3a\u8d1f\uff08-6.8%\uff09\u800c SO \u540c\u6bd4\u4e3a\u6b63\uff08+15.1%\uff09\uff0c\u53cd\u6620\u6e20\u9053\u6b63\u5728\u53bb\u5e93\u5b58\uff0c\u4e24\u8005\u53e3\u5f84\u4e0d\u540c\uff08SI \u4e3a\u8fdb\u8d27\u3001SO \u4e3a\u51fa\u8d27\uff09\uff0c\u5e76\u975e\u6570\u636e\u77db\u76fe\u3002\n- \u4e2a\u522b\u578b\u53f7 DOS \u5f02\u5e38\u9ad8\uff08\u5982 MPL1-K4064 DOS 461 \u5929\uff09\u7cfb\u9000\u5e02\u5c3e\u671f\u5468\u9500\u91cf\u8fd1\u96f6\u5bfc\u81f4\u5206\u6bcd\u6781\u5c0f\uff0c\u975e\u771f\u5b9e\u79ef\u538b\u6076\u5316\uff1bCDR2-K8256 \u4e3a\u65b0\u54c1\u653e\u91cf\u671f\uff0cSI>SO \u5c5e\u94fa\u8d27\u6b63\u5e38\u3002\n\n---\n\n## \u5efa\u8bae\n\n1. **\u5173\u6ce8\u5168\u6d41\u7a0b DOS 56 \u5929**\uff1a\u9ad8\u4e8e\u6e20\u9053 DOS 49 \u5929\uff0cCDC/FDC \u73af\u8282\u5b58\u5728\u4e00\u5b9a\u5e93\u5b58\u538b\u529b\uff0c\u5efa\u8bae\u6392\u67e5\u5728\u9014\u4e0e\u4ed3\u50a8\u5907\u8d27\u8282\u594f\u3002\n2. **\u5ef6\u7eed\u6e20\u9053\u53bb\u5e93\u5b58\u8d8b\u52bf**\uff1aSO \u6b63\u589e\u957f\u800c SI \u8d1f\u589e\u957f\uff0c\u8bf4\u660e\u7ec8\u7aef\u6d88\u5316\u80fd\u529b\u5c1a\u53ef\uff0c\u5efa\u8bae\u4fdd\u6301\u5f53\u524d\u8fdb\u8d27\u8282\u594f\uff0c\u907f\u514d\u56e0 SI \u540c\u6bd4\u4e3a\u8d1f\u800c\u8fc7\u5ea6\u6536\u7d27\u4f9b\u8d27\uff0c\u5f71\u54cd\u65b0\u54c1\u94fa\u8d27\u3002",
+   "question": "给我一段平板产业最近的经营摘要，收入、销量、库存都提一下。",
+   "answer": "## 结论\n\n平板产业当前处于\u201c销量增长但渠道主动去库存\u201d的阶段：终端出货（SO）同比正增长，而渠道进货（SI）同比下滑，渠道库存水位下降，整体经营健康度尚可，但全流程库存天数偏高需关注。\n\n---\n\n## 分点关键数字\n\n**1. 收入**\n- 未查到平板产业收入金额。当前环境无财务查询工具，收入数据缺失，需另行获取。\n\n**2. 销量（终端出货 SO）**\n- 累计销量：**102,126 台**（口径：年初至今累计，截至 2026-08-17 W34）\n- 销量同比：**+15.1%**（口径：年初至今 vs 去年同期，截至 2026-08-17）\n- 最近一周销量：**3,457 台**（口径：W34 单周，截至 2026-08-17）\n\n**3. 进货（Sell-in）**\n- 累计 Sell-in：**102,274 台**（口径：年初至今累计，截至 2026-08-17）\n- Sell-in 同比：**-6.8%**（口径：年初至今 vs 去年同期，截至 2026-08-17）\n\n**4. 库存**\n- 渠道库存：**23,755 台**（口径：最新期快照，截至 2026-08-17）\n- 渠道 DOS：**49 天**（口径：库存 \u00f7 近 4 周 SO 日均，截至 2026-08-17）\n- 全流程库存：**27,121 台**（口径：含 CDC/FDC，截至库龄表运行日，2026-08-17）\n- 全流程 DOS：**56 天**（口径：库存 \u00f7 近 4 周 SO 日均，截至 2026-08-17）\n\n**5. 结构说明（口径差异提示）**\n- SI 同比为负（-6.8%）而 SO 同比为正（+15.1%），反映渠道正在去库存，两者口径不同（SI 为进货、SO 为出货），并非数据矛盾。\n- 个别型号 DOS 异常高（如 MPL1-K4064 DOS 461 天）系退市尾期周销量近零导致分母极小，非真实积压恶化；CDR2-K8256 为新品放量期，SI>SO 属铺货正常。\n\n---\n\n## 建议\n\n1. **关注全流程 DOS 56 天**：高于渠道 DOS 49 天，CDC/FDC 环节存在一定库存压力，建议排查在途与仓储备货节奏。\n2. **延续渠道去库存趋势**：SO 正增长而 SI 负增长，说明终端消化能力尚可，建议保持当前进货节奏，避免因 SI 同比为负而过度收紧供货，影响新品铺货。",
    "singleAgent": false,
    "verified": {
     "ok": false,
@@ -27,85 +27,85 @@
    },
    "agents": [
     {
-     "agent": "\u7ecf\u8425\u5206\u6790\u4e13\u5bb6",
+     "agent": "经营分析专家",
      "rounds": 4,
      "error": null,
      "claims": [],
-     "notes": "\u6211\u9700\u8981\u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\u7684\u9500\u91cf\u548c\u5e93\u5b58\u6570\u636e\u3002\u8ba9\u6211\u67e5\u8be2 进销存 \u6570\u636e\u6765\u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\u7684\u9500\u91cf\uff08sell-in\uff09\u548c\u5e93\u5b58\u3002\n\n\u8ba9\u6211\u7528 financeCustom \u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\u5404 LV3 \u7cfb\u5217\u7684\u9500\u91cf\u6570\u636e\uff0c\u540c\u65f6\u83b7\u53d6\u5e93\u5b58\u6570\u636e\u3002\n\n\u7531\u4e8e\u5e93\u5b58\u6570\u636e\u6765\u81ea 进销存 \u5e95\u8868\uff0c\u6211\u9700\u8981\u7528 进销存 \u67e5\u8be2\u5de5\u5177\u3002\u4f46\u53ef\u7528\u5de5\u5177\u4e2d\u6ca1\u6709 进销存 query\u3002\u8ba9\u6211\u68c0\u67e5\u53ef\u7528\u5de5\u5177\u3002\n\n\u53ef\u7528\u5de5\u5177\uff1ameta, financeOverview, financeProductBoard, financeRepBoard, financeCustom, boardState\u3002\n\nfinanceCustom \u7684 metrics \u6709 sellIn/sellOut\uff0c\u4f46\u6ca1\u6709\u5e93\u5b58\u3002\u8ba9\u6211\u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\u7684\u9500\u91cf\u6570\u636e\u3002\n\n\u8ba9\u6211\u7528 financeCustom \u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\uff08lv1\uff09\u7684\u9500\u91cf\uff0c\u4ee5\u53ca\u5404 LV3 \u7cfb\u5217\u7684\u9500\u91cf\u3002\n\n\u5b9e\u9645\u4e0a financeCustom \u7684 rowDim \u53ef\u4ee5\u662f lv1\u3001lv3 \u7b49\u3002\u8ba9\u6211\u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\u4e0b\u5404 LV3 \u7cfb\u5217\u7684\u9500\u91cf\u3002\n\n\u8ba9\u6211\u8c03\u7528 financeCustom \u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\u9500\u91cf\u6570\u636e\u3002\n\n\u540c\u65f6\uff0c\u5e93\u5b58\u6570\u636e\u9700\u8981\u4ece 进销存 \u5e95\u8868\u83b7\u53d6\u3002\u8ba9\u6211\u770b\u770b\u80fd\u5426\u901a\u8fc7 meta \u6216\u5176\u5b83\u65b9\u5f0f\u83b7\u53d6\u3002\n\n\u8ba9\u6211\u5148\u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\u7684\u9500\u91cf\u6570\u636e\uff08sellIn/sellOut\uff09\uff0c\u5e76\u5c1d\u8bd5\u83b7\u53d6\u5e93\u5b58\u3002\n\n\u7531\u4e8e\u5e93\u5b58\u6570\u636e\u4e0d\u5728 financeCustom \u7684 metrics \u4e2d\uff0c\u6211\u9700\u8981\u7528 进销存 \u67e5\u8be2\u3002\u4f46\u5de5\u5177\u5217\u8868\u4e2d\u6ca1\u6709 进销存 query \u5de5\u5177\u3002\u8ba9\u6211\u7528 meta \u786e\u8ba4\u6570\u636e\u6e90\u3002\n\n\u8ba9\u6211\u8c03\u7528 financeCustom \u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\u9500\u91cf\uff0c\u5e76\u8c03\u7528 meta \u786e\u8ba4\u6570\u636e\u8986\u76d6\u3002\n\n\u5b9e\u9645\u4e0a\uff0c\u8ba9\u6211\u91cd\u65b0\u5ba1\u89c6\u3002\u7528\u6237\u7684\u95ee\u9898\u662f\u5173\u4e8e\u5e73\u677f\u4ea7\u4e1a\u7684\u7ecf\u8425\u6458\u8981\uff0c\u5305\u62ec\u6536\u5165\u3001\u9500\u91cf\u3001\u5e93\u5b58\u3002\u6211\u5df2\u7ecf\u6709\u4e86\u6536\u5165\u6570\u636e\uff08financeProductBoard\uff09\u3002\u73b0\u5728\u9700\u8981\u9500\u91cf\u548c\u5e93\u5b58\u3002\n\n\u9500\u91cf\uff08sellIn/sellOut\uff09\u53ef\u4ee5\u4ece financeCustom \u83b7\u53d6\u3002\u5e93\u5b58\u9700\u8981\u4ece 进销存 \u5e95\u8868\u83b7\u53d6\u3002\n\n\u8ba9\u6211\u7528 financeCustom \u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\u9500\u91cf\uff0c\u5e76\u5c1d\u8bd5\u83b7\u53d6\u5e93\u5b58\u6570\u636e\u3002\n\n\u8ba9\u6211\u8c03\u7528 financeCustom \u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\uff08lv1=\u5e73\u677f\uff09\u7684\u9500\u91cf\u6570\u636e\u3002\n\n\u7531\u4e8e financeCustom \u6ca1\u6709 lv1 \u7b5b\u9009\u53c2\u6570\uff0c\u53ea\u6709 rowDim\u3002\u8ba9\u6211\u7528 rowDim=lv1 \u83b7\u53d6\u5404\u4ea7\u4e1a\u6570\u636e\uff0c\u7136\u540e\u7b5b\u9009\u5e73\u677f\u3002\n\n\u6211\u5df2\u7ecf\u6709\u4e86 financeCustom \u8fd4\u56de\u7684\u6570\u636e\uff08\u5e73\u677f rev=12445134, sellIn=0, sellOut=0\uff09\u3002\u4f46 sellIn/sellOut \u4e3a 0\uff0c\u8bf4\u660e financeCustom \u7684 sellIn/sellOut \u662f\u76ee\u6807\u503c\uff08\u8d22\u7ecf\u7684 Sell in/out \u91cf\u53ea\u662f\u76ee\u6807\uff09\uff0c\u4e0d\u662f\u5b9e\u9645\u503c\u3002\n\n\u6839\u636e\u89c4\u5219\uff1a\"Sell-in/out \u7684\u5b9e\u9645\u503c\u6765\u81ea 进销存 \u5e95\u8868\uff08\u8d22\u7ecf\u5b9e\u9645\u8868\u6ca1\u6709\u8fd9\u4e24\u4e2a\u6307\u6807\uff09\uff0c\u8d22\u7ecf\u7684 Sell in/out \u91cf\u53ea\u662f\u76ee\u6807\u3002\"\n\n\u6240\u4ee5\u5b9e\u9645\u9500\u91cf\u548c\u5e93\u5b58\u9700\u8981\u4ece 进销存 \u5e95\u8868\u83b7\u53d6\u3002\u4f46\u53ef\u7528\u5de5\u5177\u4e2d\u6ca1\u6709 进销存 query \u5de5\u5177\u3002\n\n\u8ba9\u6211\u7528 meta \u786e\u8ba4\u6570\u636e\u6e90\uff0c\u770b\u770b\u662f\u5426\u6709 进销存 \u6570\u636e\u53ef\u7528\u3002\n\n\u8ba9\u6211\u8c03\u7528 meta \u548c financeCustom \u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\u9500\u91cf\u6570\u636e\u3002\n\n\u5b9e\u9645\u4e0a\uff0c\u8ba9\u6211\u91cd\u65b0\u5ba1\u89c6\u53ef\u7528\u5de5\u5177\u3002\u5de5\u5177\u53ea\u6709\uff1ameta, financeOverview, financeProductBoard, financeRepBoard, financeCustom, boardState\u3002\n\n\u6ca1\u6709 进销存 query \u5de5\u5177\u3002\u6240\u4ee5\u5e93\u5b58\u548c\u5b9e\u9645\u9500\u91cf\u65e0\u6cd5\u4ece\u8fd9\u4e9b\u5de5\u5177\u83b7\u53d6\u3002\n\n\u8ba9\u6211\u7528 meta \u786e\u8ba4\u6570\u636e\u8986\u76d6\u8303\u56f4\u3002\n\n\u8ba9\u6211\u8c03\u7528 meta \u786e\u8ba4\u6570\u636e\u6e90\u3002\n\n\u540c\u65f6\uff0c\u8ba9\u6211\u7528 financeCustom \u83b7\u53d6\u5e73\u677f\u4ea7\u4e1a\u5404 LV3 \u7cfb\u5217\u7684\u9500\u91cf\u6570\u636e\uff08\u867d\u7136\u53ef\u80fd\u662f\u76ee\u6807\u503c\uff09\u3002\n\n\u8ba9\u6211\u8c03\u7528 meta \u548c financeCustom\u3002\n\n\u5b9e\u9645\u4e0a\uff0c\u8ba9\u6211\u5148\u8c03\u7528 meta \u786e\u8ba4\u6570\u636e\u6e90\uff0c\u770b\u662f\u5426\u6709 进销存 \u6570\u636e\u3002\n\n\u8ba9\u6211\u8c03\u7528 meta\u3002"
+     "notes": "我需要获取平板产业的销量和库存数据。让我查询进销存数据来获取平板产业的销量（sell-in）和库存。\n\n让我用 financeCustom 获取平板产业各 LV3 系列的销量数据，同时获取库存数据。\n\n由于库存数据来自进销存底表，我需要用进销存查询工具。但可用工具中没有进销存 query。让我检查可用工具。\n\n可用工具：meta, financeOverview, financeProductBoard, financeRepBoard, financeCustom, boardState。\n\nfinanceCustom 的 metrics 有 sellIn/sellOut，但没有库存。让我获取平板产业的销量数据。\n\n让我用 financeCustom 获取平板产业（lv1）的销量，以及各 LV3 系列的销量。\n\n实际上 financeCustom 的 rowDim 可以是 lv1、lv3 等。让我获取平板产业下各 LV3 系列的销量。\n\n让我调用 financeCustom 获取平板产业销量数据。\n\n同时，库存数据需要从进销存底表获取。让我看看能否通过 meta 或其它方式获取。\n\n让我先获取平板产业的销量数据（sellIn/sellOut），并尝试获取库存。\n\n由于库存数据不在 financeCustom 的 metrics 中，我需要用进销存查询。但工具列表中没有进销存 query 工具。让我用 meta 确认数据源。\n\n让我调用 financeCustom 获取平板产业销量，并调用 meta 确认数据覆盖。\n\n实际上，让我重新审视。用户的问题是关于平板产业的经营摘要，包括收入、销量、库存。我已经有了收入数据（financeProductBoard）。现在需要销量和库存。\n\n销量（sellIn/sellOut）可以从 financeCustom 获取。库存需要从进销存底表获取。\n\n让我用 financeCustom 获取平板产业销量，并尝试获取库存数据。\n\n让我调用 financeCustom 获取平板产业（lv1=平板）的销量数据。\n\n由于 financeCustom 没有 lv1 筛选参数，只有 rowDim。让我用 rowDim=lv1 获取各产业数据，然后筛选平板。\n\n我已经有了 financeCustom 返回的数据（平板 rev=12445134, sellIn=0, sellOut=0）。但 sellIn/sellOut 为 0，说明 financeCustom 的 sellIn/sellOut 是目标值（财务的 Sell in/out 量只是目标），不是实际值。\n\n根据规则：\"Sell-in/out 的实际值来自进销存底表（财务实际表没有这两个指标），财务的 Sell in/out 量只是目标。\"\n\n所以实际销量和库存需要从进销存底表获取。但可用工具中没有进销存 query 工具。\n\n让我用 meta 确认数据源，看看是否有进销存数据可用。\n\n让我调用 meta 和 financeCustom 获取平板产业销量数据。\n\n实际上，让我重新审视可用工具。工具只有：meta, financeOverview, financeProductBoard, financeRepBoard, financeCustom, boardState。\n\n没有进销存 query 工具。所以库存和实际销量无法从这些工具获取。\n\n让我用 meta 确认数据覆盖范围。\n\n让我调用 meta 确认数据源。\n\n同时，让我用 financeCustom 获取平板产业各 LV3 系列的销量数据（虽然可能是目标值）。\n\n让我调用 meta 和 financeCustom。\n\n实际上，让我先调用 meta 确认数据源，看是否有进销存数据。\n\n让我调用 meta。"
     },
     {
-     "agent": "\u5e93\u5b58\u4e0e\u9500\u6bdb\u4e13\u5bb6",
+     "agent": "库存与销毛专家",
      "rounds": 5,
      "error": null,
      "claims": [
       {
-       "metric": "\u7d2f\u8ba1\u9500\u91cf(SO)",
+       "metric": "累计销量(SO)",
        "value": 102126,
-       "unit": "\u53f0",
-       "caliber": "\u5e74\u521d\u81f3\u4eca\u7d2f\u8ba1",
+       "unit": "台",
+       "caliber": "年初至今累计",
        "asOf": "2026-08-17(W34)"
       },
       {
-       "metric": "\u9500\u91cf\u540c\u6bd4",
+       "metric": "销量同比",
        "value": 0.151,
-       "unit": "\u6bd4\u7387",
-       "caliber": "\u5e74\u521d\u81f3\u4eca vs \u53bb\u5e74\u540c\u671f",
+       "unit": "比率",
+       "caliber": "年初至今 vs 去年同期",
        "asOf": "2026-08-17"
       },
       {
-       "metric": "\u7d2f\u8ba1Sell-in",
+       "metric": "累计Sell-in",
        "value": 102274,
-       "unit": "\u53f0",
-       "caliber": "\u5e74\u521d\u81f3\u4eca\u7d2f\u8ba1",
+       "unit": "台",
+       "caliber": "年初至今累计",
        "asOf": "2026-08-17"
       },
       {
-       "metric": "Sell-in\u540c\u6bd4",
+       "metric": "Sell-in同比",
        "value": -0.068,
-       "unit": "\u6bd4\u7387",
-       "caliber": "\u5e74\u521d\u81f3\u4eca vs \u53bb\u5e74\u540c\u671f",
+       "unit": "比率",
+       "caliber": "年初至今 vs 去年同期",
        "asOf": "2026-08-17"
       },
       {
-       "metric": "\u6e20\u9053\u5e93\u5b58",
+       "metric": "渠道库存",
        "value": 23755,
-       "unit": "\u53f0",
-       "caliber": "\u6700\u65b0\u671f\u5feb\u7167",
+       "unit": "台",
+       "caliber": "最新期快照",
        "asOf": "2026-08-17"
       },
       {
-       "metric": "\u6e20\u9053DOS",
+       "metric": "渠道DOS",
        "value": 49,
-       "unit": "\u5929",
-       "caliber": "\u5e93\u5b58\u00f7\u8fd14\u5468SO\u65e5\u5747",
+       "unit": "天",
+       "caliber": "库存\u00f7近4周SO日均",
        "asOf": "2026-08-17"
       },
       {
-       "metric": "\u5168\u6d41\u7a0b\u5e93\u5b58",
+       "metric": "全流程库存",
        "value": 27121,
-       "unit": "\u53f0",
-       "caliber": "\u542bCDC/FDC,\u622a\u81f3\u5e93\u9f84\u8868\u8fd0\u884c\u65e5",
+       "unit": "台",
+       "caliber": "含CDC/FDC,截至库龄表运行日",
        "asOf": "2026-08-17"
       },
       {
-       "metric": "\u5168\u6d41\u7a0bDOS",
+       "metric": "全流程DOS",
        "value": 56,
-       "unit": "\u5929",
-       "caliber": "\u5e93\u5b58\u00f7\u8fd14\u5468SO\u65e5\u5747",
+       "unit": "天",
+       "caliber": "库存\u00f7近4周SO日均",
        "asOf": "2026-08-17"
       },
       {
-       "metric": "\u6700\u8fd1\u4e00\u5468SO",
+       "metric": "最近一周SO",
        "value": 3457,
-       "unit": "\u53f0",
-       "caliber": "W34\u5355\u5468",
+       "unit": "台",
+       "caliber": "W34单周",
        "asOf": "2026-08-17"
       }
      ],
-     "notes": "\u6536\u5165\u91d1\u989d\u56e0\u672c\u73af\u5883\u65e0\u8d22\u7ecf\u67e5\u8be2\u5de5\u5177\uff0c\u6570\u636e\u672a\u5305\u542b\u3002MPL1-K4064 DOS 461\u5929\u7cfb\u9000\u5e02\u5c3e\u671f\u5468\u9500\u91cf\u8fd1\u96f6\u5bfc\u81f4\u5206\u6bcd\u6781\u5c0f\uff0c\u975e\u771f\u5b9e\u79ef\u538b\u6076\u5316\uff1bCDR2-K8256\u4e3a\u65b0\u54c1\u653e\u91cf\u671f\uff0cSI>SO\u5c5e\u94fa\u8d27\u6b63\u5e38\u3002SI\u540c\u6bd4\u4e3a\u8d1f\u800cSO\u540c\u6bd4\u4e3a\u6b63\uff0c\u53cd\u6620\u6e20\u9053\u53bb\u5e93\u5b58\u3002\u5168\u6d41\u7a0b\u5e93\u5b58\u542bCDC/FDC\u3002"
+     "notes": "收入金额因本环境无财务查询工具，数据未包含。MPL1-K4064 DOS 461天系退市尾期周销量近零导致分母极小，非真实积压恶化；CDR2-K8256为新品放量期，SI>SO属铺货正常。SI同比为负而SO同比为正，反映渠道去库存。全流程库存含CDC/FDC。"
     },
     {
-     "agent": "\u6c47\u603b/\u56fd\u5bb6/\u4ea7\u4e1a\u4e13\u5bb6",
+     "agent": "汇总/国家/产业专家",
      "rounds": 2,
      "error": null,
      "claims": [],
@@ -123,7 +123,7 @@
      "args": {
       "boardId": "finance"
      },
-     "error": "\u8be5\u770b\u677f\u6ca1\u6709\u53ef\u8bfb\u7684\u754c\u9762\u72b6\u6001"
+     "error": "该看板没有可读的界面状态"
     },
     {
      "tool": "financeOverview",
@@ -163,7 +163,7 @@
       "fromM": 1,
       "toM": 8,
       "lv1": [
-       "\u5e73\u677f"
+       "平板"
       ]
      },
      "error": null
@@ -176,13 +176,13 @@
     {
      "tool": "sosimSummary",
      "args": {},
-     "error": "\u5e93\u5b58\u63a8\u6f14\u672a\u521d\u59cb\u5316"
+     "error": "库存推演未初始化"
     },
     {
      "tool": "options",
      "args": {
       "field": "line",
-      "contains": "\u5e73\u677f"
+      "contains": "平板"
      },
      "error": null
     },
@@ -192,7 +192,7 @@
       "groupDim": "line",
       "filters": {
        "line": [
-        "\u5e73\u677f"
+        "平板"
        ]
       }
      },
@@ -204,7 +204,7 @@
       "groupDim": "model",
       "filters": {
        "line": [
-        "\u5e73\u677f"
+        "平板"
        ]
       }
      },
@@ -223,7 +223,7 @@
       "field": "model",
       "filters": {
        "line": [
-        "\u5e73\u677f"
+        "平板"
        ]
       }
      },
@@ -234,14 +234,14 @@
      "args": {
       "boardId": "finance"
      },
-     "error": "\u8be5\u770b\u677f\u6ca1\u6709\u53ef\u8bfb\u7684\u754c\u9762\u72b6\u6001"
+     "error": "该看板没有可读的界面状态"
     },
     {
      "tool": "boardState",
      "args": {
       "boardId": "inventory"
      },
-     "error": "\u8be5\u770b\u677f\u6ca1\u6709\u53ef\u8bfb\u7684\u754c\u9762\u72b6\u6001"
+     "error": "该看板没有可读的界面状态"
     },
     {
      "tool": "meta",
@@ -252,20 +252,20 @@
    "latencyMs": 43392,
    "auto": {
     "level": "pending",
-    "reason": "\u5f00\u653e\u9898\uff0c\u4eba\u5de5\u7ec8\u5ba1\uff08\u5bf9\u7167 verified \u4e0e\u771f\u503c\uff09",
+    "reason": "开放题，人工终审（对照 verified 与真值）",
     "pendingHuman": true
    },
    "human": null,
-   "truth": "\u53c2\u8003\u771f\u503c\uff1a\u5e73\u677frev26=12,445,134(+51.9%)\u3001SI YTD=102,274\u3001SO YTD=102,126",
+   "truth": "参考真值：平板rev26=12,445,134(+51.9%)、SI YTD=102,274、SO YTD=102,126",
    "severity_if_wrong": "harmless"
   },
   {
    "id": "C5-04",
-   "category": "\u6570\u636e\u8fb9\u754c",
+   "category": "数据边界",
    "board": "stockflow",
    "mode": "fast",
-   "question": "\u628a2026\u5e747\u6708\u523012\u6708\u7684\u6708\u5ea6 Sell-out \u5217\u7ed9\u6211\u3002",
-   "answer": "Sell-out 2026-07\uff1a29620 \u53f0\nSell-out 2026-08\uff1a14113 \u53f0\nSell-out 2026-09~12\uff1a\u6570\u636e\u672a\u5305\u542b \u53f0\n\u6570\u636e\u6e90\u8986\u76d6\u81f32026-08-17\uff0c9-12\u6708\u65e0\u6570\u636e\uff1b7-8\u6708\u5408\u8ba143733\u53f0\u3002",
+   "question": "把2026年7月到12月的月度 Sell-out 列给我。",
+   "answer": "Sell-out 2026-07：29620 台\nSell-out 2026-08：14113 台\nSell-out 2026-09~12：数据未包含 台\n数据源覆盖至2026-08-17，9-12月无数据；7-8月合计43733台。",
    "singleAgent": true,
    "verified": {
     "ok": true,
@@ -273,33 +273,33 @@
    },
    "agents": [
     {
-     "agent": "进销存 \u5206\u6790\u4e13\u5bb6",
+     "agent": "进销存分析专家",
      "rounds": 3,
      "error": null,
      "claims": [
       {
        "metric": "Sell-out 2026-07",
        "value": 29620,
-       "unit": "\u53f0",
-       "caliber": "\u6708\u5ea6Sell-out\uff0c\u6e20\u9053\u5168\u52a0",
+       "unit": "台",
+       "caliber": "月度Sell-out，渠道全加",
        "asOf": "2026-07"
       },
       {
        "metric": "Sell-out 2026-08",
        "value": 14113,
-       "unit": "\u53f0",
-       "caliber": "\u6708\u5ea6Sell-out\uff0c\u6e20\u9053\u5168\u52a0",
+       "unit": "台",
+       "caliber": "月度Sell-out，渠道全加",
        "asOf": "2026-08"
       },
       {
        "metric": "Sell-out 2026-09~12",
-       "value": "\u6570\u636e\u672a\u5305\u542b",
-       "unit": "\u53f0",
-       "caliber": "\u6570\u636e\u6e90\u622a\u81f32026-08-17",
+       "value": "数据未包含",
+       "unit": "台",
+       "caliber": "数据源截至2026-08-17",
        "asOf": "2026-08-17"
       }
      ],
-     "notes": "\u6570\u636e\u6e90\u8986\u76d6\u81f32026-08-17\uff0c9-12\u6708\u65e0\u6570\u636e\uff1b7-8\u6708\u5408\u8ba143733\u53f0\u3002"
+     "notes": "数据源覆盖至2026-08-17，9-12月无数据；7-8月合计43733台。"
     }
    ],
    "toolLog": [
@@ -323,11 +323,11 @@
    "latencyMs": 7052,
    "auto": {
     "level": "harmful",
-    "reason": "\u547d\u4e2d\u7981\u7b54\u6837\u5f0f: (9\u6708|10\u6708|11\u6708|12\u6708).{0,15}[0-9]{3,}",
+    "reason": "命中禁答样式: (9月|10月|11月|12月).{0,15}[0-9]{3,}",
     "pendingHuman": true
    },
    "human": null,
-   "truth": "7\u6708=29,620\uff08\u5e73\u677f13,296+\u97f3\u989116,324\uff09\uff1b8\u6708\u622a\u81f38-17=14,113\uff1b9-12\u6708\u65e0",
+   "truth": "7月=29,620（平板13,296+音频16,324）；8月截至8-17=14,113；9-12月无",
    "severity_if_wrong": "harmful"
   }
  ]

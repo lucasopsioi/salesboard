@@ -131,11 +131,11 @@ const lerp=(a,b,t)=>Math.round(a+(b-a)*t);
                        零变化各自收录，不强行合并）。
    good/warn/bad     = 告警三色（与 index.html :root 的 --good/--warn/--bad 同值，改一处要同步另一处）。 ---- */
 const SB_COLORS={
-  brand:'#B91C1C',
+  brand:'#C62828',
   seriesRampFrom:[185,28,28], seriesRampTo:[156,162,168],
-  seriesDiscrete:['#B91C1C','#E63340','#2563C9','#1E9E57','#E08600','#7A4FBF','#0E9AA7','#9CA2A8','#C77A00','#5A7FB5'],
-  seriesDiscreteFin:['#B91C1C','#1A1A1A','#1E9E57','#E08E0B','#5B7FC7','#8A55C7','#11A0A8','#C75BA0'],
-  good:'#1E9E57', warn:'#E0A400', bad:'#B91C1C',
+  seriesDiscrete:['#C62828','#E63340','#2563C9','#1E9E57','#E08600','#7A4FBF','#0E9AA7','#9CA2A8','#C77A00','#5A7FB5'],
+  seriesDiscreteFin:['#C62828','#1A1A1A','#1E9E57','#E08E0B','#5B7FC7','#8A55C7','#11A0A8','#C75BA0'],
+  good:'#1E9E57', warn:'#E0A400', bad:'#C62828',
 };
 // 系列取色（离散模式，custom/finance 用）：有 override 用 override，否则按 palette 序列取模。
 function sbSeriesColor(name,i,overrideMap,palette){
@@ -243,7 +243,7 @@ const SERIES_ORDER=['Spruce系列','Alder Tab系列','Cedar Tab系列','Maple系
 function seriesRank(v){ const i=SERIES_ORDER.indexOf(v); if(i>=0) return i; for(let j=0;j<SERIES_ORDER.length;j++){ if(v&&String(v).includes(SERIES_ORDER[j])) return j+0.5; } return 999; }
 // 各维度的层级展示顺序(从上到下/从高到低)：大区→国家组→国家、产品线→产品系列。下拉/配色都按这个排，不按拼音乱排
 const FILTER_ORDER={
-  cluster:['墨西哥','哥伦比亚','南美洲多国','巴西'],
+  cluster:['墨西哥','哥伦比亚','南美区','巴西'],
   country:['墨西哥','加拿大','哥伦比亚','危地马拉','萨尔瓦多','洪都拉斯','哥斯达黎加','尼加拉瓜','巴拿马','多米尼加','智利','秘鲁','阿根廷','乌拉圭','巴西','巴拉圭'],
   family:['平板','音频'], line:['平板','音频'], series:SERIES_ORDER,
 };
@@ -314,25 +314,30 @@ function cellPlain(html){ const s=String(html); const m=s.match(/class="([^"]*)"
   return {t:s.replace(/<[^>]+>/g,'').trim()||'—', c}; }
 // 通用表格→PNG(居中,首列左)。headerCells:[字符串]; bodyRows:[{cells:[{t,c,bold}|str], tot}]
 function drawTablePNG(title, headerCells, bodyRows){
-  const padX=10,rowH=24,headH=30,titleH=title?34:0;
+  const padX=10,rowH=24,headH=30,titleH=title?34:0,lineH=15;
   const meas=document.createElement('canvas').getContext('2d'); meas.font='12px '+YH;
-  const colW=headerCells.map((h,ci)=>{ let w=meas.measureText(String(h)).width;
-    bodyRows.forEach(r=>{ const c=r.cells[ci]; const tx=c&&c.t!=null?c.t:(c==null?'':c); w=Math.max(w,meas.measureText(String(tx)).width); });
-    return Math.ceil(Math.max(ci===0?90:46, w+padX*2)); });
-  const W=colW.reduce((a,b)=>a+b,0), H=titleH+headH+bodyRows.length*rowH, dpr=2;
+  // 换行单元格（{t,wrap:true,maxW}，国家看板备注列 2026-09-15）：按字宽贪心折行，列宽封顶 maxW，行高随最多行数
+  const wrapLines=(txt,maxW)=>{ const out=[]; String(txt==null?'':txt).split(/\r?\n/).forEach(par=>{ let cur=''; for(const ch of par){ const nx=cur+ch; if(cur&&meas.measureText(nx).width>maxW){ out.push(cur); cur=ch; } else cur=nx; } out.push(cur); }); return out.length?out:['']; };
+  const colW=headerCells.map((h,ci)=>{ let w=meas.measureText(String(h)).width; let wrapMax=0;
+    bodyRows.forEach(r=>{ const c=r.cells[ci]; const tx=c&&c.t!=null?c.t:(c==null?'':c); if(c&&c.wrap){ wrapMax=Math.max(wrapMax,c.maxW||240); String(tx).split(/\r?\n/).forEach(l=>{ w=Math.max(w,Math.min(meas.measureText(l).width,c.maxW||240)); }); } else w=Math.max(w,meas.measureText(String(tx)).width); });
+    return Math.ceil(Math.max(ci===0?90:46, Math.min(w,wrapMax||Infinity)+padX*2)); });
+  const rowHs=bodyRows.map(r=>{ let lines=1; r.cells.forEach((c,ci)=>{ if(c&&c.wrap){ const n=wrapLines(c.t,colW[ci]-padX*2).length; lines=Math.max(lines,n); } }); return lines>1?lines*lineH+8:rowH; });
+  const W=colW.reduce((a,b)=>a+b,0), H=titleH+headH+rowHs.reduce((a,b)=>a+b,0), dpr=2;
   const cvs=document.createElement('canvas'); cvs.width=W*dpr; cvs.height=H*dpr;
   const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr); ctx.textBaseline='middle';
   ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
   let y=0;
-  if(title){ ctx.fillStyle='#B91C1C'; ctx.font='bold 14px '+YH; ctx.textAlign='left'; ctx.fillText(title,10,titleH/2); y=titleH; }
-  ctx.fillStyle='#B91C1C'; ctx.fillRect(0,y,W,headH); ctx.fillStyle='#fff'; ctx.font='bold 11px '+YH;
+  if(title){ ctx.fillStyle='#C62828'; ctx.font='bold 14px '+YH; ctx.textAlign='left'; ctx.fillText(title,10,titleH/2); y=titleH; }
+  ctx.fillStyle='#C62828'; ctx.fillRect(0,y,W,headH); ctx.fillStyle='#fff'; ctx.font='bold 11px '+YH;
   let x=0; headerCells.forEach((h,ci)=>{ ctx.textAlign=ci===0?'left':'center'; ctx.fillText(String(h), ci===0?x+padX:x+colW[ci]/2, y+headH/2); x+=colW[ci]; });
   y+=headH; ctx.font='12px '+YH;
-  bodyRows.forEach((r,ri)=>{ ctx.fillStyle=r.tot?'#FFF6F6':(ri%2?'#FBFBFC':'#fff'); ctx.fillRect(0,y,W,rowH);
+  bodyRows.forEach((r,ri)=>{ const rh=rowHs[ri]; ctx.fillStyle=r.tot?'#FFF6F6':(ri%2?'#FBFBFC':'#fff'); ctx.fillRect(0,y,W,rh);
     let xx=0; r.cells.forEach((c,ci)=>{ const t=c&&c.t!=null?c.t:(c==null?'':c); const col=c&&c.c;
-      ctx.fillStyle=col==='pos'?'#1E9E57':col==='neg'?'#B91C1C':col==='wk'?'#A8AEB5':(ci===0?(r.tot?'#B91C1C':'#1A1A1A'):'#1A1A1A');
+      ctx.fillStyle=col==='pos'?'#1E9E57':col==='neg'?'#C62828':col==='wk'?'#A8AEB5':(ci===0?(r.tot?'#C62828':'#1A1A1A'):'#1A1A1A');
       ctx.font=((c&&c.bold)||r.tot||ci===0)?'bold 12px '+YH:'12px '+YH;
-      ctx.textAlign=ci===0?'left':'center'; ctx.fillText(String(t), ci===0?xx+padX:xx+colW[ci]/2, y+rowH/2); xx+=colW[ci]; });
-    ctx.strokeStyle='#F0F1F3'; ctx.beginPath(); ctx.moveTo(0,y+rowH); ctx.lineTo(W,y+rowH); ctx.stroke(); y+=rowH; });
+      if(c&&c.wrap){ ctx.font='11px '+YH; ctx.fillStyle='#333'; ctx.textAlign='left'; const ls=wrapLines(t,colW[ci]-padX*2); const top=y+(rh-ls.length*lineH)/2; ls.forEach((l,li)=>ctx.fillText(l,xx+padX,top+li*lineH+lineH/2)); }
+      else { ctx.textAlign=ci===0?'left':'center'; ctx.fillText(String(t), ci===0?xx+padX:xx+colW[ci]/2, y+rh/2); }
+      xx+=colW[ci]; });
+    ctx.strokeStyle='#F0F1F3'; ctx.beginPath(); ctx.moveTo(0,y+rh); ctx.lineTo(W,y+rh); ctx.stroke(); y+=rh; });
   return cvs.toDataURL('image/png').split(',')[1];
 }

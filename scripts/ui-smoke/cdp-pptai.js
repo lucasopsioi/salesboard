@@ -71,7 +71,7 @@ if (process.argv.indexOf('--prep') >= 0) { prep().then(() => process.exit(0)); }
   console.log('   选中: ' + JSON.stringify(K));
 
   // Q4 真调模型改这个元素
-  await ev("(function(){ const t=document.getElementById('pdAiInput'); t.value='把这个标题改成Acme红 B91C1C，字号调大到 36'; return 1; })()");
+  await ev("(function(){ const t=document.getElementById('pdAiInput'); t.value='把这个标题改成Acme红 C62828，字号调大到 36'; return 1; })()");
   await ev("document.getElementById('pdAiRun').click(); 1");
   let after = null;
   for (let i = 0; i < 60; i++) {
@@ -84,7 +84,7 @@ if (process.argv.indexOf('--prep') >= 0) { prep().then(() => process.exit(0)); }
     + " return JSON.stringify({color:(el&&el.style||{}).color, fontSize:(el&&el.style||{}).fontSize, text:String((el||{}).text||'').slice(0,24), log:log.slice(-260)}); })()");
   try { after = JSON.parse(res.v); } catch (e) {}
   console.log('   改后: ' + JSON.stringify(after));
-  ok('Q4 元素颜色被改成 B91C1C', after && String(after.color || '').toUpperCase() === 'B91C1C', JSON.stringify(after));
+  ok('Q4 元素颜色被改成 C62828', after && String(after.color || '').toUpperCase() === 'C62828', JSON.stringify(after));
   ok('Q4 字号被调大', after && +after.fontSize >= 30, String(after && after.fontSize));
   ok('Q4 文字没被顺手改掉', after && /销售团队/.test(after.text || ''), after && after.text);
   ok('Q4 进展日志里有「已应用」', /已应用/.test((after && after.log) || ''), (after && after.log || '').slice(-120));

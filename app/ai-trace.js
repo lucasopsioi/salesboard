@@ -24,6 +24,7 @@
     if (!rec || !e || !e.type) return;
     const t = Date.now() - rec.t0;
     switch (e.type) {
+      case 'intent': rec.intent = { source: e.source, kind: e.kind, dim: e.dim, llm: !!e.llm, ms: e.ms || 0, error: e.error || null }; break;   // 意图识别三层（2026-09-15）
       case 'understand': rec.understand = { from: String(e.from || '').slice(0, 200), to: String(e.to || '').slice(0, 300), carried: e.carried || [] }; break;
       case 'planner': rec.plan = { standalone: String(e.standalone || '').slice(0, 300), tasks: (e.tasks || []).map(x => ({ agent: x.agent, label: x.label })) }; break;
       case 'plan': if (!rec.plan) rec.plan = { tasks: (e.tasks || []).map(a => ({ agent: a })) }; break;

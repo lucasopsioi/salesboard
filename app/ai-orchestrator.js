@@ -1026,6 +1026,32 @@
     if (typeof window !== 'undefined' && window.ConclusionCheck) return window.ConclusionCheck;
     try { return require('./conclusion-check.js'); } catch (e) { return null; }
   }
+  function _DC() {
+    if (typeof window !== 'undefined' && window.DerivedCore) return window.DerivedCore;
+    try { return require('./derived-core.js'); } catch (e) { return null; }
+  }
+  function _IC() {
+    if (typeof window !== 'undefined' && window.IntentCore) return window.IntentCore;
+    try { return require('./intent-core.js'); } catch (e) { return null; }
+  }
+  /* 意图识别（2026-09-15 里程碑 8）：正则快速路径 → 没把握问一次小模型（固定 JSON 结构）→ 代码校验/合并。
+     产品/国家名单来自 optionsDirect（本地 IPC，不占工具预算）。任何一步失败都退回纯正则，永不阻塞主流程。 */
+  const INTENT = { llm: true };   // 开关：单测用假 chat 数调用次数时关掉（O.INTENT.llm=false）；线上/评测默认开
+  async function resolveIntent(qIntent, deps, opt) {
+    const IC = _IC(), CC = _CC(), AC = _AC();
+    const ctx = { products: [], countries: [] };
+    try { if (deps && deps.optionsDirect) { const op = await deps.optionsDirect('product'); ctx.products = Array.isArray(op) ? op : ((op && (op['取值'] || op.values || op.list)) || []); } } catch (e) {}
+    try { if (deps && deps.optionsDirect) { const oc = await deps.optionsDirect('country'); ctx.countries = Array.isArray(oc) ? oc : ((oc && (oc['取值'] || oc.values || oc.list)) || []); } } catch (e) {}
+    if (!IC) { const dim = CC && CC.dimOf ? CC.dimOf(qIntent) : 'product'; return { source: 'none', kind: 'other', dim, rank: CC && CC.intentOf ? CC.intentOf(qIntent) : null, health: CC && CC.healthIntent ? CC.healthIntent(qIntent) : null, isEstimate: !!(CC && CC.estimateIntent && CC.estimateIntent(qIntent)), isOutlook: !!(CC && CC.outlookIntent && CC.outlookIntent(qIntent)), isCompare: false, outlook: CC && CC.outlookParams ? CC.outlookParams(qIntent) : null, entities: { products: [], countries: [] } }; }
+    const useLLM = INTENT.llm && !(opt && opt.skipLLM) && !(deps && deps.intentLLM === false) && typeof (deps && deps.chat) === 'function';
+    let ir;
+    try { ir = await IC.resolve(qIntent, { CC, AC, ctx, chat: useLLM ? deps.chat : null, useLLM, timeoutMs: 15000, maxTokens: 500 }); }
+    catch (e) { ir = IC.fromRegex(qIntent, CC, AC, ctx); ir.source = 'regex-fallback'; ir.llmError = String(e && e.message || e); }
+    if (ir.isOutlook && !ir.outlook) ir.outlook = (CC && CC.outlookParams) ? CC.outlookParams(qIntent) : { weeks: 12, dosTarget: null };
+    if (!ir.dim && CC && CC.dimOf) ir.dim = CC.dimOf(qIntent);
+    try { if (deps && deps.onProgress) deps.onProgress({ type: 'intent', source: ir.source, kind: ir.kind, dim: ir.dim, llm: !!ir.llmCalled, ms: ir.ms || 0, error: ir.llmError || null }); } catch (e) {}
+    return ir;
+  }
 
   async function orchestrate(question, currentBoard, deps, opt) {
     const mode = (opt && opt.mode) || 'fast';
@@ -1118,6 +1144,8 @@
           }
           if (empty) out.hint = '结果为空：很可能 filters 的维度取值不存在（如把产品名当型号、中英文/大小写不符）。请用 searchDim({q:名称}) 跨全维度定位真实维度与精确写法后重查；确认取值正确仍为空可用 rawRows 下钻确认是否真无数据。';
         }
+        /* 派生数由代码提供（2026-09-15 里程碑 9a）：占比/倍数/差值/达成率算好挂在 out.派生数，随返回进溯源池——模型引用对的就放行，自己算错的照拦 */
+        try { const DC = _DC(); const dv = DC && out && !out.error ? DC.derive(n, out) : null; if (dv) out.派生数 = dv; } catch (e) {}
         try { toolTrace.push(JSON.stringify(out)); } catch (e) {}
         try { toolLog.push({ n: n, out: out }); } catch (e) {}
         return out;
@@ -1178,14 +1206,15 @@
        结果原文塞给每个专家，并进 toolLog 供结论闸核对。模型的自由只剩「怎么解释」，「谁第一」由代码说了算。 */
     /* 意图/角色识别一律先看用户原话（规划员的改写会挪动「A 拿到 X」的位置关系，v-composite #36 把本品认成了对比品）；原话没实体才退回改写后的问题 */
     const qIntent = (String(origQuestion || '').trim() && /[A-Za-z\u4e00-\u9fa5]/.test(String(origQuestion))) ? String(origQuestion) : question;
+    const IR = await resolveIntent(qIntent, deps, opt);   // 意图结构（正则快速路径 / 小模型补全 / 代码校验），下面各预算块统一读它
     let preRank = null;
     try {
       const CC = _CC();
-      const dosQ = CC && CC.outlookIntent && CC.outlookIntent(qIntent) && CC.outlookParams(qIntent).dosTarget != null;   // DOS 目标题交给代码前瞻，天数排名会和「需减台数」打架
-      const planQ = CC && CC.outlookIntent && CC.outlookIntent(qIntent) && /(主推|组合|冲量|规划|策略|保留|砍掉|清谁|推谁|留哪|资源)/.test(qIntent);   // 规划题交给代码前瞻（候选/剔除清单），不做单指标排名
-      const it = (dosQ || planQ) ? null : (CC && CC.intentOf(qIntent) || CC && CC.intentOf(question));
+      const dosQ = IR.isOutlook && IR.outlook && IR.outlook.dosTarget != null;   // DOS 目标题交给代码前瞻，天数排名会和「需减台数」打架
+      const planQ = IR.isOutlook && (/(主推|组合|冲量|规划|策略|保留|砍掉|清谁|推谁|留哪|资源)/.test(qIntent) || !!(IR.outlook && IR.outlook.plan));   // 规划题交给代码前瞻（候选/剔除清单），不做单指标排名
+      const it = (dosQ || planQ) ? null : (IR.rank || (CC && CC.intentOf(question)));
       if (it && typeof deps.runTool === 'function') {
-        const dim = CC.dimOf(qIntent);
+        const dim = IR.dim || CC.dimOf(qIntent);
         const ents = await scanEntities(qIntent + ' ' + question, deps);
         const filters = {};
         Object.keys(ents || {}).forEach(d => { if (d !== dim && ents[d] && ents[d].length) filters[d] = ents[d]; });
@@ -1212,9 +1241,9 @@
        两题的数据都在 healthCheck 里，代码给了，模型就没有算错的机会。 */
     let preDiag = null;
     try {
-      const CC = _CC(); const keys = CC && CC.healthIntent && (CC.healthIntent(qIntent) || CC.healthIntent(question));
+      const CC = _CC(); const keys = IR.health || (CC && CC.healthIntent && CC.healthIntent(question));
       if (keys && typeof deps.runTool === 'function') {
-        const dim = CC.dimOf(qIntent);
+        const dim = IR.dim || CC.dimOf(qIntent);
         const ents = await scanEntities(qIntent + ' ' + question, deps);
         const filters = {};
         Object.keys(ents || {}).forEach(d => { if (d !== dim && ents[d] && ents[d].length) filters[d] = ents[d]; });
@@ -1246,14 +1275,14 @@
     let preEst = null, preCmp = null; let estTargets = [];
     try {
       const CC = _CC(); const ACm = _AC();
-      const qE = (CC && CC.estimateIntent(qIntent)) ? qIntent : question;
+      const qE = IR.isEstimate ? qIntent : question;
       const CMP_RE = /(对比|比较|相比|比一下|比比|比一比|vs|versus|谁更|谁强|谁卖得|哪个更|哪个卖得|跟.{1,20}比)/i;
-      if (CC && ACm && typeof deps.runTool === 'function' && (CC.estimateIntent(qE) || CMP_RE.test(qE))) {
+      if (CC && ACm && typeof deps.runTool === 'function' && (IR.isEstimate || CC.estimateIntent(qE) || IR.isCompare || CMP_RE.test(qE))) {
         const ents = await scanEntities(qE + ' ' + question, deps);
         const prods = (ents && ents.product) || [];
         let ctyKeys = []; try { const oc = deps.optionsDirect ? await deps.optionsDirect('country') : null; ctyKeys = Array.isArray(oc) ? oc : ((oc && (oc['取值'] || (Array.isArray(oc.values) ? oc.values : null) || oc.list)) || []); } catch (e) { ctyKeys = []; }
         const ctys = ACm.countriesIn(qE, ctyKeys);
-        if (prods.length >= 2 && (CMP_RE.test(qE) || /(哪个|谁|该|综合看|综合考虑|多推)/.test(qE))) {   // 点了两个产品又在问「哪个/谁/该多推」= 对比题
+        if (prods.length >= 2 && (IR.isCompare || CMP_RE.test(qE) || /(哪个|谁|该|综合看|综合考虑|多推)/.test(qE))) {   // 点了两个产品又在问「哪个/谁/该多推」= 对比题
           const cmp = await deps.runTool('compareItems', { dim: 'product', names: prods.slice(0, 5) });
           if (cmp && !cmp.error && Array.isArray(cmp.items)) {
             preCmp = cmp;
@@ -1264,7 +1293,7 @@
             if (deps.onProgress) deps.onProgress({ type: 'precmp', names: prods.slice(0, 5) });
           }
         }
-        if (CC.estimateIntent(qE) && prods.length) {
+        if ((IR.isEstimate || CC.estimateIntent(qE)) && prods.length) {
           const roles = CC.pickEstimateRoles(qE, prods, ctys);
           if (roles.product) {
             const targets = (roles.countries && roles.countries.length) ? roles.countries.slice(0, 3) : [null];
@@ -1295,8 +1324,8 @@
     let preOut = null;
     try {
       const CC = _CC(); const ACm = _AC();
-      if (CC && ACm && CC.outlookIntent && CC.outlookIntent(qIntent) && typeof deps.runTool === 'function') {
-        let dim = CC.dimOf(qIntent);
+      if (CC && ACm && IR.isOutlook && typeof deps.runTool === 'function') {
+        let dim = IR.dim || CC.dimOf(qIntent);
         const ents = await scanEntities(qIntent + ' ' + question, deps);
         let ctyKeys = []; try { const oc = deps.optionsDirect ? await deps.optionsDirect('country') : null; ctyKeys = Array.isArray(oc) ? oc : ((oc && (oc['取值'] || (Array.isArray(oc.values) ? oc.values : null) || oc.list)) || []); } catch (e) { ctyKeys = []; }
         const ctys0 = ACm.countriesIn(qIntent, ctyKeys);
@@ -1310,7 +1339,7 @@
         if (dim !== 'country') { if (ctys.length) filters.country = ctys; else delete filters.country; }
         // 点名了一个国家、又不是在问「哪个国家」→ 只算这个国家（示例数据里国家名叫「南美区」，不筛的话模型会把全体国家当它的合称）
         else if (ctys0.length === 1 && !/哪个国家|哪些国家|各国|所有国家|国家排名|哪国/.test(qIntent)) filters.country = ctys0;
-        const prm = CC.outlookParams(qIntent);
+        const prm = IR.outlook || CC.outlookParams(qIntent);
         const args = { dim: dim, weeks: prm.weeks };
         if (prm.dosTarget != null) args.dosTarget = prm.dosTarget;
         if (Object.keys(filters).length) args.filters = filters;
@@ -1361,7 +1390,7 @@
         const ctys = ACm.countriesIn(qIntent + ' ' + question, ctyKeys);
         if (ctys.length === 1) {
           const X = ctys[0];
-          const d0 = CC.dimOf(qIntent); const gdim = (d0 === 'country' || d0 === 'cluster' || d0 === 'region') ? 'series' : d0;
+          const d0 = IR.dim || CC.dimOf(qIntent); const gdim = (d0 === 'country' || d0 === 'cluster' || d0 === 'region') ? 'series' : d0;
           const out = await deps.runTool('report', { groupDim: gdim, filters: { country: [X] } });
           if (out && !out.error && out.total) {
             preScope = { country: X, dim: gdim, total: out.total };
@@ -1591,6 +1620,6 @@
     agentForBoard, planRoute, needsMultiAgent, buildSpecialistSystem, buildContextMessage, buildSynthesisPrompt,
     estimateTokens, validateToolArgs, shrinkToolResult, trimMessages, splitThink,
     parseClaims, verifyNumbers, enforceProvenance, normalizeCalls, runSpecialist, orchestrate,
-    scanEntities, understandInContext, planWithLLM, agentDuty, provenanceRetry, analysisPlaybook, isProcessOnly, FOLLOWUP_RE,
+    scanEntities, understandInContext, planWithLLM, agentDuty, provenanceRetry, analysisPlaybook, isProcessOnly, FOLLOWUP_RE, resolveIntent, INTENT,
   };
 });

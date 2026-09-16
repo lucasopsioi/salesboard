@@ -587,6 +587,8 @@
         } else if (e.type === 'synth') {
           if (detail) prog._synth = push({ k: 'synth', label: '综合各专家结论', state: 'run' });
           setProg('正在综合各专家结论…');
+        } else if (e.type === 'intent') {
+          if (detail) push({ k: 'plan', label: '意图识别（' + (e.source === 'regex' ? '正则' : e.source === 'regex+llm' ? '正则+模型补全' : e.source === 'regex-fallback' ? '模型失败·退回正则' : e.source) + '）：' + e.kind + ' / ' + (e.dim || '—') + (e.llm ? ' · ' + e.ms + 'ms' : ''), state: e.error ? 'warn' : 'ok' });
         } else if (e.type === 'prerank') {
           if (detail) push({ k: 'plan', label: '代码预排名：' + e.by + e.order + '，第 1 名 ' + e.top + '（' + e.value + ' ' + e.unit + '）', state: 'ok' });
           setProg('代码已算好排名：' + e.top + ' 第 1');

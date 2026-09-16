@@ -146,7 +146,7 @@ const CONCL = /(结论|建议|应该|优先|多卖|主推|倾向|更值得|推�
     provRetry: true, parallel: true,
     schemas: AD.TOOL_SCHEMAS, buildToolSpecs: AD.buildToolSpecs, pickTools: AD.pickTools, parseToolCall: AD.parseToolCall,
     snapshot: async () => '', filters: () => null, boardLabel: () => '产业看板',
-    onProgress: (e) => { if (e && e.type === 'tool') TOOLS.push((e.agent || '') + ':' + e.tool + (e.args ? JSON.stringify(e.args).slice(0, 160) : '')); if (e && (e.type === 'prerank' || e.type === 'prediag')) TOOLS.push('📐' + e.type + ' ' + JSON.stringify(e).slice(0, 200)); if (e && e.type === 'verify') TOOLS.push('🛡verify ' + JSON.stringify({ ok: e.ok, fixed: e.fixed, pinned: e.pinned, expected: e.expected })); },
+    onProgress: (e) => { if (e && e.type === 'tool') TOOLS.push((e.agent || '') + ':' + e.tool + (e.args ? JSON.stringify(e.args).slice(0, 160) : '')); if (e && (e.type === 'prerank' || e.type === 'prediag' || e.type === 'precmp' || e.type === 'preoutlook' || e.type === 'preest')) TOOLS.push('📐' + e.type + ' ' + JSON.stringify(e).slice(0, 200)); if (e && e.type === 'intent') TOOLS.push('🎯intent ' + JSON.stringify({ source: e.source, kind: e.kind, dim: e.dim, llm: e.llm, ms: e.ms })); if (e && e.type === 'verify') TOOLS.push('🛡verify ' + JSON.stringify({ ok: e.ok, fixed: e.fixed, pinned: e.pinned, expected: e.expected })); },
   };
   let TOOLS = [];
   let nA = 0, nC = 0, n = 0; const rows = [];

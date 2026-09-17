@@ -2,6 +2,10 @@
 
 > 每次 `npm run release` 自动追加一段；`--note "…"` 给人话说明，不给就按改动文件自动汇总。回滚：`node scripts/rollback.js <N>`。
 
+## v166 — 2026-09-17 12:26 · a451e8c
+- 修复冻结列透光：汇总表冻结首列在 hover 行/合计行/表头横向滚动时数字叠在下面（半透明令牌 → 不透明底+叠层）；同型问题一并修：SO 推演型号子行冻结格与表头、所有 rep-table 表头与表头 hover、经营分析表头暗色、库存看板角格；国家看板/周报/新品表带 ✕ 列时改为钉住维度名列；新增全看板冻结列透光扫描（亮/暗主题）
+- 改动文件 10：app/app.css、app/views/audio-newprod.js、app/views/audio-view.js、app/views/country-view.js、app/views/inventory-view.js、scripts/ui-smoke/smoke-report.json、scripts/ui-smoke/ui-cbnotes.png、scripts/ui-smoke/ui-forecast.png、scripts/ui-smoke/ui-repsort.png、scripts/ui-smoke/cdp-sticky.js
+
 ## v165 — 2026-09-17 11:40 · ee75e2c
 - SO 推演：期次列头加起止日期（周=周一到周日，如 5/11–5/17；月=1 日到月末），悬停显示完整日期
 - 改动文件 7：app/app.css、app/views/forecast-view.js、scripts/ui-smoke/cdp-forecast.js、scripts/ui-smoke/smoke-report.json、scripts/ui-smoke/ui-forecast.png、app/forecast-range.test.js、scripts/ui-smoke/ui-forecast-dates.png

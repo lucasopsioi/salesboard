@@ -198,7 +198,7 @@ function invEnsureStyle() {
   table.inv-t{border-collapse:collapse;font-size:12px;table-layout:fixed}
   table.inv-t th,table.inv-t td{box-sizing:border-box;border:1px solid var(--line);padding:4px 8px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:${INV_COL_W}px;min-width:${INV_COL_W}px;max-width:${INV_COL_W}px}
   table.inv-t th:first-child,table.inv-t td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);font-weight:600;z-index:1;width:${INV_LABEL_W}px;min-width:${INV_LABEL_W}px;max-width:${INV_LABEL_W}px}
-  table.inv-t thead th{background:#fafafa;color:var(--ink2)}
+  table.inv-t thead th,table.inv-t thead th:first-child{background-color:var(--panel);background-image:linear-gradient(var(--c-table-head),var(--c-table-head));color:var(--ink2)}
   table.inv-t td.fut{background:#fffdf3}
   table.inv-t td.over{background:#fde2e2}
   table.inv-t input.inv-cell{width:100%;box-sizing:border-box;border:1px solid transparent;background:transparent;text-align:right;font-size:12px;padding:1px 2px;border-radius:3px}

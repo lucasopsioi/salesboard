@@ -64,6 +64,23 @@ function fcForecastPeriods(gran, n, cutoffYmd) {
   }
   return out;
 }
+/* 期次的起止日期（2026-09-17 用户：「日期写清楚，按周一开始，1/1到1/7 这种」）。
+   周 = ISO 周的周一..周日；月 = 1 日..月末；日 = 当天。返回 {start:'YYYY-MM-DD', end:'YYYY-MM-DD', text:'1/1–1/7'}，认不出返回 null */
+function fcBucketRange(gran, label) {
+  const md = ymd => { const m = String(ymd).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? (+m[2]) + '/' + (+m[3]) : ''; };
+  if (gran === 'day') { const s = String(label); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? { start: s, end: s, text: md(s) } : null; }
+  if (gran === 'week') {
+    const m = String(label).match(/^(\d{4})-W(\d{2})$/); if (!m) return null;
+    const y = +m[1], w = +m[2];
+    const jan4 = new Date(Date.UTC(y, 0, 4)); const dow = jan4.getUTCDay() || 7;
+    const mon = new Date(jan4.getTime() - (dow - 1) * 86400000 + (w - 1) * 7 * 86400000);
+    const sun = new Date(mon.getTime() + 6 * 86400000);
+    return { start: fcYmd(mon), end: fcYmd(sun), text: md(fcYmd(mon)) + '–' + md(fcYmd(sun)) };
+  }
+  const m = String(label).match(/^(\d{4})-(\d{2})$/); if (!m) return null;
+  const first = fcYmd(new Date(Date.UTC(+m[1], +m[2] - 1, 1))), last = fcYmd(new Date(Date.UTC(+m[1], +m[2], 0)));
+  return { start: first, end: last, text: md(first) + '–' + md(last) };
+}
 /* 某一期的最后一天（YYYY-MM-DD）。用来判断「数据截止日落在这期中间」——
    那这期就还没过完，不能当作历史锁死，得让用户拍数（2026-09-10 用户：
    「W36 是 0，现在是 W37，W36 的数据就没法编辑，非常奇怪」）。 */
@@ -526,8 +543,10 @@ function fcTable() {
   });
   P.forEach((p, i) => {
     const first = (i === FC.firstFcIdx);
-    h += '<th class="num per' + (p.hist ? ' hist' : '') + (first ? ' fcstart' : '') + '" data-col="' + (FC_FZ.length + i) + '">'
+    const rg = fcBucketRange(FC.gran, p.label);
+    h += '<th class="num per' + (p.hist ? ' hist' : '') + (first ? ' fcstart' : '') + '" data-col="' + (FC_FZ.length + i) + '"' + (rg ? ' title="' + fcEsc(rg.start + ' ~ ' + rg.end) + (FC.gran === 'week' ? '（周一~周日）' : '') + '"' : '') + '>'
       + '<span class="lb">' + fcEsc(p.label) + '</span>'
+      + (rg && FC.gran !== 'day' ? '<span class="dt">' + fcEsc(rg.text) + '</span>' : '')
       + '<span class="tag' + (p.partial ? ' cur' : '') + '">' + (p.hist ? '实际' : (p.partial ? '进行中·可改' : '推演')) + '</span>'
       + '<i class="fc-grip" data-col="' + (FC_FZ.length + i) + '" title="拖动改列宽（期次列同宽） · 双击自适应"></i></th>';
   });
@@ -882,3 +901,4 @@ function renderForecast() {
 
 /* 视图生命周期注册（2026-09-15 里程碑 7）：render 里的判断原样搬自 app.js switchView，行为不变 */
 if (typeof ViewRegistry !== 'undefined') ViewRegistry.register('forecast', { title: 'SO 推演', render(){ if(typeof renderForecast==='function') renderForecast(); } });
+if (typeof module !== 'undefined' && module.exports) module.exports = { fcBucketRange, fcBucketEndYmd, fcIsoWeekLabel, fcForecastPeriods };

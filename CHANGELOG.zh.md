@@ -2,6 +2,10 @@
 
 > 每次 `npm run release` 自动追加一段；`--note "…"` 给人话说明，不给就按改动文件自动汇总。回滚：`node scripts/rollback.js <N>`。
 
+## v165 — 2026-09-17 11:40 · ee75e2c
+- SO 推演：期次列头加起止日期（周=周一到周日，如 5/11–5/17；月=1 日到月末），悬停显示完整日期
+- 改动文件 7：app/app.css、app/views/forecast-view.js、scripts/ui-smoke/cdp-forecast.js、scripts/ui-smoke/smoke-report.json、scripts/ui-smoke/ui-forecast.png、app/forecast-range.test.js、scripts/ui-smoke/ui-forecast-dates.png
+
 ## v164 — 2026-09-16 18:06 · d3a49f1
 - Floor FOB 看板加 RAM / ROM / 配置 三列（型号与系列之间）：可手填、可粘贴、可隐藏；与路线图管理打通——型号在路线图里精确对上（SKU名/内部代号/进销存关联/认证型号）就自动带出 RAM、ROM、雾面屏、Inbox 键盘、芯片（紫底，RAM/ROM 只读去路线图改，配置列可补备注）；只按前缀推测的淡紫可改；没对上显示「手动填写」；路线图保存后自动刷新；导出不带颜色与占位符
 - 改动文件 13：app/fob-reports.js、app/fob-store.js、app/fob-store.test.js、app/index.html、app/roadmap-ui.js、app/views/fob-view.js、scripts/ui-smoke/smoke-report.json、scripts/ui-smoke/ui-roadmap-audio.png、app/fob-config-core.js、app/fob-config-core.test.js、app/fob-config-int.test.js、scripts/ui-smoke/cdp-fobcfg.js 等

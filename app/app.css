@@ -115,7 +115,7 @@ table.rep-table td,table.data td,.kpi-card b,.stockflow-stat b,.g-kpi__value{fon
 .fin-only-trend,.fin-only-achieve,.fin-only-budget{display:contents}
 .fin-only-trend.hidden,.fin-only-achieve.hidden,.fin-only-budget.hidden{display:none}
 #finBudgetBody{display:flex;flex-direction:column;gap:16px}
-.fa-table th.grp-top{background:#F3F4F6;color:var(--ink);border-left:1px solid var(--c-line);font-weight:700}
+.fa-table th.grp-top{background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-bg-sunken),var(--c-bg-sunken));color:var(--ink);border-left:1px solid var(--c-line);font-weight:700}
 .fin-subtabs{display:inline-flex;background:var(--c-line-soft);border-radius:9px;padding:3px;gap:2px}
 .fin-subtabs .fin-tab{border:0;background:transparent;font:inherit;font-size:12.5px;color:var(--ink2);padding:5px 13px;border-radius:7px;cursor:pointer}
 .fin-subtabs .fin-tab.active{background:var(--c-bg-elev);color:var(--ink);font-weight:700;box-shadow:var(--shadow)}
@@ -130,7 +130,7 @@ table.rep-table td,table.data td,.kpi-card b,.stockflow-stat b,.g-kpi__value{fon
 .fa-head .fa-exp button:hover{border-color:var(--c-brand);color:var(--c-brand)}
 .fa-table{width:100%;border-collapse:collapse;font-size:12px}
 .fa-table th,.fa-table td{padding:6px 9px;border-bottom:1px solid var(--c-line-soft);text-align:center;white-space:nowrap}
-.fa-table th{background:#FAFAFB;color:var(--ink2);font-weight:600;text-align:center;cursor:pointer;position:sticky;top:0;font-size:11px;line-height:1.3}
+.fa-table th{background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-table-head),var(--c-table-head));color:var(--ink2);font-weight:600;text-align:center;cursor:pointer;position:sticky;top:0;font-size:11px;line-height:1.3}
 .fa-table th.lft,.fa-table td.lft{text-align:left}
 .fa-table td.lft{font-weight:600;color:var(--ink)}
 .fa-table tr.tot td{background:#FFF6F6;font-weight:700;color:var(--ink)}
@@ -407,18 +407,19 @@ table.pd-mini thead th{background:#F2F3F5;font-weight:600}
 .rep-table-wrap{flex:1;overflow:auto;background:var(--c-bg-elev)}
 table.rep-table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap;min-width:100%}
 table.rep-table th,table.rep-table td{padding:7px 10px;border-bottom:1px solid var(--c-line-soft);text-align:right}
-table.rep-table th{position:sticky;top:0;background:var(--c-table-head);color:var(--ink2);font-weight:600;z-index:2;border-bottom:1px solid var(--line);text-align:center}
+table.rep-table th{position:sticky;top:0;background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-table-head),var(--c-table-head));color:var(--ink2);font-weight:600;z-index:2;border-bottom:1px solid var(--line);text-align:center}
 table.rep-table th.sortable{cursor:pointer;user-select:none}
-table.rep-table th.sortable:hover{background:var(--c-table-hover);color:var(--red)}
+table.rep-table th.sortable:hover{background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-table-hover),var(--c-table-hover));color:var(--red)}
 /* 「这列也能点」的提示：平时几乎看不见，鼠标移到表头才浮出来，不跟真正的排序箭头抢注意力 */
 table.rep-table th .ts-hint{opacity:0;color:var(--c-ink-3);font-weight:400;transition:opacity .12s}
 table.rep-table th.sortable:hover .ts-hint{opacity:.55}
 table.rep-table th:first-child,table.rep-table td:first-child{position:sticky;left:0;background:var(--c-bg-elev);z-index:1;font-weight:500;border-right:1px solid var(--line)}
 table.rep-table td:first-child{text-align:left}
-table.rep-table th:first-child{z-index:3;background:var(--c-table-head);text-align:center}
+table.rep-table th:first-child{z-index:3;background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-table-head),var(--c-table-head));text-align:center}
 /* 隔行底色: 偶数数据行浅灰 */
 table.rep-table tr:nth-child(2n) td{background:var(--c-table-zebra)}
-/* 首列是 sticky，必须不透明（否则横向滚动时内容会透出来）。
+/* 首列是 sticky，必须不透明（否则横向滚动时内容会透出来）。2026-09-17 用户截图：汇总表 has-hidecol 的 hover 行/合计行/表头冻结格
+   仍用半透明令牌（rgba .06/.10/.92），右滑时数字叠在冻结列下面——所有行态统一用下面这套「不透明底 + 叠层」写法，并有 cdp-sticky.js 全看板扫描守着。
    以前直接给它另一个颜色(--c-bg-sunken #E9ECF1)，而同行其它格用的是半透明斑马(rgba .022)，
    两者差一大截 → 整条左列看着像另一种灰。改成「同一层斑马色 叠在 卡片底色上」，
    合成结果与透明格逐像素一致，既不透光也没有色差。hover 同理。 */
@@ -442,12 +443,12 @@ table.rep-table .row-hide-btn:focus-visible{opacity:1;outline:1px solid var(--re
 table.rep-table.has-hidecol td:first-child{position:static;left:auto;background:none;border-right:none;font-weight:400;padding:0 2px;width:20px}
 table.rep-table.has-hidecol th:first-child{left:auto}
 table.rep-table.has-hidecol td:nth-child(2){position:sticky;left:0;background:var(--c-bg-elev);z-index:1;font-weight:500;border-right:1px solid var(--line);text-align:left}
-table.rep-table.has-hidecol th:nth-child(2){position:sticky;left:0;z-index:3;background:var(--c-table-head)}
-table.rep-table.has-hidecol tr:nth-child(2n) td:nth-child(2){background:var(--c-bg-sunken)}
-table.rep-table.has-hidecol tr:hover td:nth-child(2){background:var(--c-table-hover)}
-table.rep-table.has-hidecol tr.total td:nth-child(2){background:var(--c-brand-soft)}
+table.rep-table.has-hidecol th:nth-child(2){position:sticky;left:0;z-index:3;background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-table-head),var(--c-table-head))}
+table.rep-table.has-hidecol tr:nth-child(2n) td:nth-child(2){background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-table-zebra),var(--c-table-zebra))}
+table.rep-table.has-hidecol tr:hover td:nth-child(2){background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-table-hover),var(--c-table-hover))}
+table.rep-table.has-hidecol tr.total td:nth-child(2){background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-brand-soft),var(--c-brand-soft))}
 table.rep-table tr.total td{background:var(--c-brand-soft);font-weight:700;border-top:2px solid var(--red)}
-table.rep-table tr.total td:first-child{background:var(--c-brand-soft)}
+table.rep-table tr.total td:first-child{background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-brand-soft),var(--c-brand-soft))}
 .pos{color:var(--c-good)}.neg{color:var(--c-brand)}
 .wk{color:var(--c-ink-2)}
 .col-sep{border-left:1px solid var(--c-line)}
@@ -683,7 +684,7 @@ table.data td{padding:8px 12px;border-bottom:1px solid var(--c-line-soft)}
 /* table-layout:fixed 是「列宽可控」的前提：列宽由 <colgroup> 说了算，不再被内容撑 */
 table.fc-table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap;table-layout:fixed}
 .fc-table th,.fc-table td{position:relative;padding:4px 8px;border-bottom:1px solid var(--c-line-soft);background:var(--c-bg-elev);overflow:hidden;text-overflow:ellipsis}
-.fc-table thead th{position:sticky;top:0;z-index:3;height:44px;background:var(--c-table-head);font-weight:600;color:var(--ink2);border-bottom:1px solid var(--c-line);vertical-align:middle;user-select:none}
+.fc-table thead th{position:sticky;top:0;z-index:3;height:44px;background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-table-head),var(--c-table-head));font-weight:600;color:var(--ink2);border-bottom:1px solid var(--c-line);vertical-align:middle;user-select:none}
 .fc-table th.num,.fc-table td.num{text-align:right;font-variant-numeric:tabular-nums}
 .fc-table th.per .lb{display:block;line-height:1.15}
 .fc-table th.per .dt{display:block;font-size:10px;font-weight:400;color:var(--ink3);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -691,6 +692,7 @@ table.fc-table{border-collapse:separate;border-spacing:0;font-size:12px;white-sp
 .fc-table th.per{border-left:1px solid var(--c-line-soft)}
 /* 冻结：横向靠 left（left:auto = 不冻结）；表头的竖向吸附独立于此，取消冻结也不丢 */
 .fc-table .fz{position:sticky;z-index:2}
+.fc-table thead th.fz{background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-table-head),var(--c-table-head))}   /* 冻结表头不透光（横向滚动经过） */
 .fc-table thead .fz{z-index:6}
 .fc-table .fz1{left:var(--l1,auto);cursor:pointer}
 .fc-table .fz2{left:var(--l2,auto)}
@@ -722,13 +724,14 @@ body.fc-resizing *{cursor:col-resize!important}
 .fc-tree{display:inline-block;width:14px;height:1px;margin-right:2px;border-top:1px solid var(--c-line);vertical-align:middle}
 .fc-prod td{font-weight:600}
 .fc-model td{background:var(--c-table-zebra);font-weight:400}
+.fc-model td.fz{background-color:var(--c-bg-elev);background-image:linear-gradient(var(--c-table-zebra),var(--c-table-zebra))}   /* 型号子行的冻结格：简写斑马色会把不透明底抹掉 → 底+叠层 */
 .fc-model td.fz1,.fc-model td.fz2{padding-left:16px;color:var(--ink2)}
 /* 可填的格子给一层极淡的品牌底：一眼看出「这里等我拍数」。
    用 color-mix 兑到 4%，比直接铺 --c-brand-soft 淡得多——那个太抢眼，
    空格子反而成了整屏最强的视觉元素。深浅色主题都跟着 --c-brand 走。 */
 .fc-table td.ed{cursor:cell;color:var(--ink2);
   background-image:linear-gradient(color-mix(in srgb,var(--c-brand) 4%,transparent),color-mix(in srgb,var(--c-brand) 4%,transparent))}
-.fc-table thead th.per:not(.hist){background:color-mix(in srgb,var(--c-brand) 7%,var(--c-table-head))}
+.fc-table thead th.per:not(.hist){background-color:var(--c-bg-elev);background-image:linear-gradient(color-mix(in srgb,var(--c-brand) 7%,var(--c-table-head)),color-mix(in srgb,var(--c-brand) 7%,var(--c-table-head)))}
 .fc-table td.ed:empty::after{content:attr(data-ph);color:var(--c-ink-3);opacity:.45}
 .fc-table td.ed.partial:empty::after{opacity:.7;font-style:italic}   /* 进行中那期：灰字显示「到目前为止的实际」，填了才算数 */
 .fc-table th.per .tag.cur{color:var(--c-warn-text,#8A6D00);font-weight:600}

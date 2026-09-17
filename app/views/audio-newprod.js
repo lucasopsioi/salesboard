@@ -195,7 +195,7 @@ function npEditableTableHtml(np) {
   let h = '<div class="au-sec-t" style="font-size:12px;position:relative">' + auEsc(tm.title)
     + ' <span class="chip" data-npmgr style="cursor:pointer;background:var(--c-brand-soft);color:var(--c-brand);font-size:11px;padding:1px 8px;border-radius:12px" title="勾选要展示的国家,去勾=删除;随时可恢复">国家 <b>' + d.ctrys.length + '/' + allN + '</b> ▾</span>'
     + '<span class="au-note">日期/目标/实际 直接在表里改，自动保存并重算;行首 ✕ 删除国家</span></div>';
-  h += '<table class="rep-table" style="width:100%"><thead><tr><th style="width:20px"></th>' + tm.header.map(x => '<th>' + auEsc(x) + '</th>').join('') + '</tr></thead><tbody>';
+  h += '<table class="rep-table has-hidecol" style="width:100%"><thead><tr><th style="width:20px"></th>' + tm.header.map(x => '<th>' + auEsc(x) + '</th>').join('') + '</tr></thead><tbody>';   // ✕ 列在时钉第 2 列（国家名）
   d.ctrys.forEach(c => {
     const cd = d.byCountry[c], adj = (np.adj || {})[c] || {}, r = cd.row;
     const W = window.WeeklyChips;

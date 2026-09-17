@@ -533,7 +533,8 @@ function auDimTableHtml(firstLabel, r, dim, hkey) {
   let rows = auCbSortRows(r, cols);
   if (hkey) rows = auRowsPipeline(rows, hkey);   // 隐藏+自定义序,只影响显示行;合计仍是全量
   const hideTd = o => '<td><button class="row-hide-btn" data-hiderow="' + encodeURIComponent(o.key) + '" title="隐藏此行(不影响合计,用上方筛选 chip 可恢复)" style="border:none;background:none;color:var(--c-ink-3);cursor:pointer;font-size:11px;padding:0 3px">✕</button></td>';
-  let h = '<table class="rep-table" style="width:100%"><thead><tr>' + (hkey ? '<th style="width:20px"></th>' : '') + cols.map(function (c) { return '<th>' + c.label + '</th>'; }).join('') + '</tr></thead><tbody>';
+  const showSeriesAu = cols.some(function (c) { return c.key === '__line'; });
+  let h = '<table class="rep-table' + (hkey && !showSeriesAu ? ' has-hidecol' : '') + '" style="width:100%"><thead><tr>' + (hkey ? '<th style="width:20px"></th>' : '') + cols.map(function (c) { return '<th>' + c.label + '</th>'; }).join('') + '</tr></thead><tbody>';   // ✕ 列在时钉第 2 列（系列归并 rowspan 除外）
   rows.forEach(function (o) { h += '<tr' + (hkey ? ' draggable="true" data-rowkey="' + encodeURIComponent(o.key) + '" title="按住整行拖动调顺序(会记住)"' : '') + '>' + (hkey ? hideTd(o) : '') + cols.map(function (c) { return '<td>' + (c.totalOnly ? '<span class="wk">—</span>' : c.cell(o)) + '</td>'; }).join('') + '</tr>'; });
   if (r.total) h += '<tr class="tot">' + (hkey ? '<td></td>' : '') + cols.map(function (c) { return '<td>' + (c.key === 'key' ? '合计' : (c.key === '__line' ? '' : c.cell(r.total))) + '</td>'; }).join('') + '</tr>';
   return h + '</tbody></table>';
@@ -1174,6 +1175,7 @@ function auRenderCbCard(v, r) {
   const syncChip = () => { const bEl = head.querySelector('.au-pick b'); const n = allKeys().length; if (bEl) bEl.textContent = (n - auHiddenList(v).length) + '/' + n; };
   const paintTable = () => {
     tbl.innerHTML = auCbTableHtml(v, r);
+    tbl.className = 'rep-table' + (tbl.querySelector('td[rowspan]') ? '' : ' has-hidecol');   // 带 ✕ 列：钉住第 2 列（维度名）；系列归并 rowspan 时不钉
     wrapEl.querySelectorAll('[data-hiderow]').forEach(bt => bt.onclick = () => {
       auSetHidden(v, auRH().add(auHiddenList(v), decodeURIComponent(bt.dataset.hiderow)));
       paintTable(); syncChip();

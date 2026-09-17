@@ -246,7 +246,7 @@ function renderCbCard(v,r){
     +`<span class="chip cb-hidchip" style="cursor:pointer;background:var(--c-brand-soft);color:var(--c-brand)" title="勾选要展示的行,去勾=隐藏(不影响合计);选择与拖拽顺序都会记住">行 <b>${nAll-hidList.length}/${nAll}</b> ▾</span>`
     +`<span class="fa-exp"><button data-ex="xlsx">📊 Excel</button><button data-ex="png">🖼 图片</button></span>`;
   const wrapEl=document.createElement('div'); wrapEl.className='cb-table-wrap';
-  const tbl=document.createElement('table'); tbl.className='rep-table'; tbl.innerHTML=cbTableHtml(v,r); wrapEl.appendChild(tbl);
+  const tbl=document.createElement('table'); tbl.innerHTML=cbTableHtml(v,r); tbl.className='rep-table'+(tbl.querySelector('td[rowspan]')?'':' has-hidecol'); wrapEl.appendChild(tbl);   // 带 ✕ 列：钉住第 2 列（维度名）；系列归并有 rowspan 时第 2 列不固定，不钉
   if(cbNotesShow()) cbBindNotes(wrapEl,v);
   head.querySelectorAll('.fa-exp button').forEach(btn=>btn.onclick=()=>{ if(btn.dataset.ex==='xlsx') exportCbCardXlsx(v,r); else exportCbCardPng(v,r); });
   const chip=head.querySelector('.cb-hidchip');

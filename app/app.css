@@ -683,9 +683,10 @@ table.data td{padding:8px 12px;border-bottom:1px solid var(--c-line-soft)}
 /* table-layout:fixed 是「列宽可控」的前提：列宽由 <colgroup> 说了算，不再被内容撑 */
 table.fc-table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap;table-layout:fixed}
 .fc-table th,.fc-table td{position:relative;padding:4px 8px;border-bottom:1px solid var(--c-line-soft);background:var(--c-bg-elev);overflow:hidden;text-overflow:ellipsis}
-.fc-table thead th{position:sticky;top:0;z-index:3;height:36px;background:var(--c-table-head);font-weight:600;color:var(--ink2);border-bottom:1px solid var(--c-line);vertical-align:middle;user-select:none}
+.fc-table thead th{position:sticky;top:0;z-index:3;height:44px;background:var(--c-table-head);font-weight:600;color:var(--ink2);border-bottom:1px solid var(--c-line);vertical-align:middle;user-select:none}
 .fc-table th.num,.fc-table td.num{text-align:right;font-variant-numeric:tabular-nums}
 .fc-table th.per .lb{display:block;line-height:1.15}
+.fc-table th.per .dt{display:block;font-size:10px;font-weight:400;color:var(--ink3);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fc-table th.per .tag{display:block;font-size:9px;font-weight:400;color:var(--ink3);letter-spacing:1px;line-height:1.1}
 .fc-table th.per{border-left:1px solid var(--c-line-soft)}
 /* 冻结：横向靠 left（left:auto = 不冻结）；表头的竖向吸附独立于此，取消冻结也不丢 */

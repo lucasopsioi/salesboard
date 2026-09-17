@@ -101,6 +101,9 @@ let fails = 0; const ok = (n, c, extra) => { console.log((c ? 'PASS ' : 'FAIL ')
   ok('F8b 标签是真实日历（周 2026-Wxx / 月 2026-xx / 日 2026-xx-xx）',
     (L2.labels || []).length > 0 && (L2.labels || []).every(x => /^\d{4}-(W\d{2}|\d{2}(-\d{2})?)$/.test(x)), JSON.stringify((L2.labels || []).slice(0, 4)));
   ok('F8c 左侧有历史实际列', (L2.hist || 0) > 0 && L2.firstFc === L2.hist, JSON.stringify({ hist: L2.hist, firstFc: L2.firstFc }));
+  const L3 = await J("(function(){ const ths=[...document.querySelectorAll('#view-forecast thead th.per')]; return JSON.stringify({gran:FC.gran, dts:ths.map(t=>(t.querySelector('.dt')||{}).textContent||''), titles:ths.map(t=>t.title)}); })()");
+  const okDt = (L3.dts || []).every(x => /^\d{1,2}\/\d{1,2}–\d{1,2}\/\d{1,2}$/.test(x));
+  ok('F8d 每个期次列头都带起止日期（M/D–M/D），周粒度是周一到周日', (L3.dts || []).length > 0 && okDt && (L3.gran !== 'week' || (L3.titles || []).every(t => /周一~周日/.test(t))), JSON.stringify({ gran: L3.gran, dts: (L3.dts || []).slice(0, 4) }));
   console.log('   期次: ' + JSON.stringify((L2.labels || []).slice(0, 10)) + ' 历史=' + L2.hist + ' 截止=' + L2.cutoff);
 
   const RO = await J("(function(){ const n=FC.firstFcIdx; const tr=document.querySelector('#view-forecast tr.fc-prod.fc-r-so');"

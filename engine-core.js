@@ -101,7 +101,10 @@ function isoThu(y){
 function bucketOf(y,gran){
   if(gran==='day')  return ymdToStr(y);
   if(gran==='week') return isoWeekOf(y);
-  const a=String(y); return a.slice(0,4)+'-'+a.slice(4,6);
+  const a=String(y);
+  if(gran==='year') return a.slice(0,4);                                              // 2026
+  if(gran==='quarter') return a.slice(0,4)+'-Q'+(Math.floor((+a.slice(4,6)-1)/3)+1);  // 2026-Q2（自然季度：1–3/4–6/7–9/10–12）
+  return a.slice(0,4)+'-'+a.slice(4,6);
 }
 
 /* ---------- parse + pivot one file -> compact rows ---------- */

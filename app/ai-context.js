@@ -79,7 +79,7 @@ const TOOL_SCHEMAS = {
     properties: {
       stackDim: { type: 'string', enum: DIM_ENUM, description: '必填；只看整体也要挑一个（如 country）' },
       metric: { type: 'string', enum: ['sellOut', 'sellIn', 'inv', 'dos'] },
-      gran: { type: 'string', enum: ['day', 'week', 'month'] },
+      gran: { type: 'string', enum: ['day', 'week', 'month', 'quarter', 'year'], description: '时间粒度：quarter=自然季度（桶标签 2026-Q2），year=自然年（2026）' },
       from: { type: 'string', description: 'YYYY-MM-DD' },
       to: { type: 'string', description: 'YYYY-MM-DD' },
       filters: FILTERS_SCHEMA,

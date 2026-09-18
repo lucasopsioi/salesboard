@@ -2,6 +2,10 @@
 
 > 每次 `npm run release` 自动追加一段；`--note "…"` 给人话说明，不给就按改动文件自动汇总。回滚：`node scripts/rollback.js <N>`。
 
+## v167 — 2026-09-18 19:38 · efd8c09
+- 进销存数据分析加 季/年 粒度：粒度段 日/周/月/季/年，季桶 YYYY-Qn（自然季度）、年桶 YYYY，日期范围下拉按季（带起止日）/按年；DOS 季按 91 天、年按 365 天，库存仍取桶末快照；AI 取数 query 与 自定义图表/数据设计器 期次粒度同步支持；新增 stockflow-gran 单测 10 项 + cdp-stockflowgran E2E 5 项
+- 改动文件 12：app/ai-context.js、app/i18n.js、app/index.html、app/views/custom-view.js、app/views/designer-view.js、app/views/stockflow-view.js、engine-core.js、engine-stockflow.js、scripts/ui-smoke/smoke-report.json、app/stockflow-gran.test.js、scripts/ui-smoke/cdp-stockflowgran.js、scripts/ui-smoke/ui-stockflow-gran.png
+
 ## v166 — 2026-09-17 12:26 · a451e8c
 - 修复冻结列透光：汇总表冻结首列在 hover 行/合计行/表头横向滚动时数字叠在下面（半透明令牌 → 不透明底+叠层）；同型问题一并修：SO 推演型号子行冻结格与表头、所有 rep-table 表头与表头 hover、经营分析表头暗色、库存看板角格；国家看板/周报/新品表带 ✕ 列时改为钉住维度名列；新增全看板冻结列透光扫描（亮/暗主题）
 - 改动文件 10：app/app.css、app/views/audio-newprod.js、app/views/audio-view.js、app/views/country-view.js、app/views/inventory-view.js、scripts/ui-smoke/smoke-report.json、scripts/ui-smoke/ui-cbnotes.png、scripts/ui-smoke/ui-forecast.png、scripts/ui-smoke/ui-repsort.png、scripts/ui-smoke/cdp-sticky.js

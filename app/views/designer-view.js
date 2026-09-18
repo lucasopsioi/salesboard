@@ -381,7 +381,7 @@ function dzInsDataHtml(tile){
   else if(tile.type==='table'){ h+=dzWellHtml('cat','行(维度)')+dzWellHtml('values','值(度量,可多个)',true); }
   else if(tile.type==='kpi'||tile.type==='card'||tile.type==='gauge'){ h+=dzWellHtml('values','值(度量)'); }
   else { h+=dzWellHtml('cat','类别轴(维度)')+( DZ_LEGENDABLE.includes(tile.type)?dzWellHtml('legend','图例(维度)'):'')+dzWellHtml('values','值(度量)',tile.type==='combo'); }
-  if((tile.wells.cat[0]==='period')) h+=`<div class="dz-well"><label>时间粒度</label><select id="dzInsGran"><option value="day"${tile.fmt.gran==='day'?' selected':''}>日</option><option value="week"${tile.fmt.gran==='week'?' selected':''}>周</option><option value="month"${tile.fmt.gran==='month'?' selected':''}>月</option></select></div>`;
+  if((tile.wells.cat[0]==='period')) h+=`<div class="dz-well"><label>时间粒度</label><select id="dzInsGran"><option value="day"${tile.fmt.gran==='day'?' selected':''}>日</option><option value="week"${tile.fmt.gran==='week'?' selected':''}>周</option><option value="month"${tile.fmt.gran==='month'?' selected':''}>月</option><option value="quarter"${tile.fmt.gran==='quarter'?' selected':''}>季</option><option value="year"${tile.fmt.gran==='year'?' selected':''}>年</option></select></div>`;
   return h;
 }
 function dzWireData(tile){

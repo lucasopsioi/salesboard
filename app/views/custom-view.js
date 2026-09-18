@@ -251,7 +251,7 @@ function buildCuPanel(){
     if(cuIsTimeField(b.catField, ds)){
       const gran=b.catGran||'month';
       h+=cuRow('时间粒度','<select id="cuGran">'+
-        [['day','日'],['week','周'],['month','月']].map(o=>'<option value="'+o[0]+'"'+(gran===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>');
+        [['day','日'],['week','周'],['month','月'],['quarter','季'],['year','年']].map(o=>'<option value="'+o[0]+'"'+(gran===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>');
       const cats=cu._lastCats||[];
       h+=cuRow('时间 从','<select id="cuTimeFrom">'+cuCatOpts(cats,b.timeFrom)+'</select>');
       h+=cuRow('时间 到','<select id="cuTimeTo">'+cuCatOpts(cats,b.timeTo)+'</select>');

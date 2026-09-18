@@ -20,7 +20,7 @@ C.Engine.prototype.query = function(p){
     error:'metric 无效:「'+rawMet+'」。可用: sellIn / sellOut / inv / dos(大小写敏感,已尝试自动归一失败)'};
   p = Object.assign({}, p, { metric });
   const sd=p.stackDim, gran=p.gran||'month', flow=FLOW[metric]?1:0;
-  const isDos=(metric==='dos'); const dosDays={day:1,week:7,month:30}[gran]||30;
+  const isDos=(metric==='dos'); const dosDays={day:1,week:7,month:30,quarter:91,year:365}[gran]||30;   // DOS = 桶末库存 ÷ (桶内SO ÷ 桶天数)
   // 音频延迟录入:DOS 曲线上,纯音频 cell 在没有 SO 的桶置空(null → 图上留空,不造数)。混合 cell 不动。
   const AU=isDos?C.audioDimInfo(s):null, auCode=AU?s.dimCode[AU.dim]:null;
   const mArr=s[metric], sdCode=s.dimCode[sd];

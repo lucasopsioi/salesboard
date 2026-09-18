@@ -21,7 +21,8 @@ function CT(){ return (typeof window!=='undefined'&&window.SbChartTheme)?window.
 const STOCKFLOW_STATE_KEY='sb.stockflow.v1';
 let stockflowRestored=false;                 // 一次性回载守卫（整会话仅首次数据到达时回载）
 let stockflowRestoredFilters=null;           // 暂存回载的 filters，交给 initFilters 恢复（避免被其 {} 清空）
-const STOCKFLOW_GRANS=['day','week','month'], STOCKFLOW_CHART_TYPES=['area','line','stackBar','pctBar','groupBar'];
+const STOCKFLOW_GRANS=['day','week','month','quarter','year'], STOCKFLOW_CHART_TYPES=['area','line','stackBar','pctBar','groupBar'];
+const STOCKFLOW_GRAN_LABEL={day:'日',week:'周',month:'月',quarter:'季',year:'年'};   // 2026-09-18 加 季/年（自然季度、自然年）
 const STOCKFLOW_METRICS=['sellOut','sellIn','inv','dos'], STOCKFLOW_UNITS=['one','k','w'], STOCKFLOW_LEGENDS=['top','bottom','left','right'];
 function stockflowStateSave(){ boardStateSave(STOCKFLOW_STATE_KEY, ()=>({
   filters: state.filters, metric: state.metric, gran: state.gran, stackDim: state.stackDim,
@@ -138,6 +139,9 @@ function params(){
 function dStr(dt){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); }
 function enumMonths(fromS,toS){ const a=ymdToDate(fromS),b=ymdToDate(toS); const out=[]; let y=a.getFullYear(),m=a.getMonth(),g=0;
   while((y<b.getFullYear()||(y===b.getFullYear()&&m<=b.getMonth()))&&g++<600){ out.push({label:(y%100)+'年'+(m+1)+'月',start:dStr(new Date(y,m,1)),end:dStr(new Date(y,m+1,0))}); m++; if(m>11){m=0;y++;} } return out; }
+function enumQuarters(fromS,toS){ const a=ymdToDate(fromS),b=ymdToDate(toS); const out=[]; let y=a.getFullYear(),q=Math.floor(a.getMonth()/3),g=0; const bq=Math.floor(b.getMonth()/3);
+  while((y<b.getFullYear()||(y===b.getFullYear()&&q<=bq))&&g++<200){ const m0=q*3; out.push({label:(y%100)+'年Q'+(q+1)+'（'+(m0+1)+'/1~'+(m0+3)+'/'+new Date(y,m0+3,0).getDate()+'）',start:dStr(new Date(y,m0,1)),end:dStr(new Date(y,m0+3,0))}); q++; if(q>3){q=0;y++;} } return out; }
+function enumYears(fromS,toS){ const a=ymdToDate(fromS),b=ymdToDate(toS); const out=[]; for(let y=a.getFullYear();y<=b.getFullYear()&&out.length<50;y++) out.push({label:y+'年',start:dStr(new Date(y,0,1)),end:dStr(new Date(y,11,31))}); return out; }
 function enumWeeks(fromS,toS){ let d=ymdToDate(fromS); d.setDate(d.getDate()-((d.getDay()+6)%7)); const end=ymdToDate(toS); const out=[]; let g=0; const md=x=>(x.getMonth()+1)+'/'+x.getDate();
   while(d<=end&&g++<3000){ const mon=new Date(d),sun=new Date(d); sun.setDate(sun.getDate()+6); const w=isoWeekOf(mon); out.push({label:w[0]+'年W'+String(w[1]).padStart(2,'0')+'（'+md(mon)+'~'+md(sun)+'）',start:dStr(mon),end:dStr(sun)}); d.setDate(d.getDate()+7); } return out; }
 function renderDateRange(){
@@ -150,7 +154,7 @@ function renderDateRange(){
     f.onchange=()=>{ state.rangeFrom=f.value; if(state.rangeTo<state.rangeFrom){state.rangeTo=state.rangeFrom;t.value=t.value;} draw(); };
     t.onchange=()=>{ state.rangeTo=t.value; draw(); };
   } else {
-    const list=state.gran==='week'?enumWeeks(state.from,state.to):enumMonths(state.from,state.to);
+    const list=state.gran==='week'?enumWeeks(state.from,state.to):state.gran==='quarter'?enumQuarters(state.from,state.to):state.gran==='year'?enumYears(state.from,state.to):enumMonths(state.from,state.to);
     if(!list.length){ wrap.innerHTML=''; return; }
     let fi=list.findIndex(o=>o.start<=state.rangeFrom&&o.end>=state.rangeFrom); if(fi<0)fi=0;
     let ti=list.findIndex(o=>o.start<=state.rangeTo&&o.end>=state.rangeTo); if(ti<0)ti=list.length-1;
@@ -375,7 +379,7 @@ async function doExportPPT(){
   let s=pptx.addSlide(); s.background={color:'FFFFFF'};
   s.addShape(pptx.ShapeType.rect,{x:0,y:0,w:13.333,h:1.4,fill:{color:RED}});
   s.addText('进销存趋势分析',{x:0.6,y:0.3,w:12,h:0.8,fontFace:'微软雅黑',fontSize:30,bold:true,color:'FFFFFF'});
-  s.addText(METRIC_LABEL[state.metric]+'　'+CHART_LABEL[type]+'　按'+DIM_LABEL[state.stackDim]+'　粒度：'+({day:'日',week:'周',month:'月'}[state.gran]),{x:0.6,y:1.0,w:12,h:0.4,fontFace:'微软雅黑',fontSize:13,color:'FFFFFF'});
+  s.addText(METRIC_LABEL[state.metric]+'　'+CHART_LABEL[type]+'　按'+DIM_LABEL[state.stackDim]+'　粒度：'+(STOCKFLOW_GRAN_LABEL[state.gran]||state.gran),{x:0.6,y:1.0,w:12,h:0.4,fontFace:'微软雅黑',fontSize:13,color:'FFFFFF'});
   const ftxt=Object.entries(state.filters).filter(([k,v])=>v).map(([k,v])=>DIM_LABEL[k]+'：'+v).join('　|　')||'（无筛选）';
   s.addText('筛选：'+ftxt+'\n时间：'+(state.rangeFrom||state.from)+' ~ '+(state.rangeTo||state.to),{x:0.6,y:1.7,w:12,h:0.7,fontFace:'微软雅黑',fontSize:12,color:'5A5F66'});
   s=pptx.addSlide();
@@ -436,7 +440,7 @@ async function exportXLSX(){
   const _sum=StockflowChart.summaryRow(state.metric,order,buckets,v);   // 可加性规则收在核心里，有单测锁着
   aoa.push([_sum.label].concat(_sum.cells.map(c=>typeof c==='number'?+c.toFixed(_div===1?2:3):c)));
   const unitTxt=_isDos?'天(DOS 不做单位换算)':({one:'单台(原值)',k:'千台(已÷1000)',w:'万台(已÷10000)'}[state.unit]||'单台');
-  const guide=XLSX.utils.aoa_to_sheet([['Salesboard · 进销存数据导出'],[],['指标',METRIC_LABEL[state.metric]],['堆叠维度',DIM_LABEL[state.stackDim]],['粒度',{day:'日',week:'周',month:'月'}[state.gran]],['数据单位',unitTxt],['时间',(state.rangeFrom||state.from)+' ~ '+(state.rangeTo||state.to)],
+  const guide=XLSX.utils.aoa_to_sheet([['Salesboard · 进销存数据导出'],[],['指标',METRIC_LABEL[state.metric]],['堆叠维度',DIM_LABEL[state.stackDim]],['粒度',STOCKFLOW_GRAN_LABEL[state.gran]||state.gran],['数据单位',unitTxt],['时间',(state.rangeFrom||state.from)+' ~ '+(state.rangeTo||state.to)],
     ['合计口径', _isDos?'DOS 是比率，跨期/跨系列相加无意义，故合计填「—」；需要合计请按 库存÷日均SO 重算'
       : _isInv?'库存是时点快照，跨期相加无意义，故末行给「区间末库存」而非累加'
       : '销量可跨期累加，末行为区间合计'],[],

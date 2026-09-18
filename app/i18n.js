@@ -204,7 +204,7 @@
     '(左侧按产品系列归并)': '(grouped by product series)',
     '看板维度|块名|拆分维度': 'Board dim | block | split dim',
     '出错：': 'Error: ', '查询出错：': 'Query error: ', '读取失败：': 'Read failed: ',
-    '从': 'From', '到': 'to', '年': 'Y', '导出图表 (PPT)': 'Export Chart (PPT)',
+    '从': 'From', '到': 'to', '年': 'Year', '导出图表 (PPT)': 'Export Chart (PPT)',
     '1月': 'Jan', '2月': 'Feb', '3月': 'Mar', '4月': 'Apr', '5月': 'May', '6月': 'Jun',
     '7月': 'Jul', '8月': 'Aug', '9月': 'Sep', '10月': 'Oct', '11月': 'Nov', '12月': 'Dec',
     '季': 'Quarter', '周': 'Week', '日': 'Day', '月': 'Month',

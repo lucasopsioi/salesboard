@@ -2,6 +2,10 @@
 
 > 每次 `npm run release` 自动追加一段；`--note "…"` 给人话说明，不给就按改动文件自动汇总。回滚：`node scripts/rollback.js <N>`。
 
+## v170 — 2026-09-21 16:40 · 7ca8710
+- 产业周报 v4 重做：①每个模块标题左侧「导出」勾选框（Floor cost/全年达成/重点关注/M4/系列/国家组/国家块/悬赏/新品，按产业记忆，去勾即不进邮件与 PDF）；②Outlook 版式根治——FONT 常量双引号把 style 属性静默打断（字体从未生效、单元格回落 16px 撑爆列宽），改单引号；每个 td/th 写微软雅黑；外层 colgroup=页宽；列宽用 canvas 真实量宽+6%；剩余宽等比分；9px 仍装不下整表转 2x PNG；去 nbsp 占位/多余换行；新品表名做小标题格；③新品↔路线图模糊匹配（Alder Tab ↔ Alder Tab 2026，型号层+传播名前缀/包含，歧义可手选）；首销目标等手填值按产品名归档，换产品/删卡重加/切产业不丢，缺省回退路线图目标；修路线图两视图写同一键互相抹掉；④AI 叙述：事实改用 report() 全量（累计SO/SI 与同比、近N周序列+WoW 两周、库存/DOS/全流程/国家仓、Top 明细、涨跌幅最大、连续N周、DOS 超阈值），新增拉美六国节假日/促销日历 + 每段「本周背景」输入 + 国家看板备注三处原因来源，提示词按「主要原因为…，预计…」写 3~6 句；编数校验白名单周号/年份/阈值/格式差；AI 段落整段替换；错误改状态条。新增 latam-holidays-core / newprod-core 及单测，cdp-weeklyv4 E2E 7/7（真调 DeepSeek）
+- 改动文件 20：app/audio-export.js、app/audio-export.test.js、app/index.html、app/roadmap-launch-ui.js、app/roadmap-ui.js、app/views/audio-ind.js、app/views/audio-newprod.js、app/views/audio-view.js、app/weekly-ai.js、app/weekly-ai.test.js、app/weekly-narrative.js、scripts/ui-smoke/smoke-report.json 等
+
 ## v169 — 2026-09-21 15:53 · 59afc08
 - 刷新卡顿根治 + 库龄表多期次：①整条 refresh（读缓存+合并去重+建仓+写快照）挪进解析子进程，主进程只装快照（毫秒级），合并阶段也可取消；②数据源面板源信息在刷新末尾算好进快照，不再每次刷新后主进程重读 6 个 xlsx（真实数据 7~15 秒）；③单源刷新/更换文件夹后遮罩必收、取消不再报「已刷新」、不再连跑两次合并；④库龄表按运行日保留全部期次（同运行日以最新文件为准），汇总表/国家看板拖周范围时库存/DOS/全流程/国家仓取该期快照并在口径说明写明；⑤刷新分阶段计时进日志。新增 worker-refresh 与 flow-history 单测、cdp-refreshone/cdp-flowhist E2E
 - 改动文件 18：app/ai-context.js、app/app.js、app/views/country-view.js、app/views/report-view.js、app/views/source-view.js、engine-core.js、engine-report.js、engine-snapshot.js、main.js、parse-host.js、parse-worker.js、scripts/ui-smoke/cdp-worker.js 等

@@ -252,6 +252,16 @@ ok('V3-17 长金额宽表字号自动缩(<12px,而不是拆段)', (() => {
   const fs = [...fitH.matchAll(/font-size:(\d+)px/g)].map(x => +x[1]);
   return fs.length > 0 && Math.min.apply(null, fs) < 12 && Math.min.apply(null, fs) >= 7;
 })());
+/* ---------- V4 版式重做（2026-09-21 用户：表格右边留白/外框被撑大/字体不是微软雅黑/一堆换行） ---------- */
+const colSum = (html, re) => { const m = html.match(re); if (!m) return -1; const cg = m[0].match(/<colgroup>([\s\S]*?)<\/colgroup>/); if (!cg) return -1; let s = 0; (cg[1].match(/width="(\d+)"/g) || []).forEach(w => { s += +w.match(/\d+/)[0]; }); return s; };
+ok('V4-1 外层大表 colgroup 合计 === 页宽 1200（原来 1000，Word 只能 autofit）', colSum(v3h, /<table[^>]*width="1200"[\s\S]*?<\/colgroup>/) === 1200, colSum(v3h, /<table[^>]*width="1200"[\s\S]*?<\/colgroup>/));
+ok('V4-2 每一个 <td>/<th> 都写了微软雅黑（Word 不从外层继承）', (() => { const cells = v3h.match(/<t[dh]\b[^>]*>/g) || []; const bad = cells.filter(c => !/Microsoft YaHei/.test(c)); return cells.length > 20 && bad.length === 0; })(), (v3h.match(/<t[dh]\b[^>]*>/g) || []).filter(c => !/Microsoft YaHei/.test(c)).slice(0, 3));
+ok('V4-3 每张内嵌数据表 colgroup 合计 === 内框 1184', (() => { const tbls = v3h.match(/<table[^>]*width="1184"[\s\S]*?<\/colgroup>/g) || []; return tbls.length >= 4 && tbls.every(tb => { let s = 0; (tb.match(/<col width="(\d+)"/g) || []).forEach(w => { s += +w.match(/\d+/)[0]; }); return s === 1184; }); })());
+ok('V4-4 窄表（2 列）剩余宽度按比例分，不再 [50,1134]', (() => { const h = AX.buildWeeklyV3Html({ fin: { tables: [{ header: ['系列', '26年收入'], rows: [['音频合计', '$5,874,525.0'], ['Series T2', '$2,371,625.0']] }] }, finTitle: 'F' }, 'data'); const tb = (h.match(/<table[^>]*width="1184"[\s\S]*?<\/colgroup>/g) || [])[0] || ''; const ws = (tb.match(/<col width="(\d+)"/g) || []).map(w => +w.match(/\d+/)[0]); return ws.length === 2 && ws[0] >= 300 && ws[1] >= 300 && ws[0] + ws[1] === 1184; })());
+ok('V4-5 问候与大表之间没有 &nbsp; 占位行；叙述尾部空行/连续空行不产出多余 <br>', !/&nbsp;<\/div>/.test(v3h) && (() => { const h = AX.buildWeeklyV3Html({ sales: { overall: { text: '第一行\n\n\n第二行\n\n' } } }, 'data'); const seg = h.slice(h.indexOf('第一行'), h.indexOf('第二行') + 10); return (seg.match(/<br>/g) || []).length === 2 && !/第二行<br>/.test(h); })());
+ok('V4-6 issues === null（模块勾掉）时整段「本周重点关注」不出现', AX.buildWeeklyV3Html({ issues: null, title: 'T' }, 'data').indexOf('本周重点关注') < 0 && AX.buildWeeklyV3Html({ issues: [], title: 'T' }, 'data').indexOf('本周重点关注') >= 0);
+ok('V4-7 setMeasure 注入的度量参与列宽（同一张表，度量宽 2 倍 → 首列更宽）', (() => { const T = { header: ['产品', '数量'], rows: [['一个很长很长的产品名称用来测试度量', '1']] }; const a = AX.planFit(T.header, T.rows, 1184, 12).widths.slice(); AX.setMeasure((s, fs) => s.length * fs * 1.5); const b = AX.planFit(T.header, T.rows, 1184, 12).widths.slice(); AX.setMeasure(null); return b[0] !== a[0] && a[0] + a[1] === 1184 && b[0] + b[1] === 1184; })());
+ok('V4-8 新品信息表名是小标题格而不是叙述行（不再「标题：」+ 表两行）', (() => { const h = AX.buildWeeklyV3Html({ newprods: [{ name: 'X', info: { tables: [{ title: 'X 产品主档', header: ['产品', '认证型号'], rows: [['X', 'M1']] }] } }] }, 'data'); return h.indexOf('<b>X 产品主档</b>') >= 0 && h.indexOf('X 产品主档：') < 0; })());
 ok('V3-14 空模型不炸且仍是合法骨架', (() => { const h = AX.buildWeeklyV3Html({}, 'data'); return h.indexOf('<table') >= 0 && /<\/table>$/.test(h); })());
 
 

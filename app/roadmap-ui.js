@@ -70,7 +70,8 @@
   function normBoxStyle(bs) { bs = bs || {}; return { fill: /^#[0-9a-fA-F]{6}$/.test(bs.fill) ? bs.fill : '#FFFFFF', opacity: bs.opacity == null ? 1 : +bs.opacity, bold: bs.bold == null ? true : !!bs.bold, fontSize: bs.fontSize == null ? 12 : +bs.fontSize }; }
   function saveBoxStyle() { try { localStorage.setItem('sb.roadmap.boxstyle.v1', JSON.stringify(state.boxStyle)); } catch (e) {} }
   function saveChartRange() { try { localStorage.setItem('sb.roadmap.chart.v1', JSON.stringify({ timeFrom: state.chart.timeFrom || '', timeTo: state.chart.timeTo || '', manualFrom: state.chart.manualFrom || '', manualTo: state.chart.manualTo || '', vzoom: state.chart.vzoom || 1 })); } catch (e) {} }
-  function saveLaunch() { try { localStorage.setItem(LKEY, JSON.stringify({ launch: state.launch })); } catch (e) {} }
+  // 同一键还被「上市节奏」(roadmap-launch-ui.js) 用 {launches,nodeLib} 写——读改写只碰自己的字段，别把对方的抹掉（2026-09-21 周报评审发现互相覆盖）
+  function saveLaunch() { try { let o = null; try { o = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) { o = null; } o = (o && typeof o === 'object') ? o : {}; o.launch = state.launch; localStorage.setItem(LKEY, JSON.stringify(o)); } catch (e) {} }
   function saveBattle() { try { localStorage.setItem(BKEY, JSON.stringify({ battle: state.battle })); } catch (e) {} }
 
   function renderRoadmap() {

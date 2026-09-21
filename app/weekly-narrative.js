@@ -114,6 +114,12 @@
     el.classList.toggle('nodata', str == null || str === '—');
   }
 
+  function makeAiEl(text, week) {
+    const s = document.createElement('span'); s.className = 'wk-ai-run'; s.classList.add('wk-ai');
+    s.dataset.week = week || ''; s.title = 'AI 生成的段落（' + (week || '') + '）——可直接编辑；再点「AI 生成」会整段替换';
+    s.textContent = text; return s;
+  }
+
   /* ---------- 序列化：DOM → doc ---------- */
   function serialize(editor) {
     const lines = [{ runs: [] }];
@@ -126,6 +132,10 @@
           let cfg = ch._cfg;
           if (!cfg) { try { cfg = JSON.parse(ch.dataset.cfg || '{}'); } catch (e) { cfg = {}; } }
           push({ t: 'chip', cfg });
+          return;
+        }
+        if (ch.classList && ch.classList.contains('wk-ai')) {   // AI 写的段：记住是谁写的，重生成时整段替换而不是越攒越长
+          String(ch.textContent || '').split('\n').forEach((seg, i) => { if (i > 0) lines.push({ runs: [] }); if (seg) push({ t: 'text', s: seg, ai: true, week: ch.dataset.week || '' }); });
           return;
         }
         if (ch.tagName === 'BR') { lines.push({ runs: [] }); return; }
@@ -149,6 +159,7 @@
       if (i > 0) editor.appendChild(document.createElement('br'));
       (L.runs || []).forEach(r => {
         if (r.t === 'chip') editor.appendChild(makeChipEl(JSON.parse(JSON.stringify(r.cfg || {}))));
+        else if (r.ai) editor.appendChild(makeAiEl(r.s || '', r.week));
         else editor.appendChild(document.createTextNode(r.s || ''));
       });
     });
@@ -236,6 +247,17 @@
     }
     host.appendChild(shelf);
     host.appendChild(editor);
+    /* 本周背景/原因（2026-09-21）：用户写一句「智利国庆放假」「渠道备货保守」，AI 才被允许写「主要原因为…，预计…」 */
+    if (o.onCtxChange) {
+      const cw = document.createElement('div'); cw.className = 'wk-ctx';
+      cw.innerHTML = '<span class="wk-ctx-l">本周背景/原因（可选，AI 据此写原因与预计；节假日会自动带上）</span>';
+      const ta = document.createElement('textarea'); ta.className = 'wk-ctx-ta'; ta.rows = 1; ta.spellcheck = false;
+      ta.placeholder = '例：智利 9/18~19 国庆放假整体消费热度下降；墨西哥 Hot Sale 备货前置…';
+      ta.value = String(o.ctxNote || '');
+      let tt = null; ta.addEventListener('input', () => { clearTimeout(tt); tt = setTimeout(() => o.onCtxChange(ta.value), 400); });
+      cw.appendChild(ta); host.appendChild(cw);
+    }
+    const status = document.createElement('div'); status.className = 'wk-status'; status.style.display = 'none'; host.appendChild(status);
     renderDoc(editor, o.doc);
     return {
       host, editor,
@@ -260,23 +282,53 @@
     if (!P || !P.makeOrchDeps || !P.loadCfg) return null;
     try { const d = P.makeOrchDeps(P.loadCfg(), () => {}); return d && d.chat ? d.chat : null; } catch (e) { return null; }
   }
+  // 状态行：错误/提示写在编辑区下面（不用 alert 一闪而过）
+  function setStatus(host, msg, kind) {
+    const el = host.querySelector('.wk-status'); if (!el) return;
+    if (!msg) { el.style.display = 'none'; el.textContent = ''; return; }
+    el.style.display = ''; el.className = 'wk-status' + (kind ? ' ' + kind : ''); el.textContent = msg;
+  }
+  // 通道就绪检查：provider 缺 Key 时给能操作的提示，而不是 HTTP 401
+  function channelProblem() {
+    const P = (typeof window !== 'undefined') && window.AIPanel;
+    if (!P || !P.loadCfg) return 'AI 模块未加载';
+    const c = P.loadCfg() || {};
+    const need = { deepseek: ['dsKey', 'DeepSeek API Key'], minimax: ['key', 'MiniMax API Key'], anthropic: ['anKey', 'Anthropic API Key'], openai: ['oaKey', 'OpenAI API Key'] }[c.provider];
+    if (need && !c[need[0]]) return '当前提供方（' + c.provider + '）没填 ' + need[1] + '——点 AI 问答面板的 ⚙ 设置填好，或换成本机 Claude Code';
+    if (c.provider === 'local') return '内置本地小模型不适合写周报，请在 AI 设置里切到 DeepSeek / Claude / OpenAI / Claude Code';
+    if (c.provider === 'corplink' && !c.cliCmd) return 'CorpLink CLI 未配置命令';
+    return '';
+  }
   async function aiGenerate(host, editor, o, btn, fire) {
     const AI = window.WeeklyAI;
+    const prob = channelProblem();
+    if (prob) { setStatus(host, '⚠ ' + prob, 'err'); return; }
     const chat = chatFn();
-    if (!chat) { alert('AI 通道不可用：请先在 AI 问答面板的设置里填好模型 Key。'); return; }
-    const ctx = (o.getCtx ? o.getCtx() : {}) || {};
-    const facts = AI.factsFrom(o.palette || [], ctx, WC);
+    if (!chat) { setStatus(host, '⚠ AI 通道不可用：请先在 AI 问答面板的设置里填好模型 Key。', 'err'); return; }
     const old = btn.textContent; btn.textContent = '生成中…'; btn.disabled = true;
+    setStatus(host, '等待周报各模块取数完成…', '');
+    let missing = [];
+    try { if (o.missing) missing = (await o.missing()) || []; } catch (e) { missing = []; }
+    // 事实：优先 report 全量（getFacts），退回料架芯片
+    const ctx = (o.getCtx ? o.getCtx() : {}) || {};
+    let facts = [];
+    try { if (o.getFacts) facts = o.getFacts() || []; } catch (e) { facts = []; }
+    if (!facts.length) facts = AI.factsFrom(o.palette || [], ctx, WC);
+    let context = null; try { context = o.getContext ? o.getContext() : null; } catch (e) { context = null; }
+    const P = window.AIPanel; const cfgLab = (P && P.providerLabel && P.loadCfg) ? P.providerLabel(P.loadCfg()) : '';
+    setStatus(host, '正在用 ' + cfgLab + ' 生成（事实 ' + facts.length + ' 条' + (context && context.holidays && context.holidays.length ? '，节假日 ' + context.holidays.length + ' 条' : '') + (context && context.userNote ? '，含本周背景' : '') + '）…', '');
     let r;
-    try { r = await AI.generate({ facts: facts, style: AI.styleGet(), scopeLabel: scopeLabelOf(o), chat: chat }); }
+    try { r = await AI.generate({ facts: facts, style: AI.styleGet(), scopeLabel: o.scopeLabel || scopeLabelOf(o), week: ctx.week, context: context, chat: chat, missing: missing }); }
     catch (e) { r = { error: String((e && e.message) || e) }; }
     btn.textContent = old; btn.disabled = false;
-    if (!r || r.error) { alert('生成失败：' + ((r && r.error) || '未知错误')); return; }
-    if (r.verify && !r.verify.ok) {
-      const go = confirm('注意：生成的句子里有几个数字不在本周事实清单里（' + r.verify.unknown.join('、') + '），可能是模型自己算的或编的。建议点取消重新生成一次。仍要插入吗？');
-      if (!go) return;
-    }
-    insertNode(editor, document.createTextNode(r.text));
+    if (!r || r.error) { setStatus(host, '⚠ 生成失败：' + ((r && r.error) || '未知错误') + (cfgLab ? '（' + cfgLab + '）' : ''), 'err'); return; }
+    // 整段替换上一次 AI 写的内容（不再越攒越长）；没有旧段则追加到末尾
+    const olds = editor.querySelectorAll('.wk-ai');
+    const el = makeAiEl(r.text, ctx.week || '');
+    if (olds.length) { olds[0].replaceWith(el); for (let i = 1; i < olds.length; i++) olds[i].remove(); }
+    else { if (editor.childNodes.length && !/\n$/.test(editor.textContent || '')) editor.appendChild(document.createElement('br')); editor.appendChild(el); }
+    if (r.verify && !r.verify.ok) setStatus(host, '⚠ 已插入，但这些数字不在事实清单里（可能是模型算的或编的），请核对：' + r.verify.unknown.join('、'), 'warn');
+    else setStatus(host, '✓ 已生成（' + cfgLab + '，事实 ' + facts.length + ' 条，数字全部出自清单）。再点一次会整段重写；可直接在段落里改字。', 'ok');
     if (fire) fire();
   }
   // 文风样例：用户把以往写法贴进来，作为 few-shot 供模型模仿语气
@@ -311,6 +363,10 @@
   }
 
   const CSS = [
+    '.wk-ai-run{background:rgba(185,28,28,.06);border-bottom:1px dashed rgba(185,28,28,.35);border-radius:3px;padding:0 2px}',
+    '.wk-ctx{display:flex;flex-direction:column;gap:3px;margin:6px 0 2px}.wk-ctx-l{font-size:11px;color:var(--c-ink-3,#8A9099)}',
+    '.wk-ctx-ta{width:100%;box-sizing:border-box;border:1px dashed var(--c-line,#E6E8EB);border-radius:8px;padding:5px 8px;font:12px/1.6 inherit;color:var(--c-ink-1);background:transparent;resize:vertical;min-height:30px}.wk-ctx-ta:focus{border-style:solid;border-color:var(--c-brand,#C62828);outline:none;background:var(--c-bg-elev,#fff)}',
+    '.wk-status{font-size:11.5px;line-height:1.6;margin:4px 0 0;padding:4px 8px;border-radius:6px;color:var(--c-ink-2)}.wk-status.err{color:#C62828;background:rgba(185,28,28,.06)}.wk-status.warn{color:#9A6700;background:rgba(210,153,34,.10)}.wk-status.ok{color:#1E9E57;background:rgba(30,158,87,.08)}',
     '.wk-nared{border:1px solid var(--c-line);border-radius:8px;background:var(--c-bg-elev);margin:4px 0 6px}',
     '.wk-shelf{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;border-bottom:1px dashed var(--c-line)}',
     '.wk-shelf-chip{font-size:10.5px;padding:1px 8px;border:1px solid var(--c-line);border-radius:10px;background:var(--c-bg);color:var(--c-ink-2);cursor:grab}',

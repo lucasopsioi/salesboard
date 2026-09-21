@@ -30,7 +30,10 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
 
   /* ---------- 版式常量 ---------- */
   const C = { brand: '#C62828', ink: '#1A1A1A', ink2: '#5A5F66', line: '#D9DCE0', soft: '#FFF3F3', head: '#F5F6F7', zebra: '#FAFBFC' };
-  const FONT = '"Microsoft YaHei","微软雅黑",sans-serif';   // 用户 2026-08-25:必须微软雅黑,不要其他字体
+  /* 用户 2026-08-25:必须微软雅黑。字体名用**单引号**：这串要拼进双引号的 style="…" 属性，
+     原来用双引号，属性在第一个引号处就断了——font-family 后面的字号/边框/nowrap 全部丢失，
+     Outlook 里字体从来没生效过、单元格 16px 默认字号撑爆列宽（2026-09-21 预览 DOM 里抓到 style="font-family:" microsoft="" yahei…）。 */
+  const FONT = "'Microsoft YaHei','微软雅黑',sans-serif";
   const W_TOTAL = 1000;   // 全篇统一版心宽(px):Outlook 100% 缩放下不越界
   const WIDE_COLS = 8;    // 列数 > 8 判定为宽表 → 走高清 PNG(降级:按列切块)
 
@@ -131,9 +134,9 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
     const al = (opts.aligns && opts.aligns.length === hdr.length) ? opts.aligns : colAligns(hdr, rws);
     const cw = (opts.widths && opts.widths.length === hdr.length) ? opts.widths : colWidths(hdr, rws, TOT);
     const FS = opts.fs || 12, PX = opts.padX != null ? opts.padX : 10, PY = Math.max(3, Math.round((opts.fs || 12) / 2));
-    const thSty = i => 'border:1px solid ' + C.line + ';background:' + C.head + ';color:' + C.ink2 + ';font-size:' + FS + 'px;line-height:1.4;font-weight:bold;padding:' + PY + 'px ' + PX + 'px;white-space:nowrap;text-align:' + (al[i] === 'r' ? 'right' : 'left');
+    const thSty = i => 'font-family:' + FONT + ';border:1px solid ' + C.line + ';background:' + C.head + ';color:' + C.ink2 + ';font-size:' + FS + 'px;line-height:1.4;font-weight:bold;padding:' + PY + 'px ' + PX + 'px;white-space:nowrap;text-align:' + (al[i] === 'r' ? 'right' : 'left');
     const WRAPS = opts.wraps || null;   // v3 planFit 给;v2 不给 → 左列保持旧 break-word
-    const tdSty = (i, tot, zeb) => 'border:1px solid ' + C.line + ';font-size:' + FS + 'px;line-height:1.4;color:' + C.ink + ';padding:' + PY + 'px ' + PX + 'px;vertical-align:middle;'
+    const tdSty = (i, tot, zeb) => 'font-family:' + FONT + ';border:1px solid ' + C.line + ';font-size:' + FS + 'px;line-height:1.4;color:' + C.ink + ';padding:' + PY + 'px ' + PX + 'px;vertical-align:middle;'
       + (al[i] === 'r' ? 'text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;'
         : ('text-align:left;' + (WRAPS ? (WRAPS[i] ? 'word-break:break-word;' : 'white-space:nowrap;') : 'word-break:break-word;')))
       + (tot ? 'font-weight:bold;background:' + C.soft + ';' : (zeb ? 'background:' + C.zebra + ';' : ''));
@@ -210,17 +213,25 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
      wrap 列在 [max(0.6×自然,120,表头宽), 自然宽] 之间按比例分剩余宽度。
      锁定列+wrap 下限仍超总宽 → tight=true(bestFs 会降字号;9px 仍超才等比硬压)。
      列宽合计恒等于总宽(colgroup 恒等,Word 不 autofit)。 */
+  /* 字宽度量（2026-09-21）：浏览器侧注入 canvas measureText（微软雅黑真实像素），Node/无 canvas 时退回 0.56×字号 估算。
+     估算比 Word 实际窄时，nowrap 的数字列会把表撑到比外框宽——用户看到的「一个表很长、其它表右边全是空白」就是这么来的。
+     量出来的宽再加 6% 保险（Word 与 Chrome 的字距差）。 */
+  let MEASURE = null;
+  function setMeasure(fn) { MEASURE = (typeof fn === 'function') ? fn : null; }
+  function textW(s, fs, bold) {
+    if (MEASURE) { try { const w = MEASURE(String(s == null ? '' : s), fs, !!bold); if (isFinite(w) && w >= 0) return Math.ceil(w * 1.06); } catch (e) { } }
+    return Math.ceil(dispLen(s) * 0.56 * fs);
+  }
   function planFit(header, rows, TOT, fs) {
     const hdr = header || [], n = hdr.length;
     const padX = Math.max(2, Math.round(fs * (fs > 9 ? 0.7 : 0.5)));
     if (!n) return { fs, padX, total: TOT, widths: [], aligns: [], wraps: [], tight: false };
     const aligns = colAligns(hdr, rows);
-    const unit = 0.56 * fs;
     const headU = hdr.map(h => dispLen(h));
     // 量宽用「渲染后的文本」:WoW 列渲染时会前置 ↑/↓ 箭头(2 显示单位),不算进去列就窄一截
     const maxU = hdr.map((h, i) => { let m = headU[i]; (rows || []).forEach(r => { const L = dispLen(wowArrow(h, (r || [])[i])); if (L > m) m = L; }); return m; });
-    const natural = maxU.map(u => Math.ceil(u * unit) + padX * 2 + 2);
-    const headW = headU.map(u => Math.ceil(u * unit) + padX * 2 + 2);
+    const headW = headU.map((u, i) => textW(hdr[i], fs, true) + padX * 2 + 2);
+    const natural = hdr.map((h, i) => { let m = headW[i]; (rows || []).forEach(r => { const w = textW(wowArrow(h, (r || [])[i]), fs, false) + padX * 2 + 2; if (w > m) m = w; }); return m; });
     const wraps = hdr.map((h, i) => aligns[i] === 'l' && maxU[i] > 22);
     const minW = natural.map((w, i) => wraps[i] ? Math.max(Math.round(w * 0.6), 120, headW[i]) : w);
     const minTotal = minW.reduce((a, b) => a + b, 0);
@@ -240,8 +251,16 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
         wi.forEach(i => { widths[i] = Math.max(minW[i], Math.min(natural[i], Math.floor(avail * natural[i] / natSum))); });
       }
     }
-    const diff = TOT - widths.reduce((a, b) => a + b, 0);
-    if (diff !== 0) { let bi = 0; widths.forEach((w, i) => { if (w > widths[bi]) bi = i; }); widths[bi] += diff; }
+    /* 剩余宽度按各列自然宽**等比例**分（原来全倒进最宽列 → 2 列表变 [50,1134]，右边一大片空白）；
+       余数补到首列。列宽合计恒等于总宽（colgroup 恒等，Word 不 autofit）。 */
+    let diff = TOT - widths.reduce((a, b) => a + b, 0);
+    if (diff > 0) {
+      const sum = widths.reduce((a, b) => a + b, 0) || 1;
+      const add = widths.map(w => Math.floor(diff * w / sum));
+      for (let i = 0; i < n; i++) widths[i] += add[i];
+      diff = TOT - widths.reduce((a, b) => a + b, 0);
+    }
+    if (diff !== 0) widths[0] += diff;
     return { fs, padX, total: TOT, widths, aligns, wraps, tight };
   }
   // 目标字号往下找,第一个不触发硬压(tight)的;9px 仍 tight 就 9(极端兜底)
@@ -305,10 +324,10 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
     const base = Math.floor(TOT / n), ws = list.map((_, i) => i === n - 1 ? TOT - base * (n - 1) : base);
     let h = '<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;table-layout:fixed;width:' + TOT + 'px;margin:0 0 10px" width="' + TOT + '" border="0">';
     h += '<colgroup>' + ws.map(w => '<col width="' + w + '" style="width:' + w + 'px">').join('') + '</colgroup><tr>';
-    h += list.map((k, i) => '<td width="' + ws[i] + '" style="border:1px solid ' + C.line + ';' + (accent ? 'border-top:3px solid ' + C.brand + ';' : '') + 'padding:10px 12px;vertical-align:top">'
-      + '<div style="font-size:11px;line-height:1.5;color:' + C.ink2 + '">' + esc(k.t) + '</div>'
-      + '<div style="font-size:20px;line-height:1.4;font-weight:bold;color:' + C.ink + '">' + esc(k.v) + '</div>'
-      + '<div style="font-size:11px;line-height:1.5;color:' + C.ink2 + '">' + esc(k.sub || '') + '</div></td>').join('');
+    h += list.map((k, i) => '<td width="' + ws[i] + '" style="font-family:' + FONT + ';border:1px solid ' + C.line + ';' + (accent ? 'border-top:3px solid ' + C.brand + ';' : '') + 'padding:10px 12px;vertical-align:top">'
+      + '<div style="font-family:' + FONT + ';font-size:11px;line-height:1.5;color:' + C.ink2 + '">' + esc(k.t) + '</div>'
+      + '<div style="font-family:' + FONT + ';font-size:20px;line-height:1.4;font-weight:bold;color:' + C.ink + '">' + esc(k.v) + '</div>'
+      + '<div style="font-family:' + FONT + ';font-size:11px;line-height:1.5;color:' + C.ink2 + '">' + esc(k.sub || '') + '</div></td>').join('');
     return h + '</tr></table>';
   }
 
@@ -450,7 +469,7 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
   const V3_TXT = 'font-family:' + FONT + ';font-size:12pt;line-height:1.6;color:' + C.ink + ';';
   function v3Cell(inner, opts) {
     const o = opts || {};
-    let sty = 'border:1px solid ' + V3_BORDER + ';padding:' + (o.pad || '8px 12px') + ';vertical-align:top;';
+    let sty = 'font-family:' + FONT + ';border:1px solid ' + V3_BORDER + ';padding:' + (o.pad || '8px 12px') + ';vertical-align:top;';
     if (o.bg) sty += 'background:' + o.bg + ';';
     if (o.sty) sty += o.sty;
     return '<td colspan="' + V3_COLS + '" style="' + sty + '">' + inner + '</td>';
@@ -458,7 +477,13 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
   const v3Section = t => '<tr>' + v3Cell('<b>' + esc(t) + '</b>', { bg: '#F2F2F2', sty: V3_TXT + 'font-weight:bold;' }) + '</tr>';
   // 叙述文字：resolveDoc 出来的纯文本(可多行)。加粗句首「xxx：」之前的部分,与用户邮件观感一致
   function v3Narrative(text) {
-    const lines = String(text == null ? '' : text).split('\n').map(s => {
+    // 去掉尾部空行、连续空行合一（Word 里每个 <br> 都是一整行空白）
+    let raw = String(text == null ? '' : text).split('\n').map(s => s.replace(/\s+$/, ''));
+    while (raw.length && !raw[raw.length - 1]) raw.pop();
+    while (raw.length && !raw[0]) raw.shift();
+    raw = raw.filter((s, i) => s || (i > 0 && raw[i - 1]));
+    if (!raw.length) return '';
+    const lines = raw.map(s => {
       const e = esc(s);
       const i = e.indexOf('：');
       return (i > 0 && i <= 30) ? '<b>' + e.slice(0, i + 1) + '</b>' + e.slice(i + 1) : e;
@@ -477,18 +502,19 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
     const g = s => '<div style="' + V3_TXT + 'font-weight:bold;margin:0 0 2px">' + esc(s) + '</div>';
     if (m.greet1) b += g(m.greet1);
     if (m.greet2) b += g(m.greet2);
-    b += '<div style="height:8px;line-height:8px;font-size:8px">&nbsp;</div>';
 
     // 大表开场
     b += '<table cellpadding="0" cellspacing="0" width="' + V3W + '" border="0" style="border-collapse:collapse;table-layout:fixed;width:' + V3W + 'px;font-family:' + FONT + '">';
-    // 6 列列宽：类型 90 / 重点工作 330 / 进展 220 / 状态 80 / 截止 130 / 涉及 150 = 1000
-    const IW = [90, 330, 220, 80, 130, 150];
+    // 6 列列宽按页宽等比（基准 1000：类型 90 / 重点工作 330 / 进展 220 / 状态 80 / 截止 130 / 涉及 150），合计恒 = V3W
+    const IW0 = [90, 330, 220, 80, 130, 150];
+    const IW = IW0.map(w => Math.floor(w * V3W / 1000)); IW[1] += V3W - IW.reduce((a, b) => a + b, 0);
     b += '<colgroup>' + IW.map(w => '<col width="' + w + '" style="width:' + w + 'px">').join('') + '</colgroup>';
 
     // 标题行
-    b += '<tr>' + v3Cell('<b style="font-size:14pt">' + esc(m.title || '') + '</b>', { bg: '#F2F2F2', sty: V3_TXT }) + '</tr>';
+    b += '<tr>' + v3Cell('<b style="font-size:14pt">' + esc(m.title || '') + '</b>', { bg: '#F2F2F2', sty: V3_TXT, pad: '10px 12px' }) + '</tr>';
 
-    // 一 · 本周重点关注(唯一用到 6 列的区块)
+    // 一 · 本周重点关注(唯一用到 6 列的区块)；m.issues === null = 用户勾掉了这个模块（2026-09-21）
+    if (m.issues !== null) {
     b += v3Section('本周重点关注');
     const th = t => '<td style="border:1px solid ' + V3_BORDER + ';background:#FAFAFA;padding:6px 10px;' + V3_TXT + 'font-weight:bold;font-size:10.5pt">' + esc(t) + '</td>';
     const td = (t, red) => '<td style="border:1px solid ' + V3_BORDER + ';padding:6px 10px;' + V3_TXT + 'font-size:10.5pt' + (red ? ';color:' + C.brand : '') + '">' + esc(t) + '</td>';
@@ -499,6 +525,7 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
       b += '<tr>' + [td(r.type || ''), td(r.todo || ''), td(r.prog || ''), td(r.status || '', red), td(r.due || '', red), td(r.geo || '')].join('') + '</tr>';
     });
     else b += '<tr>' + v3Cell('<span style="color:' + C.ink2 + '">本周无重点关注事项</span>', { sty: V3_TXT + 'font-size:10.5pt;' }) + '</tr>';
+    }
 
     /* 全篇统一字号(用户 2026-08-25:每个表字号不一样大,有的太小):
        所有表跑一遍 fitFont 取最小值,钳在 9~12;预览里锁定的 m.v3Fs 优先。
@@ -584,7 +611,8 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
           const tables = np.info.tables || [np.info.main, np.info.plan].filter(Boolean);   // 兼容旧形态
           tables.forEach(t => {
             if (!t) return;
-            if (t.title) b += v3Narrative(t.title + '：');
+            // 表名做成小标题格（浅底、小字），不再占一整行叙述 + 一行表（Word 里少一半空行）
+            if (t.title) b += '<tr>' + v3Cell('<b>' + esc(t.title) + '</b>', { bg: '#FAFAFA', sty: V3_TXT + 'font-size:10.5pt;', pad: '4px 12px' }) + '</tr>';
             b += v3Visual(t, imgMode, {}, withG(null, t));
           });
         });
@@ -592,13 +620,13 @@ function _fitLib(){ return (typeof window!=='undefined'&&window.PptTableFit)?win
     }
 
     // 页脚
-    b += '<tr>' + v3Cell('<span style="font-size:9pt;color:' + C.ink2 + '">Salesboard ' + esc(m.version || '')
+    b += '<tr>' + v3Cell('<span style="font-family:' + FONT + ';font-size:9pt;color:' + C.ink2 + '">Salesboard ' + esc(m.version || '')
       + (m.builtAt ? ' · 构建 ' + esc(m.builtAt) : '') + ' · 生成于 ' + esc((m.dateStr || '') + ' ' + (m.genTime || '')) + '</span>', { sty: V3_TXT }) + '</tr>';
     b += '</table>';
     return b.replace(/>\s+</g, '><');
   }
 
-  return { b64Utf8, buildWeeklyHtml, buildWeeklyV3Html, buildEml, formatAddrList, WIDE_COLS, W_TOTAL, _tbl: tbl, _align: colAligns, _widths: colWidths, _chunk: chunkCols, _fitFont: fitFont, _sharedFit: sharedFit };
+  return { b64Utf8, buildWeeklyHtml, buildWeeklyV3Html, buildEml, formatAddrList, setMeasure, planFit, bestFs, v3Inner: (m) => ((+((m || {}).v3W) >= 900 && +((m || {}).v3W) <= 1600) ? +m.v3W : 1200) - 16, FONT, WIDE_COLS, W_TOTAL, _tbl: tbl, _align: colAligns, _widths: colWidths, _chunk: chunkCols, _fitFont: fitFont, _sharedFit: sharedFit };
 });
 
 /* ============================================================
@@ -756,11 +784,13 @@ if (typeof window !== 'undefined') (function () {
       model.fin = { note: `${pb.curYear}年${pb.fromM}~${pb.toM}月实际 · 时间进度 ${(prog * 100).toFixed(0)}% · 版本:${pb.version || '—'}`, tables };
     }
     // M3(renderAuBounty 每次渲染都会缓存导出快照)
-    if (typeof auW !== 'undefined' && auW._bountyExport) model.bounty = Object.assign({}, auW._bountyExport);
+    const on2 = k => (typeof auModOn === 'function') ? auModOn(k) : true;
+    if (!on2('fin')) model.fin = null;
+    if (on2('bounty') && typeof auW !== 'undefined' && auW._bountyExport) model.bounty = Object.assign({}, auW._bountyExport);
     // M4
-    if (typeof auIndExportModel === 'function') model.ind = auIndExportModel();
+    if (on2('ind') && typeof auIndExportModel === 'function') model.ind = auIndExportModel();
     // M5 国家块
-    if (typeof auW !== 'undefined' && (auW.cbLast || []).length) {
+    if (on2('country') && typeof auW !== 'undefined' && (auW.cbLast || []).length) {
       model.countries = auW.cbLast.map(({ v, r }) => {
         const cols = auCbColumns(r);
         const rows = auCbVisibleRows(v, r, cols).map(o => cols.map(c => c.totalOnly ? '—' : strip(c.cell(o)).replace(/\s+/g, ' ')));
@@ -898,8 +928,11 @@ if (typeof window !== 'undefined') (function () {
       mail: Object.assign({ to: '', cc: '', subject: '' }, D.mail || {}),
       finTitle: null, fin: null, sales: {}, bounty: null, newprods: [], costChange: null,
     };
+    // 每个模块「导出」勾选（2026-09-21）：去勾的模块在模型里置空，buildWeeklyV3Html 有才画
+    const on = k => (typeof auModOn === 'function') ? auModOn(k) : true;
+    if (!on('issues')) model.issues = null;
     /* 成本变化(仅平板):吃 Floor FOB 看板的数据与排序;基准月 D.costBaseM(界面模块里选) */
-    if (model.industry === 'tablet' && typeof fobW !== 'undefined' && fobW.store && typeof AudioWeekly !== 'undefined') {
+    if (on('cost') && model.industry === 'tablet' && typeof fobW !== 'undefined' && fobW.store && typeof AudioWeekly !== 'undefined') {
       try {
         const stF = fobW.store;
         let mtx = stF.matrix(null, null, '平板');
@@ -917,7 +950,7 @@ if (typeof window !== 'undefined') (function () {
     // 全年达成（标题自动带 月度刷新-YYYY-MM（预测为X））
     const pb = (typeof auW !== 'undefined' && auW.finPb) || null;
     const blk = (typeof auW !== 'undefined' && auW.finBlk) || null;
-    if (pb && blk) {
+    if (on('fin') && pb && blk) {
       model.finTitle = '全年达成进度（产业经营）-月度刷新-' + pb.curYear + '-' + String(pb.toM).padStart(2, '0') + '（预测为' + (pb.version || '—') + '）';
       const cols = AU_FIN_COLS;
       const mk = (block, first, isSeries) => {
@@ -931,20 +964,20 @@ if (typeof window !== 'undefined') (function () {
     }
     // 销售进展
     const ind = (typeof auIndExportModel === 'function') ? auIndExportModel() : null;
-    model.sales.overall = {
-      text: doc('overall'),
-      kpis: ind ? (ind.kpis || []).slice(0, 4) : [],
-      img: ind ? ind.chartPng : '', cid: 'chart1',
+    if (on('overall') || on('ind')) model.sales.overall = {
+      text: on('overall') ? doc('overall') : '',
+      kpis: (on('ind') && ind) ? (ind.kpis || []).slice(0, 4) : [],
+      img: (on('ind') && ind) ? ind.chartPng : '', cid: 'chart1',
     };
-    model.sales.family = { text: doc('fam'), table: auReportTableModel(auW.famRep, 'family', '系列', auHKey('M2', 'family')) };
-    model.sales.rep = { text: doc('rep'), table: auReportTableModel(auW.repRep, 'cluster', '国家组', auHKey('M2', 'cluster')) };
-    model.sales.countries = (auW.cbLast || []).map(x => ({
+    if (on('family')) model.sales.family = { text: doc('fam'), table: auReportTableModel(auW.famRep, 'family', '系列', auHKey('M2', 'family')) };
+    if (on('rep')) model.sales.rep = { text: doc('rep'), table: auReportTableModel(auW.repRep, 'cluster', '国家组', auHKey('M2', 'cluster')) };
+    model.sales.countries = !on('country') ? [] : (auW.cbLast || []).map(x => ({
       name: x.v,
       text: (D.nar && D.nar.country && D.nar.country[x.v]) ? WCp.resolveDoc(D.nar.country[x.v], ctx) : '',
       table: auReportTableModel(x.r, auW.cb.dim, null, auHiddenKey(x.v)),
     }));
     // 悬赏奖（可选，默认隐藏）
-    if (D.showBounty && D.showBounty[auIndustryKey()] && typeof auW !== 'undefined' && auW._bountyExport) model.bounty = Object.assign({}, auW._bountyExport);
+    if (on('bounty') && D.showBounty && D.showBounty[auIndustryKey()] && typeof auW !== 'undefined' && auW._bountyExport) model.bounty = Object.assign({}, auW._bountyExport);
     // 新品
     if (typeof auNpExportModels === 'function') model.newprods = auNpExportModels(ctx);
     return model;
@@ -952,7 +985,38 @@ if (typeof window !== 'undefined') (function () {
 
   /* v3：表格一律走「整表自适应」HTML(用户要求任何表不许拆、不许一图一个字号)，
      只有 M4 趋势图仍是 PNG(echarts 画布)。 */
-  function auAttachV3Images(m) { return m; }
+  /* 真实字宽：canvas 微软雅黑 measureText，构建前注入（Node 单测走估算）*/
+  let _mctx = null;
+  function auMeasure(text, fs, bold) {
+    try {
+      if (!_mctx) { const c = document.createElement('canvas'); _mctx = c.getContext('2d'); }
+      if (!_mctx) return NaN;
+      _mctx.font = (bold ? 'bold ' : '') + fs + 'px "Microsoft YaHei","微软雅黑",sans-serif';
+      return _mctx.measureText(String(text == null ? '' : text)).width;
+    } catch (e) { return NaN; }
+  }
+  /* 9px 仍装不下的表（tight）→ 渲染成 2x 高清 PNG（宽=内框），永远不会把外框撑开（2026-09-21）*/
+  function auAttachV3Images(m) {
+    try { AX.setMeasure(auMeasure); } catch (e) { }
+    const V3I = AX.v3Inner(m);
+    let n = 0;
+    const conv = (t, title, opts) => {
+      if (!t || t.img || !(t.header || []).length) return;
+      const fit = AX.planFit(t.header, t.rows, V3I, 9);
+      if (!fit.tight) return;
+      const url = window.auRenderTablePng(t.header, t.rows, Object.assign({ title: title, width: V3I }, opts || {}));
+      if (url) { t.img = url; t.cid = 'v3tbl' + (++n); }
+    };
+    (m.fin && m.fin.tables || []).forEach(t => conv(t, t.title, { totalIdx: t.totalIdx }));
+    if (m.costChange && (m.costChange.rows || []).length) conv(m.costChange, '成本变化', {});
+    const S = m.sales || {};
+    if (S.family && S.family.table) conv(S.family.table, '分系列', { totalLast: !!S.family.table.hasTotal });
+    if (S.rep && S.rep.table) conv(S.rep.table, '分国家组', { totalLast: !!S.rep.table.hasTotal });
+    (S.countries || []).forEach(c => c && c.table && conv(c.table, c.name, { totalLast: !!c.table.hasTotal }));
+    if (m.bounty) conv(m.bounty, '悬赏奖', { totalLast: true });
+    (m.newprods || []).forEach(np => { if (!np) return; conv(np.table, np.name, { totalLast: !!(np.table && np.table.hasTotal) }); ((np.info && np.info.tables) || []).forEach(t => conv(t, t.title, {})); });
+    return m;
+  }
   function auCollectV3Images(m) {
     const out = [];
     const S = m.sales || {};
@@ -963,7 +1027,8 @@ if (typeof window !== 'undefined') (function () {
     if (S.rep) push(S.rep.table);
     (S.countries || []).forEach(c => push(c.table));
     push(m.bounty);
-    (m.newprods || []).forEach(np => { push(np.table); if (np.info) { push(np.info.main); push(np.info.plan); } });
+    if (m.costChange) push(m.costChange);
+    (m.newprods || []).forEach(np => { push(np.table); if (np.info) { push(np.info.main); push(np.info.plan); (np.info.tables || []).forEach(push); } });
     return out;
   }
 
@@ -1002,6 +1067,7 @@ if (typeof window !== 'undefined') (function () {
     document.body.appendChild(mask);
     const frame = mask.querySelector('[data-v3frame]');
     const paint = () => {
+      AX.setMeasure(auMeasure);
       const m = auAttachV3Images(window.auBuildWeeklyV3Model());
       frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#fff;padding:12px 0">'
         + AX.buildWeeklyV3Html(m, 'data') + '</body></html>';
@@ -1020,6 +1086,7 @@ if (typeof window !== 'undefined') (function () {
     paint();
   }
   async function auDoExportEml() {
+    AX.setMeasure(auMeasure);
     const m = auAttachV3Images(window.auBuildWeeklyV3Model());
     const html = AX.buildWeeklyV3Html(m, 'cid');
     const mail = m.mail || {};

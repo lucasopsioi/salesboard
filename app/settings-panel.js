@@ -33,6 +33,7 @@
     try {
       const raw = localStorage.getItem('minimax.ai.cfg');
       const o = raw ? JSON.parse(raw) : {};
+      if (window.AIPanel && window.AIPanel.providerLabel) return window.AIPanel.providerLabel(o);   // 与面板同一处显示名（含 Claude Code/强度）
       const p = o.provider || 'deepseek';
       const m = p === 'deepseek' ? ('DeepSeek ' + (o.dsModel || 'deepseek-chat'))
         : p === 'minimax' ? ('MiniMax ' + (o.model || ''))

@@ -89,12 +89,13 @@
       { p: 'openai', m: c.oaModel || 'gpt-5.2', label: 'OpenAI ' + (c.oaModel || 'gpt-5.2'), ok: !!c.oaKey },
       { p: 'lmstudio', m: c.lmModel || '', label: 'LM Studio 本机', ok: !!c.lmModel },
       { p: 'corplink', m: '', label: 'CorpLink CLI', ok: !!c.cliCmd },
+      { p: 'claudecode', m: c.ccModel || 'sonnet', label: 'Claude Code CLI · ' + (c.ccModel || 'sonnet') + (c.ccEffort ? ' · ' + c.ccEffort : ''), ok: true },
     ];
     return opts;
   }
   function curModelKey() {
     const c = cfg();
-    const m = c.provider === 'deepseek' ? (c.dsModel || 'deepseek-chat') : c.provider === 'minimax' ? c.model : c.provider === 'anthropic' ? c.anModel : c.provider === 'openai' ? c.oaModel : c.provider === 'lmstudio' ? c.lmModel : '';
+    const m = c.provider === 'deepseek' ? (c.dsModel || 'deepseek-chat') : c.provider === 'minimax' ? c.model : c.provider === 'anthropic' ? c.anModel : c.provider === 'openai' ? c.oaModel : c.provider === 'claudecode' ? (c.ccModel || 'sonnet') : c.provider === 'lmstudio' ? c.lmModel : '';
     return c.provider + '|' + m;
   }
   function switchModel(key) {
@@ -105,6 +106,7 @@
     else if (p === 'minimax' && m) c.model = m;
     else if (p === 'anthropic' && m) c.anModel = m;
     else if (p === 'openai' && m) c.oaModel = m;
+    else if (p === 'claudecode' && m) c.ccModel = m;
     if (window.AIPanel && window.AIPanel.saveCfg) window.AIPanel.saveCfg(c);
     renderTopbar();
     try { typeof toast === 'function' && toast('已切换到 ' + (modelOptions().find(o => o.p + '|' + o.m === key) || {}).label, 'ok'); } catch (e) {}
@@ -564,7 +566,7 @@
         const base = String(m.file || '').split(/[\\/]/).pop();
         return '<div class="ac-b f" data-mi="' + mi + '"><span class="ac-fico">' + (/\.pptx?$/i.test(base) ? '📊' : /\.xlsx?$/i.test(base) ? '📗' : '📄') + '</span>' +
           '<span class="ac-fname" title="' + esc(m.file) + '">' + esc(base) + '</span>' +
-          '<button class="btn ghost ac-fopen">打开</button><button class="btn ghost ac-freveal">所在文件夹</button></div>';
+          '<button class="btn ghost ac-fprev">预览</button><button class="btn ghost ac-fopen">打开</button><button class="btn ghost ac-freveal">所在文件夹</button></div>';
       }
       const flow = (m.flow && m.flow.length) ? ('<details class="ac-flow"><summary>🛠 执行过程（' + m.flow.length + ' 步）</summary><div>' + m.flow.map(esc).join('<br>') + '</div></details>') : '';
       return '<div class="ac-b a">' + flow + md(m.content) + '</div>';
@@ -582,7 +584,8 @@
     });
     el.querySelectorAll('.ac-b.f').forEach(n => {
       const m = s.msgs[+n.getAttribute('data-mi')]; if (!m) return;
-      const open = n.querySelector('.ac-fopen'), rev = n.querySelector('.ac-freveal');
+      const open = n.querySelector('.ac-fopen'), rev = n.querySelector('.ac-freveal'), pv = n.querySelector('.ac-fprev');
+      if (pv) pv.onclick = () => { try { window.AIOutputPreview && window.AIOutputPreview.open(m.file); } catch (e) {} };
       if (open) open.onclick = () => { try { window.sb.openPathAbs(m.file); } catch (e) {} };
       if (rev) rev.onclick = () => { try { window.sb.revealPath(m.file); } catch (e) {} };
     });

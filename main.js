@@ -387,6 +387,22 @@ ipcMain.handle('aiSaveOutput', async (_e, name, b64) => {
     return { path: p, dir };
   } catch (e) { return { error: String((e && e.message) || e) }; }
 });
+/* AI 产出文件预览（2026-09-18）：渲染层拿 base64 自己按类型渲染。只读；路径限 文档\销售团队-AI输出 或工作区内（wsGuard 只读）。 */
+ipcMain.handle('aiReadOutput', (_e, p) => {
+  try {
+    let p2 = path.resolve(String(p || ''));
+    if (!fs.existsSync(p2)) return { error: '文件不存在: ' + p2 };
+    try { p2 = fs.realpathSync.native(p2); } catch (e) {}   // 解析 junction/符号链接后再判边界，免得输出目录里一枚 junction 变成任意读
+    let outDir = path.join(app.getPath('documents'), '销售团队-AI输出');
+    try { outDir = fs.realpathSync.native(outDir); } catch (e) {}
+    const inOut = p2.toLowerCase().indexOf((outDir + path.sep).toLowerCase()) === 0;
+    if (!inOut) { const g = wsGuard(p2, { readOnly: true }); if (g) return { error: g }; }
+    const st = fs.statSync(p2);
+    if (!st.isFile()) return { error: '不是文件: ' + p2 };
+    if (st.size > 30 * 1024 * 1024) return { error: '文件超过 30MB，请直接「打开」查看' };
+    return { path: p2, name: path.basename(p2), size: st.size, b64: fs.readFileSync(p2).toString('base64') };
+  } catch (e) { return { error: String((e && e.message) || e) }; }
+});
 ipcMain.handle('openPathAbs', (_e, p) => { try { shell.openPath(String(p || '')); return { ok: true }; } catch (e) { return { error: String(e) }; } });
 ipcMain.handle('revealPath', (_e, p) => { try { shell.showItemInFolder(String(p || '')); return { ok: true }; } catch (e) { return { error: String(e) }; } });
 /* ---- 音频周报(纯新增 IPC,不动任何现有通道) ---- */
@@ -622,6 +638,7 @@ ipcMain.handle('runCode', async (_e, a) => { try { a = a || {}; const cwd = path
    只读，不改文件，所以不走审批闸；路径仍过 wsGuard（工作区内或用户上传过的文件）。
    模型只负责挑表/挑列/给筛选条件，求和分组一律代码算——杜绝「模型自己写脚本把 208 万算成 1234」。 */
 const BT = require(path.join(__dirname, 'app', 'bigtable-core.js'));
+const PC = require(path.join(__dirname, 'app', 'ai-provider-core.js'));   // 强度映射/拒参重试（与渲染层同一份）
 function btGuard(a) { const p2 = path.resolve(String((a && a.path) || '')); const g = wsGuard(p2, { readOnly: true }); return g ? { error: g } : { path: p2 }; }
 ipcMain.handle('tableProfile', async (_e, a) => { try { const g = btGuard(a); if (g.error) return g; return await BT.tableProfile(g.path, a || {}); } catch (e) { return { error: String((e && e.message) || e) }; } });
 ipcMain.handle('tableQuery', async (_e, a) => { try { const g = btGuard(a); if (g.error) return g; return await BT.tableQuery(g.path, a || {}); } catch (e) { return { error: String((e && e.message) || e) }; } });
@@ -701,7 +718,7 @@ ipcMain.handle('aiChatCli', async (_e, payload) => {
   const mode = ['stdin', 'file', 'arg'].includes(payload.inputMode) ? payload.inputMode : 'stdin';
   const prompt = String(payload.prompt || '');
   const timeoutMs = Math.min(600000, Math.max(10000, +payload.timeoutMs || 180000));
-  let args = String(payload.argsTmpl || '').split(/\s+/).filter(Boolean);
+  let args = Array.isArray(payload.args) ? payload.args.map(a => String(a)) : String(payload.argsTmpl || '').split(/\s+/).filter(Boolean);   // args 数组可含空串参数（claude --tools ""）
   let tmpFile = null;
   try {
     if (mode === 'file') {
@@ -717,34 +734,68 @@ ipcMain.handle('aiChatCli', async (_e, payload) => {
        shell:false 跑批处理(EINVAL,npx.cmd 老坑)。先 shell:false 直跑(exe 场景最安全),
        EINVAL/ENOENT 自动换 shell:true 重试;shell 路径下参数逐个双引号转义,
        且 prompt 永不进 shell 命令行(arg 模式已在上面落成临时文件或此处强制 stdin)。 */
+    /* Claude Code 通道(2026-09-18)：清掉嵌套标记（从 Claude Code 里启动本软件会继承 CLAUDECODE=1），
+       cwd 指到 userData（那里没有任何 CLAUDE.md，别把别的项目规则带进问答）。--bare 不能用：会跳过凭据读取直接「未登录」。 */
+    const cliEnv = Object.assign({}, process.env);
+    if (payload.cleanEnv) { delete cliEnv.CLAUDECODE; delete cliEnv.CLAUDE_CODE_ENTRYPOINT; }
+    const cliCwd = payload.cwdKind === 'userData' ? app.getPath('userData') : undefined;
+    /* 命令解析（评审 2026-09-18）：按 PATH 顺序找 name.exe / name.cmd；.cmd 是 npm 垫片就解析出里面的 exe（或 cli.js，用本进程以
+       ELECTRON_RUN_AS_NODE 跑）直接 spawn，不进 cmd.exe——cmd 的引号剥离会把「含空格路径 + 空串参数」截断。解析不到时
+       Claude Code 通道直接报「没找到」，CorpLink 通道保持老路径（直跑 → EINVAL/ENOENT → cmd.exe 兜底）。 */
+    let exeCmd = cmd, exeArgs = args, resolved = '';
+    if (payload.resolve) {
+      const hasDir = /[\\/]/.test(cmd), ext = path.extname(cmd).toLowerCase();
+      const cands = [];
+      if (hasDir || ext) cands.push(cmd);
+      else String(cliEnv.PATH || cliEnv.Path || '').split(path.delimiter).filter(Boolean).forEach(d => { cands.push(path.join(d, cmd + '.exe')); cands.push(path.join(d, cmd + '.cmd')); cands.push(path.join(d, cmd)); });
+      for (const cand of cands) {
+        let stt = null; try { stt = fs.statSync(cand); } catch (e) { stt = null; }
+        if (!stt || !stt.isFile()) continue;
+        if (/\.cmd$/i.test(cand)) {
+          let shim = null; try { shim = PC.parseCmdShim(fs.readFileSync(cand, 'utf8')); } catch (e) { shim = null; }
+          if (!shim) continue;
+          const target = path.join(path.dirname(cand), shim.rel);
+          if (!fs.existsSync(target)) continue;
+          if (shim.kind === 'js') { exeCmd = process.execPath; exeArgs = [target].concat(args); cliEnv.ELECTRON_RUN_AS_NODE = '1'; }
+          else { exeCmd = target; }
+          resolved = target; break;
+        }
+        exeCmd = cand; resolved = cand; break;
+      }
+      if (!resolved) return { error: PC.cliHint('CLI 启动失败: 没找到 ' + cmd), resolved: '' };
+    }
     const runOnce = (viaCmdExe) => new Promise((resolve) => {
       let out = '', err = '', done = false;
       /* 批处理垫片路径:直接 spawn cmd.exe(是 exe,shell:false 合法),/c 后跟目标与参数走数组——
          Node 做标准引用,没有 shell:true 字符串拼接的引号地狱(PowerShell 实测 code 0)。 */
-      const c = viaCmdExe ? (process.env.ComSpec || 'cmd.exe') : cmd;
-      const a = viaCmdExe ? ['/d', '/c', cmd].concat(args) : args;
+      const c = viaCmdExe ? (process.env.ComSpec || 'cmd.exe') : exeCmd;
+      const a = viaCmdExe ? ['/d', '/c', cmd].concat(args) : exeArgs;
       let child;
       try {
-        child = spawn(c, a, { windowsHide: true, shell: false, env: process.env });
+        child = spawn(c, a, { windowsHide: true, shell: false, env: cliEnv, cwd: cliCwd });
       } catch (e) { return resolve({ error: 'SPAWN:' + (e.code || '') + ':' + e.message }); }   // .cmd 的 EINVAL 是同步 throw,不走 error 事件
       const finish = (r) => { if (!done) { done = true; resolve(r); } };
-      const t = setTimeout(() => { try { child.kill(); } catch (e) {} finish({ error: 'CLI 超时(' + Math.round(timeoutMs / 1000) + 's)' }); }, timeoutMs);
+      // 超时杀整棵进程树（cmd.exe 回退路径下只 kill 直接子进程会留下孤儿继续烧额度）
+      const killTree = () => { try { if (process.platform === 'win32' && child.pid) spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }); else child.kill(); } catch (e) { try { child.kill(); } catch (e2) {} } };
+      const t = setTimeout(() => { killTree(); finish({ error: 'CLI 超时(' + Math.round(timeoutMs / 1000) + 's)' }); }, timeoutMs);
+      try { child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8'); } catch (e) {}   // 多字节中文落在分块边界不再变 U+FFFD
       child.stdout.on('data', d => { out += d; });
       child.stderr.on('data', d => { err += d; if (err.length > 20000) err = err.slice(-20000); });
       child.on('error', e => { clearTimeout(t); finish({ error: 'SPAWN:' + (e.code || '') + ':' + e.message }); });
       child.on('close', code => {
         clearTimeout(t);
         const text = String(out || '').trim();
-        if (!text && code !== 0) return finish({ error: 'CLI 退出码 ' + code + (err ? ': ' + err.slice(0, 400) : '') });
-        finish({ content: text });
+        // Claude Code 通道非零退出即错（未登录时 stdout 也会有字，不能当回答）；CorpLink 通道保持老规则：有输出就算回答
+        if (payload.strictExit ? code !== 0 : (!text && code !== 0)) return finish({ error: PC.cliHint('CLI 退出码 ' + code + ': ' + String(text || err || '').slice(0, 400)), resolved });
+        finish({ content: text, resolved });
       });
       if (mode === 'stdin') { try { child.stdin.write(prompt, 'utf8'); child.stdin.end(); } catch (e) {} }
       else { try { child.stdin.end(); } catch (e) {} }
     });
     let r = await runOnce(false);
-    if (r && r.error && /^SPAWN:(EINVAL|ENOENT|UNKNOWN)/.test(r.error)) r = await runOnce(true);
+    if (r && r.error && /^SPAWN:(EINVAL|ENOENT|UNKNOWN)/.test(r.error) && !resolved) r = await runOnce(true);   // 已解析到 exe 的不走 cmd.exe
     try { if (tmpFile) fs.unlinkSync(tmpFile); } catch (e) {}
-    if (r && r.error && r.error.indexOf('SPAWN:') === 0) r = { error: 'CLI 启动失败: ' + r.error.slice(6) + '(检查命令名/PATH;npm 包 CLI 请直接填命令名如 corplink-cli)' };
+    if (r && r.error && r.error.indexOf('SPAWN:') === 0) r = { error: PC.cliHint('CLI 启动失败: ' + r.error.slice(6) + '(检查命令名/PATH;npm 包 CLI 请直接填命令名如 corplink-cli)'), resolved };
     return r;
   } catch (e) {
     try { if (tmpFile) fs.unlinkSync(tmpFile); } catch (e2) {}
@@ -769,13 +820,15 @@ ipcMain.handle('aiChat', async (_e, payload) => {
   const timeoutMs = Math.min(300000, Math.max(5000, +payload.timeoutMs || 30000));   // 本地大模型首次加载慢,可放宽到 5 分钟
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const body = { model: model || 'MiniMax-M2.5', messages: messages || [] };   // 默认 M2.5(评测 2026-08-28)
+    let body = { model: model || 'MiniMax-M2.5', messages: messages || [] };   // 默认 M2.5(评测 2026-08-28)
+    const notes = [];   // 按厂商报错自动改参重发的说明，带回渲染层提示一次
     if (Array.isArray(payload.tools) && payload.tools.length) body.tools = payload.tools;
     if (payload.maxTokens) body.max_tokens = payload.maxTokens;
     // 白名单增量放行采样参数：数字问答必须 temperature=0，否则 LM Studio 用默认 0.7~0.8 会编数。
     // 不传时行为与之前完全一致（MiniMax 路径从不传，零影响）。
     if (typeof payload.temperature === 'number') body.temperature = payload.temperature;
     if (typeof payload.top_p === 'number') body.top_p = payload.top_p;
+    if (payload.reasoningEffort) body.reasoning_effort = String(payload.reasoningEffort);   // OpenAI 推理强度；不认的模型 400 → 下方剥参重发
     const headers = { 'Content-Type': 'application/json' };
     if (key) headers['Authorization'] = 'Bearer ' + key;
 
@@ -809,25 +862,35 @@ ipcMain.handle('aiChat', async (_e, payload) => {
           });
           rest.push({ role: m.role === 'assistant' ? 'assistant' : 'user', content: blocks });
         } else {
-          rest.push({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') });
+          /* 编排链只回传纯文本轮次（不回传 tool_use 块）：模型只发了工具调用时 content 为空，而 Anthropic 不接受
+             中间出现空内容消息（400）——空的 assistant 轮换成占位说明，空的 user 轮直接跳过（评审 2026-09-18 顺手核出）。 */
+          const txt = String(m.content || '');
+          if (!txt.trim()) { if (m.role === 'assistant') rest.push({ role: 'assistant', content: '（已发出数据工具调用，结果见下一条）' }); return; }
+          rest.push({ role: m.role === 'assistant' ? 'assistant' : 'user', content: txt });
         }
       });
-      const abody = { model: model || 'claude-sonnet-5', max_tokens: +payload.maxTokens || 2048, messages: rest };
+      /* max_tokens 至少 1024：Claude 5 / Opus 4.7+ 默认自适应思考，「测试连接」那种 8 token 预算会被思考吃光返空（评审 2026-09-18） */
+      let abody = { model: model || 'claude-sonnet-5', max_tokens: Math.max(1024, +payload.maxTokens || 2048), messages: rest };
+      let aheaders = { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' };
+      // 思考强度（2026-09-18）：output_config.effort（已 GA，不需要 beta 头）；老模型/网关不认 → 去参重发（见 stripRejectedAnthropic）
+      if (payload.effort) abody.output_config = { effort: String(payload.effort) };
       if (sysMsgs) abody.system = sysMsgs;
-      if (typeof payload.temperature === 'number') abody.temperature = payload.temperature;
+      /* temperature 不转发：Opus 4.7+/Opus 5/Fable 带该字段即 400，Sonnet 5 非默认值即 400（评审 2026-09-18 按官方文档核实）；
+         它在 Claude 上从未保证确定性，去掉无损。 */
       if (Array.isArray(payload.tools) && payload.tools.length) {
         abody.tools = payload.tools.map(t => ({ name: t.function.name, description: t.function.description || '', input_schema: t.function.parameters || { type: 'object', properties: {} } }));
       }
-      const ar = await net.fetch(baseUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-api-key': key || '', 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify(abody), signal: ctrl.signal,
-      });
-      let aj = null; try { aj = await ar.json(); } catch (e) { aj = null; }
-      if (!ar.ok) {
-        const em = aj && aj.error && (aj.error.message || aj.error.type);
-        return { error: 'HTTP ' + ar.status + (em ? ('：' + em) : '') };
+      let ar, aj = null, aem = '';
+      for (let attempt = 0; attempt < 4; attempt++) {
+        ar = await net.fetch(baseUrl, { method: 'POST', headers: aheaders, body: JSON.stringify(abody), signal: ctrl.signal });
+        aj = null; try { aj = await ar.json(); } catch (e) { aj = null; }
+        if (ar.ok) break;
+        aem = PC.errText(aj && aj.error);
+        const fix = ar.status === 400 ? PC.stripRejectedAnthropic(abody, aheaders, aem) : null;
+        if (!fix || !fix.removed) break;
+        abody = fix.body; aheaders = fix.headers; notes.push(fix.note);
       }
+      if (!ar.ok) return { error: 'HTTP ' + ar.status + (aem ? ('：' + aem) : '') };   // 重试耗尽也不能把 400 的错误 JSON 当成功解析
       let text = '', tcs = [];
       (aj && aj.content || []).forEach(b => {
         if (b.type === 'text') text += b.text || '';
@@ -837,7 +900,8 @@ ipcMain.handle('aiChat', async (_e, payload) => {
         let sk = ''; try { sk = JSON.stringify(aj).slice(0, 260); } catch (e) {}
         return { error: 'API 返回空内容(HTTP ' + ar.status + ', stop_reason=' + ((aj && aj.stop_reason) || '无') + ')。响应骨架: ' + sk };
       }
-      return { content: text, toolCalls: tcs.length ? tcs : undefined };
+      const ausage = aj && aj.usage ? { prompt_tokens: aj.usage.input_tokens, completion_tokens: aj.usage.output_tokens } : undefined;
+      return { content: text, toolCalls: tcs.length ? tcs : undefined, usage: ausage, notes: notes.length ? notes : undefined };
     }
 
     /* ---- 流式（只在渲染层显式要求时启用；不传 stream/id 时行为与之前逐字节一致）----
@@ -847,8 +911,17 @@ ipcMain.handle('aiChat', async (_e, payload) => {
     if (payload.stream && payload.id) {
       body.stream = true;
       const emit = d => { try { if (win && !win.isDestroyed()) win.webContents.send('aiStream', Object.assign({ id: payload.id }, d)); } catch (e) { } };
-      const rs = await net.fetch(baseUrl, { method: 'POST', headers, body: JSON.stringify(body), signal: ctrl.signal });
-      if (!rs.ok) { let em = ''; try { em = (await rs.text()).slice(0, 300); } catch (e) { } return { error: 'HTTP ' + rs.status + (em ? ('：' + em) : '') }; }
+      let rs, sem = '';
+      for (let attempt = 0; attempt < 4; attempt++) {
+        rs = await net.fetch(baseUrl, { method: 'POST', headers, body: JSON.stringify(body), signal: ctrl.signal });
+        if (rs.ok) break;
+        sem = ''; try { sem = (await rs.text()).slice(0, 600); } catch (e) { }
+        // 新模型拒参 → 剥掉重发。只对渲染层标了 paramRetry 的端点（OpenAI）生效，DeepSeek/MiniMax/LM Studio 的 400 语义不变
+        const fix = (payload.paramRetry && (rs.status === 400 || rs.status === 422)) ? PC.stripRejectedParam(body, sem) : null;
+        if (!fix || !fix.removed) break;
+        body = fix.body; notes.push(fix.note);
+      }
+      if (!rs.ok) return { error: 'HTTP ' + rs.status + (sem ? ('：' + sem.slice(0, 300)) : '') };
       let content = '', toolCalls = null, buf = '', sseLines = 0, lastRaw = '', usage;
       const dec = new TextDecoder();
       for await (const chunk of rs.body) {
@@ -883,21 +956,24 @@ ipcMain.handle('aiChat', async (_e, payload) => {
       if (!String(content || '').trim() && !tcs) {
         return { error: 'API 返回空内容(流式收 ' + sseLines + ' 段,HTTP ' + rs.status + ')。最后一段原文: ' + (lastRaw || '(无)') + '。常见原因:企业代理拦截/改写了响应体、模型被内容策略拦截、max_tokens 过小。' };
       }
-      return { content: content, toolCalls: tcs, usage };
+      return { content: content, toolCalls: tcs, usage, notes: notes.length ? notes : undefined };
     }
 
-    const r = await net.fetch(baseUrl, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-      signal: ctrl.signal,
-    });
-    let data = null;
-    try { data = await r.json(); } catch (e) { data = null; }
-    if (!r.ok) {
-      const em = data && (data.error && (data.error.message || data.error) || data.base_resp && data.base_resp.status_msg || data.message);
-      return { error: 'HTTP ' + r.status + (em ? ('：' + em) : '') };
+    let r, data = null, emS = '';
+    for (let attempt = 0; attempt < 4; attempt++) {
+      r = await net.fetch(baseUrl, { method: 'POST', headers, body: JSON.stringify(body), signal: ctrl.signal });
+      data = null; try { data = await r.json(); } catch (e) { data = null; }
+      if (r.ok) break;
+      emS = PC.errText(data && (data.error || (data.base_resp && data.base_resp.status_msg) || data.message));
+      /* 新模型拒参（gpt-5.x/o 系列不收 temperature、要 max_completion_tokens、老模型不认 reasoning_effort）：
+         按报错点名的参数剥掉重发，最多 3 次；剥不动才报错。只对渲染层标了 paramRetry 的端点（OpenAI）生效，
+         DeepSeek/MiniMax/LM Studio 的 400 语义与之前逐字节一致。error.param 也一起喂，文案不点名参数时仍能剥对。 */
+      const paramName = data && data.error && typeof data.error === 'object' ? String(data.error.param || '') : '';
+      const fix = (payload.paramRetry && (r.status === 400 || r.status === 422)) ? PC.stripRejectedParam(body, emS + ' ' + paramName) : null;
+      if (!fix || !fix.removed) break;
+      body = fix.body; notes.push(fix.note);
     }
+    if (!r.ok) return { error: 'HTTP ' + r.status + (emS ? ('：' + emS) : '') };
     // MiniMax 的 base_resp.status_code!=0 也算错误
     if (data && data.base_resp && data.base_resp.status_code && data.base_resp.status_code !== 0) {
       return { error: (data.base_resp.status_msg || ('错误码 ' + data.base_resp.status_code)) };
@@ -917,7 +993,7 @@ ipcMain.handle('aiChat', async (_e, payload) => {
       try { sk = JSON.stringify(data).slice(0, 260); } catch (e) { sk = '(不可序列化)'; }
       return { error: 'API 返回空内容(HTTP ' + r.status + ', finish_reason=' + ((choice && choice.finish_reason) || '无') + ')。响应骨架: ' + sk + '。常见原因:企业代理改写响应、内容策略拦截、模型名不存在但网关静默兜底。' };
     }
-    return { content: String(content || ''), toolCalls, usage };
+    return { content: String(content || ''), toolCalls, usage, notes: notes.length ? notes : undefined };
   } catch (e) {
     const aborted = e && (e.name === 'AbortError');
     return { error: aborted ? ('请求超时（' + Math.round(timeoutMs / 1000) + ' 秒）') : String((e && e.message) || e) };
@@ -968,21 +1044,24 @@ ipcMain.handle('lmStatus', async (_e, baseUrl) => {
 });
 
 /* LM Studio / OpenAI 兼容服务:拉取可用模型列表(GET {base}/models)。纯新增 IPC。 */
-ipcMain.handle('aiListModels', async (_e, baseUrl, key) => {
+ipcMain.handle('aiListModels', async (_e, baseUrl, key, opts) => {
+  opts = opts || {};
   if (!baseUrl) return { error: '未配置 Base URL' };
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 10000);
+  const t = setTimeout(() => ctrl.abort(), 15000);
   try {
-    const u = String(baseUrl).replace(/\/+$/, '') + '/models';
+    const isAn = opts.apiFormat === 'anthropic';
+    const u = String(baseUrl).replace(/\/+$/, '') + '/models' + (isAn ? '?limit=1000' : '');
     const headers = {};
-    if (key) headers['Authorization'] = 'Bearer ' + key;
+    if (isAn) { headers['x-api-key'] = key || ''; headers['anthropic-version'] = '2023-06-01'; }   // Anthropic 用 x-api-key，返回同样是 {data:[{id}]}
+    else if (key) headers['Authorization'] = 'Bearer ' + key;
     const r = await net.fetch(u, { headers, signal: ctrl.signal });
     let data = null; try { data = await r.json(); } catch (e) { data = null; }
-    if (!r.ok) return { error: 'HTTP ' + r.status };
+    if (!r.ok) { const em = PC.errText(data && data.error); return { error: 'HTTP ' + r.status + (em ? ('：' + em) : '') }; }
     const models = (data && Array.isArray(data.data) ? data.data : []).map(m => m && m.id).filter(Boolean);
     return { models };
   } catch (e) {
-    return { error: (e && e.name === 'AbortError') ? '连接超时(10秒)——LM Studio 服务器开了吗?' : String((e && e.message) || e) };
+    return { error: (e && e.name === 'AbortError') ? ('连接超时(15秒)' + (opts.apiFormat ? '' : '——LM Studio 服务器开了吗?')) : String((e && e.message) || e) };
   } finally { clearTimeout(t); }
 });
 

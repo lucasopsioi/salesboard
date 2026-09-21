@@ -22,19 +22,34 @@
   // 挑一个「能看图」的端点：优先当前 provider 若本就多模态(Claude/GPT)，否则用 DeepSeek 视觉模型，再否则任何可用多模态 key
   function pickVisionEndpoint(cfg) {
     cfg = cfg || {};
-    if (cfg.provider === 'anthropic' && cfg.anKey) return { key: cfg.anKey, baseUrl: AN_BASE, model: cfg.anModel || AN_MODELS[0], apiFormat: 'anthropic', label: 'Claude ' + (cfg.anModel || AN_MODELS[0]) };
-    if (cfg.provider === 'openai' && cfg.oaKey) return { key: cfg.oaKey, baseUrl: OA_BASE, model: cfg.oaModel || OA_MODELS[0], label: 'OpenAI ' + (cfg.oaModel || OA_MODELS[0]) };
+    if (cfg.provider === 'anthropic' && cfg.anKey) return { key: cfg.anKey, baseUrl: anUrl(cfg), model: cfg.anModel || AN_MODELS[0], apiFormat: 'anthropic', effort: normEff('anthropic', cfg.anEffort), label: 'Claude ' + (cfg.anModel || AN_MODELS[0]) };
+    if (cfg.provider === 'openai' && cfg.oaKey) return { key: cfg.oaKey, baseUrl: oaUrl(cfg), model: cfg.oaModel || OA_MODELS[0], reasoningEffort: normEff('openai', cfg.oaEffort), paramRetry: true, label: 'OpenAI ' + (cfg.oaModel || OA_MODELS[0]) };
     if (cfg.dsKey) return { key: cfg.dsKey, baseUrl: DS_BASE, model: DS_VISION, label: 'DeepSeek 视觉(' + DS_VISION + ')' };
-    if (cfg.anKey) return { key: cfg.anKey, baseUrl: AN_BASE, model: cfg.anModel || AN_MODELS[0], apiFormat: 'anthropic', label: 'Claude ' + (cfg.anModel || AN_MODELS[0]) };
-    if (cfg.oaKey) return { key: cfg.oaKey, baseUrl: OA_BASE, model: cfg.oaModel || OA_MODELS[0], label: 'OpenAI ' + (cfg.oaModel || OA_MODELS[0]) };
+    if (cfg.anKey) return { key: cfg.anKey, baseUrl: anUrl(cfg), model: cfg.anModel || AN_MODELS[0], apiFormat: 'anthropic', effort: normEff('anthropic', cfg.anEffort), label: 'Claude ' + (cfg.anModel || AN_MODELS[0]) };
+    if (cfg.oaKey) return { key: cfg.oaKey, baseUrl: oaUrl(cfg), model: cfg.oaModel || OA_MODELS[0], reasoningEffort: normEff('openai', cfg.oaEffort), paramRetry: true, label: 'OpenAI ' + (cfg.oaModel || OA_MODELS[0]) };
     return null;   // 无任何多模态可用（如只配了 MiniMax/LM Studio/CorpLink 且无 DeepSeek key）
   }
   /* Claude/OpenAI(2026-08-31 用户点名):Claude=表格问答最强档(调研结论),走 anthropic 格式适配;
      OpenAI 走现成 OpenAI 兼容通道。模型名可下拉可手输(厂商迭代快,别写死)。 */
-  const AN_BASE = 'https://api.anthropic.com/v1/messages';
-  const AN_MODELS = ['claude-sonnet-5', 'claude-opus-5', 'claude-haiku-4-5-20251001'];
-  const OA_BASE = 'https://api.openai.com/v1/chat/completions';
+  const AN_V1 = 'https://api.anthropic.com/v1';
+  const AN_MODELS = ['claude-fable-5-1', 'claude-opus-5', 'claude-sonnet-5', 'claude-haiku-4-5-20251001'];
+  const OA_V1 = 'https://api.openai.com/v1';
   const OA_MODELS = ['gpt-5.2', 'gpt-5.2-mini', 'gpt-4.1'];
+  /* 2026-09-18 用户：要能自选各种模型 + 调「难度系数」（思考/推理强度）+ 接本机 Claude Code。
+     纯逻辑（强度映射/拒参重试/模型过滤/CLI 参数）在 ai-provider-core.js；这里只做路由与界面。
+     Base 可改（中转/代理网关，填到 /v1）；聊天端点与 /models 由 Base 拼出。 */
+  const PC = () => (typeof window !== 'undefined' && window.AIProviderCore) || null;
+  const anV1 = c => String((c && c.anBase) || AN_V1).replace(/\/+$/, '');
+  const oaV1 = c => String((c && c.oaBase) || OA_V1).replace(/\/+$/, '');
+  const anUrl = c => anV1(c) + '/messages';
+  const oaUrl = c => oaV1(c) + '/chat/completions';
+  const CC_MODELS = ['fable', 'opus', 'sonnet', 'haiku'];
+  const normEff = (prov, e) => (PC() ? PC().normalizeEffort(prov, e) : (e || ''));
+  const providerLabel = c => (PC() ? PC().providerLabel(c) : String((c && c.provider) || ''));
+  const needsBigBudget = (cfg, m) => { const prov = cfg.provider; const e = prov === 'openai' ? cfg.oaEffort : prov === 'anthropic' ? cfg.anEffort : ''; return PC() ? PC().needsBigBudget(prov, m, e) : /pro|reasoner|thinking|r1|m3/i.test(m || ''); };
+  // 主进程按厂商报错自动改参重发后会带回 notes，同一条只提示一次
+  const shownNotes = new Set();
+  function noteOnce(r) { try { (r && r.notes || []).forEach(n => { if (n && !shownNotes.has(n)) { shownNotes.add(n); toastSafe('模型参数已自动调整：' + n); } }); } catch (e) {} return r; }
   const LM_DEFAULT_BASE = 'http://127.0.0.1:1234/v1';   // LM Studio 本地服务器默认地址(0.4.x)
   const MAX_TOOL_ROUNDS = 5;                  // 工具循环上限
 
@@ -63,10 +78,11 @@
     return parts.join('\n\n');
   }
   async function cliChat(cfg, p) {
-    const resp = await api().aiChatCli({
-      cmd: cfg.cliCmd, argsTmpl: cfg.cliArgs, inputMode: cfg.cliMode,
-      prompt: cliBuildPrompt(p), timeoutMs: 240000,
-    });
+    // Claude Code：claude -p（stdin 喂 prompt、禁其内置工具、不落会话），与 CorpLink 同一条文本协议链
+    const spec = cfg.provider === 'claudecode'
+      ? (PC() ? PC().claudeCodeSpec(cfg) : { cmd: cfg.ccCmd || 'claude', args: ['-p', '--output-format', 'text', '--tools', '', '--no-session-persistence'], inputMode: 'stdin', cleanEnv: true, cwdKind: 'userData' })
+      : { cmd: cfg.cliCmd, argsTmpl: cfg.cliArgs, inputMode: cfg.cliMode };
+    const resp = await api().aiChatCli(Object.assign(spec, { prompt: cliBuildPrompt(p), timeoutMs: cfg.provider === 'claudecode' ? 300000 : 240000 }));
     if (!resp || resp.error) return { error: (resp && resp.error) || 'CLI 无响应' };
     const text = stripThink(resp.content || '');
     const AD = AIData();
@@ -108,7 +124,7 @@
         key: o.key || '',
         baseUrl: o.baseUrl || DEFAULT_BASE,
         model: o.model || MODELS[0],
-        provider: ['local', 'lmstudio', 'minimax', 'corplink', 'anthropic', 'openai'].includes(o.provider) ? o.provider : 'deepseek',
+        provider: ['local', 'lmstudio', 'minimax', 'corplink', 'anthropic', 'openai', 'claudecode'].includes(o.provider) ? o.provider : 'deepseek',
         dsKey: o.dsKey || '',
         dsModel: DS_MODELS.includes(o.dsModel) ? o.dsModel : DS_MODELS[0],
         dsMigrated: !!o.dsMigrated,
@@ -119,6 +135,9 @@
         anModel: o.anModel || AN_MODELS[0],
         oaKey: o.oaKey || '',
         oaModel: o.oaModel || OA_MODELS[0],
+        anBase: o.anBase || '', anEffort: o.anEffort || '', anModels: Array.isArray(o.anModels) ? o.anModels : [],   // anModels/oaModels=上次拉到的清单缓存
+        oaBase: o.oaBase || '', oaEffort: o.oaEffort || '', oaModels: Array.isArray(o.oaModels) ? o.oaModels : [],
+        ccCmd: o.ccCmd || 'claude', ccModel: o.ccModel || 'sonnet', ccEffort: o.ccEffort || '',                     // Claude Code CLI（免 Key）
         modelPath: o.modelPath || '',
         lmBase: o.lmBase || LM_DEFAULT_BASE,
         lmModel: o.lmModel || '',
@@ -215,6 +234,7 @@
     root.innerHTML =
       '<div class="ai-mask" id="aiMask"></div>' +
       '<aside class="ai-panel" id="aiPanel">' +
+        '<div class="ai-resize" id="aiResize" title="拖动调整宽度 · 双击复位"></div>' +
         '<div class="ai-head">' +
           '<span class="ai-title" id="aiTitle">AI 问答</span>' +
           '<button class="ai-btn" id="aiAgentBoard" title="Agent 架构与实时流程" style="padding:2px 8px">🕸</button>' +
@@ -239,15 +259,54 @@
     root.querySelector('#aiClear').onclick = clearChat;
     root.querySelector('#aiSettings').onclick = openSettings;
     root.querySelector('#aiInspect').onclick = showInspect;
+    initResize();
     root.querySelector('#aiSend').onclick = send;
     const ta = root.querySelector('#aiText');
     ta.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); send(); }
     });
     document.addEventListener('keydown', e => {   // 非模态：只有焦点在面板内才吃 Esc，否则会误关
-      if (e.key === 'Escape' && st.open && root && root.contains(document.activeElement)) close();
+      if (e.key === 'Escape' && st.open && root && root.contains(document.activeElement) && !document.getElementById('aiPrevModal') && !document.getElementById('aiSettingsModal')) close();
     });
     return root;
+  }
+
+  /* ---------- 面板宽度：左缘拖动（2026-09-18 用户：对话框不能左右拉，内容看不全） ----------
+     宽度存本机(localStorage sb.ai.dockw，非 sb.* 存档)，CSS 变量 --ai-w 同时驱动面板宽与 .main 的推挤边距，
+     拖动中节流触发 resize 让图表跟着缩；双击复位 440。 */
+  const DOCK_KEY = 'sb.ai.dockw';
+  function clampW(w) { return PC() ? PC().clampDockWidth(w, window.innerWidth) : Math.min(Math.floor(window.innerWidth * 0.92), Math.max(360, +w || 440)); }
+  function getDockWidth() { let w = 0; try { w = +localStorage.getItem(DOCK_KEY) || 0; } catch (e) {} return clampW(w); }
+  function setDockWidth(w, persist) {
+    const v = clampW(w);
+    document.documentElement.style.setProperty('--ai-w', v + 'px');
+    if (persist) { try { localStorage.setItem(DOCK_KEY, String(v)); } catch (e) {} }
+    return v;
+  }
+  const fireResize = () => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} };
+  function initResize() {
+    setDockWidth(getDockWidth(), false);
+    const h = root.querySelector('#aiResize'); if (!h) return;
+    let dragging = false, lastTick = 0, startX = 0;
+    const onMove = e => {
+      if (!dragging) return;
+      setDockWidth(window.innerWidth - e.clientX, false);
+      const now = Date.now(); if (now - lastTick > 120) { lastTick = now; fireResize(); }
+    };
+    const onUp = e => {
+      if (!dragging) return; dragging = false;
+      document.body.classList.remove('ai-resizing');
+      try { h.releasePointerCapture(e.pointerId); } catch (e2) {}
+      if (Math.abs(e.clientX - startX) < 3) { setDockWidth(getDockWidth(), false); return; }   // 轻点一下不算拖，宽度不动、不落盘
+      setDockWidth(window.innerWidth - e.clientX, true);
+      setTimeout(fireResize, 30);
+    };
+    h.addEventListener('pointerdown', e => { if (e.button !== 0) return; dragging = true; startX = e.clientX; document.body.classList.add('ai-resizing'); try { h.setPointerCapture(e.pointerId); } catch (e2) {} e.preventDefault(); });
+    h.addEventListener('pointermove', onMove);
+    h.addEventListener('pointerup', onUp);
+    h.addEventListener('pointercancel', onUp);
+    h.addEventListener('dblclick', () => { setDockWidth(PC() ? PC().DOCK_DEFAULT : 440, true); setTimeout(fireResize, 30); });
+    window.addEventListener('resize', () => { if (!dragging) setDockWidth(getDockWidth(), false); });   // 窗口变小时按 92vw 重新夹
   }
 
   // 执行流一行:plan/agent/tool/synth 各自图标;run=⏳ ok=✓ err=✗
@@ -258,17 +317,19 @@
     const ind = st.k === 'tool' ? 'style="padding-left:18px"' : '';
     return '<div class="ai-flow-row" ' + ind + '>' + icon + ' ' + esc(st.label) + ' ' + state + ms + '</div>';
   }
+  // AI 产出了文件 → 对话里落一张文件卡片（预览/打开/所在文件夹），插在进度行之前；同一路径只落一张
+  function addFileCard(file, before) {
+    if (!file || st.messages.some(m => m.role === 'file' && m.file === file)) return;
+    const i = before ? st.messages.indexOf(before) : -1;
+    st.messages.splice(i >= 0 ? i : st.messages.length, 0, { role: 'file', file: String(file) });
+    renderMessages();
+  }
   function renderMessages() {
     const box = root.querySelector('#aiMsgs');
     if (!st.messages.length) {
       // 文案跟着实际配置走（原来写死 MiniMax/LM Studio/内置本地，而默认早已是 DeepSeek，等于开屏就给错信息）
       var _c = loadCfg();
-      var _p = _c.provider === 'deepseek' ? ('DeepSeek ' + (_c.dsModel || '')) :
-        _c.provider === 'minimax' ? ('MiniMax ' + (_c.model || '')) :
-        _c.provider === 'anthropic' ? ('Claude ' + (_c.anModel || '')) :
-        _c.provider === 'openai' ? ('OpenAI ' + (_c.oaModel || '')) :
-        _c.provider === 'lmstudio' ? ('LM Studio ' + (_c.lmModel || '')) :
-        _c.provider === 'corplink' ? 'CorpLink CLI' : '内置本地模型';
+      var _p = providerLabel(_c);
       box.innerHTML = '<div class="ai-empty">向 AI 提问，回答基于<b>当前看板</b>的数据。<br>现在用 ' + esc(_p) + '（点 ⚙ 换提供方或填 Key）。</div>';
       return;
     }
@@ -276,6 +337,7 @@
     const streaming = st.messages.some(m => m.streaming);
     box.innerHTML = st.messages.map(m => {
       if (m.role === 'user') return bubble('u', esc(m.content));
+      if (m.role === 'file') return (window.AIOutputPreview ? window.AIOutputPreview.cardHtml(m.file, 'ai-file') : '<div class="ai-file">' + esc(m.file) + '</div>');
       // 进度行：flow=执行流列表(逐行实况)+底行计时;计时器只改 #aiProgStage,不整块重渲
       if (m.progress) {
         const flowHtml = (m.flow && m.flow.length) ? ('<div class="ai-flow" id="aiFlowList">' + m.flow.map(fmtFlowStep).join('') + '</div>') : '';
@@ -288,6 +350,7 @@
       if (m.streaming && !m.content) return bubble('a ai-think', '模型加载中…');   // 本地模型冷启动/首 token 前
       return bubble('a', md(m.content) + (m.streaming ? '<span class="ai-cursor">▍</span>' : ''));
     }).join('') + ((st.busy && !streaming) ? bubble('a ai-think', '思考中…') : '');
+    try { window.AIOutputPreview && window.AIOutputPreview.bindCards(box); } catch (e) {}
     box.scrollTop = box.scrollHeight;
   }
 
@@ -301,12 +364,7 @@
     setTimeout(() => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} }, 220);   // 推挤后让各看板图表自己缩
     const label = st.boardId ? (AIData() ? AIData().labelOf(st.boardId) : st.boardId) : null;
     const cfgT = loadCfg();
-    const modelTag = cfgT.provider === 'deepseek' ? ('DeepSeek ' + (cfgT.dsModel || '')) :
-      cfgT.provider === 'minimax' ? ('MiniMax ' + (cfgT.model || '')) :
-      cfgT.provider === 'anthropic' ? ('Claude ' + (cfgT.anModel || '')) :
-      cfgT.provider === 'openai' ? ('OpenAI ' + (cfgT.oaModel || '')) :
-      cfgT.provider === 'lmstudio' ? ('LM Studio ' + (cfgT.lmModel || '')) :
-      cfgT.provider === 'corplink' ? 'CorpLink CLI' : '本地模型';
+    const modelTag = providerLabel(cfgT);
     const abBtn = root.querySelector('#aiAgentBoard');
     if (abBtn && !abBtn._bound) { abBtn._bound = 1; abBtn.onclick = () => { try { window.AgentBoard && window.AgentBoard.open(); } catch (e) {} }; }
     root.querySelector('#aiTitle').textContent = (label ? ('AI · ' + label) : 'AI 问答（全局）') + '　|　' + modelTag;
@@ -419,7 +477,7 @@
     try {
       if (cfg.provider === 'local') {
         await runChatLocal(cfg);            // 自行管理 assistant 流式气泡
-      } else if (window.AIOrch && ['lmstudio', 'deepseek', 'minimax', 'corplink', 'anthropic', 'openai'].includes(cfg.provider)) {
+      } else if (window.AIOrch && ['lmstudio', 'deepseek', 'minimax', 'corplink', 'anthropic', 'openai', 'claudecode'].includes(cfg.provider)) {
         /* 编排链(专家口径卡+类别护栏+期间拦截+数字溯源门禁+半途重试)对全部 provider 生效。
            2026-08-31 前在线 API 走的是下面的简单循环——评测 88.3% 是编排链成绩,简单循环没有
            门禁护栏,等于用户拿不到评测出的质量。现统一走编排,简单循环只留 AIOrch 缺失兜底。 */
@@ -455,7 +513,7 @@
     streamState.el = lastAssistantBubble();
 
     // 送主进程的历史：真实对话（不含本占位气泡），末条 user 即本轮提问
-    const messages = st.messages.filter(m => !m.streaming).map(m => ({ role: m.role, content: m.content }));
+    const messages = st.messages.filter(m => !m.streaming && (m.role === 'user' || m.role === 'assistant')).map(m => ({ role: m.role, content: m.content }));
 
     let resp = null;
     try {
@@ -504,18 +562,19 @@
       runTool: async (name, args) => AD.dispatchTool(registry, { tool: name, args }),
       optionsDirect: async (field) => AD.dispatchTool(registry, { tool: 'options', args: { field } }),
       provRetry: true,
+      intentLLM: cfg.provider !== 'claudecode',   // Claude Code 每次调用 10~20 秒，15 秒的意图补全必超时白等——直接走正则（CorpLink 行为不变）
       // 云端 API 才开并行（本地 LM Studio / CorpLink CLI 单通道，并发会排队冻住）
       parallel: ['deepseek', 'minimax', 'anthropic', 'openai'].indexOf(cfg.provider) >= 0,
       chat: async p => {
-        if (cfg.provider === 'corplink') return cliChat(cfg, p);
+        if (cfg.provider === 'corplink' || cfg.provider === 'claudecode') return cliChat(cfg, p);
         /* reasoning 模型(v4-pro/reasoner/思考版)的思考链与答案共用 max_tokens——
            预算不放大则思考吃光配额,content 恒空(工作电脑实锤:reasoning_content:"We" 即断)。 */
         const mdlName = cfg.provider === 'deepseek' ? (cfg.dsModel || '') : cfg.provider === 'minimax' ? (cfg.model || '') : cfg.provider === 'anthropic' ? (cfg.anModel || '') : cfg.provider === 'openai' ? (cfg.oaModel || '') : '';
-        if (/pro|reasoner|thinking|r1|m3/i.test(mdlName) && (!p.maxTokens || p.maxTokens < 16000)) p = Object.assign({}, p, { maxTokens: 16000 });
+        if (needsBigBudget(cfg, mdlName) && (!p.maxTokens || p.maxTokens < 16000)) p = Object.assign({}, p, { maxTokens: 16000 });
         const endp = cfg.provider === 'deepseek' ? { key: cfg.dsKey, baseUrl: DS_BASE, model: cfg.dsModel || DS_MODELS[0], timeoutMs: 120000 }
           : cfg.provider === 'minimax' ? { key: cfg.key, baseUrl: cfg.baseUrl, model: cfg.model, timeoutMs: 120000 }
-          : cfg.provider === 'anthropic' ? { key: cfg.anKey, baseUrl: AN_BASE, model: cfg.anModel || AN_MODELS[0], apiFormat: 'anthropic', timeoutMs: 120000 }
-          : cfg.provider === 'openai' ? { key: cfg.oaKey, baseUrl: OA_BASE, model: cfg.oaModel || OA_MODELS[0], timeoutMs: 120000 }
+          : cfg.provider === 'anthropic' ? { key: cfg.anKey, baseUrl: anUrl(cfg), model: cfg.anModel || AN_MODELS[0], apiFormat: 'anthropic', effort: normEff('anthropic', cfg.anEffort), timeoutMs: 120000 }
+          : cfg.provider === 'openai' ? { key: cfg.oaKey, baseUrl: oaUrl(cfg), model: cfg.oaModel || OA_MODELS[0], reasoningEffort: normEff('openai', cfg.oaEffort), paramRetry: true, timeoutMs: 120000 }
           : { key: '', baseUrl: lmJoin(cfg.lmBase, '/chat/completions'), model: cfg.lmModel, timeoutMs: OR.BUDGET.timeoutMs };
         const payload = Object.assign({}, endp, {
           messages: p.messages, maxTokens: p.maxTokens, temperature: 0,
@@ -536,9 +595,9 @@
           streamState = { id: payload.id, msg: p.streamInto, el: null };
           const r = await api().aiChat(payload);
           streamState = null;
-          return r;
+          return noteOnce(r);
         }
-        return api().aiChat(payload);
+        return noteOnce(await api().aiChat(payload));
       },
       onProgress: e => {
         try { window.AgentBoard && window.AgentBoard.feed(e); } catch (e2) {}
@@ -575,6 +634,7 @@
           setProg('（' + e.agent + '）调用 ' + e.tool + '…');
         } else if (e.type === 'toolDone') {
           if (detail && prog._curTool) { prog._curTool.state = e.ok ? 'ok' : 'err'; prog._curTool.ms = e.ms; prog._curTool = null; paintFlow(); }
+          if (e.file) addFileCard(e.file, prog);
         } else if (e.type === 'agentDone') {
           if (detail && prog._curAgent) {
             const c = prog._curAgent;
@@ -665,7 +725,7 @@
 
     // API messages（system + 会话历史）
     const messages = [{ role: 'system', content: sysParts.filter(Boolean).join('\n\n') }]
-      .concat(st.messages.map(m => ({ role: m.role, content: m.content })));
+      .concat(st.messages.filter(m => m.role === 'user' || m.role === 'assistant').map(m => ({ role: m.role, content: m.content })));
 
     // 原生 tools 字段（若模型支持则由 API 走 function-calling）
     const toolSpecs = buildOpenAIToolSpecs(AD, registry);
@@ -678,9 +738,9 @@
       : isDs
         ? { key: cfg.dsKey, baseUrl: DS_BASE, model: cfg.dsModel || DS_MODELS[0], timeoutMs: 120000 }
         : cfg.provider === 'anthropic'
-          ? { key: cfg.anKey, baseUrl: AN_BASE, model: cfg.anModel || AN_MODELS[0], apiFormat: 'anthropic', timeoutMs: 120000 }
+          ? { key: cfg.anKey, baseUrl: anUrl(cfg), model: cfg.anModel || AN_MODELS[0], apiFormat: 'anthropic', effort: normEff('anthropic', cfg.anEffort), timeoutMs: 120000 }
           : cfg.provider === 'openai'
-            ? { key: cfg.oaKey, baseUrl: OA_BASE, model: cfg.oaModel || OA_MODELS[0], timeoutMs: 120000 }
+            ? { key: cfg.oaKey, baseUrl: oaUrl(cfg), model: cfg.oaModel || OA_MODELS[0], reasoningEffort: normEff('openai', cfg.oaEffort), paramRetry: true, timeoutMs: 120000 }
             : { key: cfg.key, baseUrl: cfg.baseUrl, model: cfg.model };
     const clean = s => (isLm || isDs) ? stripThink(s) : s;   // 推理模型(<think>)只显示最终答案
 
@@ -748,6 +808,43 @@
     }));
   }
 
+  /* ---------- 设置窗：Claude / OpenAI / Claude Code 三组的表单片段 ---------- */
+  function modelSelectHtml(id, list, cur) {
+    const custom = list.indexOf(cur) < 0;
+    return '<span class="ai-path-row"><select id="' + id + '" style="flex:1;min-width:0">' +
+      list.map(m => '<option value="' + esc(m) + '"' + (m === cur ? ' selected' : '') + '>' + esc(m) + '</option>').join('') +
+      '<option value="__custom__"' + (custom ? ' selected' : '') + '>自定义…</option></select>' +
+      '<input type="text" id="' + id + 'Custom" style="flex:1;min-width:0;' + (custom ? '' : 'display:none') + '" value="' + (custom ? esc(cur) : '') + '" placeholder="手输模型名">' +
+      '<button class="ai-btn" id="' + id + 'Fetch" type="button" title="用 API Key 向厂商拉取当前可用模型清单（只留对话模型）">拉取模型列表</button></span>';
+  }
+  function effortSelectHtml(id, provider, cur) {
+    const P = PC(); const opts = P ? P.effortOptions(provider) : ['']; const lab = P ? P.EFFORT_LABEL : {};
+    return '<select id="' + id + '">' + opts.map(v => '<option value="' + v + '"' + (v === (cur || '') ? ' selected' : '') + '>' + esc(lab[v] || v || '默认') + (v ? '（' + v + '）' : '') + '</option>').join('') + '</select>';
+  }
+  function apiGroupHtml(kind, cfg) {
+    const isAn = kind === 'an';
+    const list = isAn ? (cfg.anModels && cfg.anModels.length ? cfg.anModels : AN_MODELS) : (cfg.oaModels && cfg.oaModels.length ? cfg.oaModels : OA_MODELS);
+    const cur = isAn ? (cfg.anModel || AN_MODELS[0]) : (cfg.oaModel || OA_MODELS[0]);
+    const K = isAn ? 'An' : 'Oa';
+    return '<label class="ai-fld"><span>API Key（' + (isAn ? 'console.anthropic.com' : 'platform.openai.com') + '）</span><input type="password" id="aiSet' + K + 'Key" placeholder="' + (isAn ? 'sk-ant-…' : 'sk-…') + '" value="' + esc(isAn ? cfg.anKey : cfg.oaKey) + '"></label>' +
+      '<label class="ai-fld"><span>模型（下拉可选、也可手输任意模型名；「拉取模型列表」拿厂商当前全部对话模型）</span>' + modelSelectHtml('aiSet' + K + 'Model', list, cur) + '</label>' +
+      '<label class="ai-fld"><span>' + (isAn ? '思考强度（难度系数：越高想得越深、越慢越贵）' : '推理强度（难度系数：minimal 最快，high / xhigh 深推理）') + '</span>' + effortSelectHtml('aiSet' + K + 'Effort', isAn ? 'anthropic' : 'openai', isAn ? cfg.anEffort : cfg.oaEffort) + '</label>' +
+      '<label class="ai-fld"><span>Base URL（留空＝官方；走中转/代理网关时填到 /v1——API Key 会发往这个地址，只填可信网关）</span><input type="text" id="aiSet' + K + 'Base" placeholder="' + (isAn ? AN_V1 : OA_V1) + '" value="' + esc((isAn ? cfg.anBase : cfg.oaBase) || '') + '"></label>' +
+      '<div class="ai-set-note">' + (isAn
+        ? 'Claude 是表格问答/工具调用第一梯队（2026-08 调研）。走 Anthropic Messages 格式，软件已内置适配；强度走 output_config.effort，模型不认会自动按默认重发并提示。'
+        : '标准 OpenAI Chat Completions 接口。gpt-5.x / o 系列不收 temperature、要求 max_completion_tokens、老模型不认 reasoning_effort——软件会按厂商报错自动改参重发并提示。') + '</div>';
+  }
+  function ccGroupHtml(cfg) {
+    const cur = cfg.ccModel || 'sonnet', custom = CC_MODELS.indexOf(cur) < 0;
+    return '<label class="ai-fld"><span>CLI 命令（默认 claude；不在 PATH 就写全路径）</span><input type="text" id="aiSetCcCmd" value="' + esc(cfg.ccCmd || 'claude') + '" placeholder="claude"></label>' +
+      '<label class="ai-fld"><span>模型（别名 fable / opus / sonnet / haiku，或完整模型名）</span><span class="ai-path-row"><select id="aiSetCcModel" style="flex:1;min-width:0">' +
+        CC_MODELS.map(m => '<option value="' + m + '"' + (m === cur ? ' selected' : '') + '>' + m + '</option>').join('') +
+        '<option value="__custom__"' + (custom ? ' selected' : '') + '>自定义…</option></select>' +
+        '<input type="text" id="aiSetCcModelCustom" style="flex:1;min-width:0;' + (custom ? '' : 'display:none') + '" value="' + (custom ? esc(cur) : '') + '" placeholder="如 claude-opus-5"></span></label>' +
+      '<label class="ai-fld"><span>难度系数（--effort）</span>' + effortSelectHtml('aiSetCcEffort', 'claudecode', cfg.ccEffort) + '</label>' +
+      '<div class="ai-set-note">直接调用本机已登录的 Claude Code（claude -p），用的是你的 Claude 订阅，不用填 API Key。它自带的文件/终端工具已禁用，取数走软件自己的数据工具（文本协议），护栏与数字溯源门禁照常生效。没登录就先在终端跑一次 claude 完成登录。每问一次约 5～30 秒。</div>';
+  }
+
   /* ---------- 设置窗 ---------- */
   function openSettings() {
     ensureRoot();
@@ -769,28 +866,17 @@
             '<option value="minimax"' + (cfg.provider === 'minimax' ? ' selected' : '') + '>MiniMax API（在线）</option>' +
             '<option value="anthropic"' + (cfg.provider === 'anthropic' ? ' selected' : '') + '>Claude API（Anthropic）</option>' +
             '<option value="openai"' + (cfg.provider === 'openai' ? ' selected' : '') + '>OpenAI API</option>' +
+            '<option value="claudecode"' + (cfg.provider === 'claudecode' ? ' selected' : '') + '>Claude Code CLI（本机已登录，免 Key）</option>' +
             '<option value="corplink"' + (cfg.provider === 'corplink' ? ' selected' : '') + '>CorpLink CLI（Acme内网）</option>' +
             '<option value="lmstudio"' + (isLm ? ' selected' : '') + '>LM Studio（本机服务器）</option>' +
             '<option value="local"' + (isLocal ? ' selected' : '') + '>本地模型（内置 gguf）</option>' +
           '</select></label>' +
           // ── Claude 组 ──
-          '<div id="aiGrpAn"' + (cfg.provider === 'anthropic' ? '' : ' style="display:none"') + '>' +
-            '<label class="ai-fld"><span>API Key（console.anthropic.com）</span><input type="password" id="aiSetAnKey" placeholder="sk-ant-…" value="' + esc(cfg.anKey) + '"></label>' +
-            '<label class="ai-fld"><span>模型</span><span class="ai-path-row"><select id="aiSetAnModel" style="flex:1;min-width:0">' +
-              AN_MODELS.map(m => '<option value="' + esc(m) + '"' + (m === cfg.anModel ? ' selected' : '') + '>' + esc(m) + '</option>').join('') +
-              '<option value="__custom__"' + (AN_MODELS.includes(cfg.anModel) ? '' : ' selected') + '>自定义…</option>' +
-            '</select><input type="text" id="aiSetAnCustom" style="flex:1;min-width:0;' + (AN_MODELS.includes(cfg.anModel) ? 'display:none' : '') + '" value="' + (AN_MODELS.includes(cfg.anModel) ? '' : esc(cfg.anModel)) + '" placeholder="模型名"></span></label>' +
-            '<div class="ai-set-note">Claude 是表格问答/工具调用第一梯队（2026-08 调研）。走 Anthropic Messages 格式，软件已内置适配。</div>' +
-          '</div>' +
+          '<div id="aiGrpAn"' + (cfg.provider === 'anthropic' ? '' : ' style="display:none"') + '>' + apiGroupHtml('an', cfg) + '</div>' +
           // ── OpenAI 组 ──
-          '<div id="aiGrpOa"' + (cfg.provider === 'openai' ? '' : ' style="display:none"') + '>' +
-            '<label class="ai-fld"><span>API Key（platform.openai.com）</span><input type="password" id="aiSetOaKey" placeholder="sk-…" value="' + esc(cfg.oaKey) + '"></label>' +
-            '<label class="ai-fld"><span>模型</span><span class="ai-path-row"><select id="aiSetOaModel" style="flex:1;min-width:0">' +
-              OA_MODELS.map(m => '<option value="' + esc(m) + '"' + (m === cfg.oaModel ? ' selected' : '') + '>' + esc(m) + '</option>').join('') +
-              '<option value="__custom__"' + (OA_MODELS.includes(cfg.oaModel) ? '' : ' selected') + '>自定义…</option>' +
-            '</select><input type="text" id="aiSetOaCustom" style="flex:1;min-width:0;' + (OA_MODELS.includes(cfg.oaModel) ? 'display:none' : '') + '" value="' + (OA_MODELS.includes(cfg.oaModel) ? '' : esc(cfg.oaModel)) + '" placeholder="模型名"></span></label>' +
-            '<div class="ai-set-note">标准 OpenAI 接口。模型名可手输（厂商迭代快，下拉仅为常用款）。</div>' +
-          '</div>' +
+          '<div id="aiGrpOa"' + (cfg.provider === 'openai' ? '' : ' style="display:none"') + '>' + apiGroupHtml('oa', cfg) + '</div>' +
+          // ── Claude Code CLI 组 ──
+          '<div id="aiGrpCc"' + (cfg.provider === 'claudecode' ? '' : ' style="display:none"') + '>' + ccGroupHtml(cfg) + '</div>' +
           // ── CorpLink CLI 组 ──
           '<div id="aiGrpCli"' + (cfg.provider === 'corplink' ? '' : ' style="display:none"') + '>' +
             '<label class="ai-fld"><span>CLI 命令（如 corplink，需在 PATH 或写全路径）</span><input type="text" id="aiSetWlCmd" value="' + esc(cfg.cliCmd) + '" placeholder="corplink"></label>' +
@@ -852,13 +938,14 @@
     const grpMini = q('#aiGrpMinimax'), grpLocal = q('#aiGrpLocal'), grpLm = q('#aiGrpLm'), testBtn = q('#aiTest');
     let lmAutoFetched = false;
     let doLmFetch = null;          // 先声明(初次 syncProvider() 早于赋值,避免 TDZ),下方赋真函数
-    const grpDs = q('#aiGrpDs'), grpWl = q('#aiGrpCli'), grpAn = q('#aiGrpAn'), grpOa = q('#aiGrpOa');
+    const grpDs = q('#aiGrpDs'), grpWl = q('#aiGrpCli'), grpAn = q('#aiGrpAn'), grpOa = q('#aiGrpOa'), grpCc = q('#aiGrpCc');
     const syncProvider = () => {
       const v = providerSel.value;
       grpDs.style.display = v === 'deepseek' ? '' : 'none';
       grpWl.style.display = v === 'corplink' ? '' : 'none';
       grpAn.style.display = v === 'anthropic' ? '' : 'none';
       grpOa.style.display = v === 'openai' ? '' : 'none';
+      grpCc.style.display = v === 'claudecode' ? '' : 'none';
       grpMini.style.display = v === 'minimax' ? '' : 'none';
       grpLocal.style.display = v === 'local' ? '' : 'none';
       grpLm.style.display = v === 'lmstudio' ? '' : 'none';
@@ -869,7 +956,7 @@
     syncProvider();
     providerSel.onchange = syncProvider;
     const bindCustom = (selId, inpId) => { const sel = q(selId), inp = q(inpId); if (sel && inp) sel.onchange = () => { inp.style.display = sel.value === '__custom__' ? '' : 'none'; }; };
-    bindCustom('#aiSetAnModel', '#aiSetAnCustom'); bindCustom('#aiSetOaModel', '#aiSetOaCustom');
+    bindCustom('#aiSetAnModel', '#aiSetAnModelCustom'); bindCustom('#aiSetOaModel', '#aiSetOaModelCustom'); bindCustom('#aiSetCcModel', '#aiSetCcModelCustom');
     modelSel.onchange = () => { customWrap.style.display = modelSel.value === '__custom__' ? '' : 'none'; };
     q('#aiSetX').onclick = () => modal.remove();
     modal.onclick = e => { if (e.target === modal) modal.remove(); };
@@ -877,6 +964,10 @@
       try { const p = await api().aiPickModel(); if (p) q('#aiSetModelPath').value = p; } catch (e) {}
     };
 
+    // 下拉值（自定义…→ 旁边文本框）；清单只在本次真拉过才回写缓存，免得把预设当成拉到的清单
+    const selVal = id => { const s = q(id); if (!s) return ''; return s.value === '__custom__' ? (((q(id + 'Custom') || {}).value) || '').trim() : s.value; };
+    const listVals = id => { const s = q(id); return s ? Array.from(s.options).map(o => o.value).filter(v => v && v !== '__custom__') : []; };
+    const fetched = { an: false, oa: false };
     const readForm = () => {
       const model = modelSel.value === '__custom__' ? (q('#aiSetCustom').value || '').trim() : modelSel.value;
       const lmSel = q('#aiSetLmModel');
@@ -884,7 +975,7 @@
         key: (q('#aiSetKey').value || '').trim(),
         baseUrl: (q('#aiSetUrl').value || '').trim() || DEFAULT_BASE,
         model: model || MODELS[0],
-        provider: ['local', 'lmstudio', 'minimax', 'deepseek', 'corplink', 'anthropic', 'openai'].includes(providerSel.value) ? providerSel.value : 'deepseek',
+        provider: ['local', 'lmstudio', 'minimax', 'deepseek', 'corplink', 'anthropic', 'openai', 'claudecode'].includes(providerSel.value) ? providerSel.value : 'deepseek',
         dsKey: (q('#aiSetDsKey').value || '').trim(),
         dsModel: (q('#aiSetDsModel').value || DS_MODELS[0]),
         dsMigrated: true,
@@ -892,9 +983,18 @@
         cliArgs: (q('#aiSetWlArgs').value || '').trim(),
         cliMode: (q('#aiSetWlMode').value || 'stdin'),
         anKey: (q('#aiSetAnKey').value || '').trim(),
-        anModel: (q('#aiSetAnModel').value === '__custom__' ? (q('#aiSetAnCustom').value || '').trim() : q('#aiSetAnModel').value) || AN_MODELS[0],
+        anModel: selVal('#aiSetAnModel') || AN_MODELS[0],
+        anBase: (q('#aiSetAnBase').value || '').trim(),
+        anEffort: q('#aiSetAnEffort').value || '',
+        anModels: fetched.an ? listVals('#aiSetAnModel') : (cfg.anModels || []),
         oaKey: (q('#aiSetOaKey').value || '').trim(),
-        oaModel: (q('#aiSetOaModel').value === '__custom__' ? (q('#aiSetOaCustom').value || '').trim() : q('#aiSetOaModel').value) || OA_MODELS[0],
+        oaModel: selVal('#aiSetOaModel') || OA_MODELS[0],
+        oaBase: (q('#aiSetOaBase').value || '').trim(),
+        oaEffort: q('#aiSetOaEffort').value || '',
+        oaModels: fetched.oa ? listVals('#aiSetOaModel') : (cfg.oaModels || []),
+        ccCmd: (q('#aiSetCcCmd').value || '').trim() || 'claude',
+        ccModel: selVal('#aiSetCcModel') || 'sonnet',
+        ccEffort: q('#aiSetCcEffort').value || '',
         modelPath: (q('#aiSetModelPath').value || '').trim(),
         lmBase: (q('#aiSetLmBase').value || '').trim() || LM_DEFAULT_BASE,
         lmModel: lmSel ? (lmSel.value || '') : '',
@@ -921,6 +1021,28 @@
       finally { lmFetching = false; }
     };
     q('#aiLmFetch').onclick = doLmFetch;
+    // Claude / OpenAI：拉厂商当前模型清单（GET {base}/models），过滤非对话模型，填进下拉并保留原选择
+    const doApiFetch = async (kind) => {
+      const isAn = kind === 'an'; const status = q('#aiSetStatus'); const K = isAn ? 'An' : 'Oa';
+      const key = (q('#aiSet' + K + 'Key').value || '').trim();
+      if (!key) { status.textContent = '请先填 API Key 再拉取模型列表'; status.className = 'ai-set-status err'; return; }
+      const base = (q('#aiSet' + K + 'Base').value || '').trim() || (isAn ? AN_V1 : OA_V1);
+      status.textContent = '正在向 ' + (isAn ? 'Anthropic' : 'OpenAI') + ' 拉取模型清单…'; status.className = 'ai-set-status';
+      try {
+        const r = await api().aiListModels(base, key, isAn ? { apiFormat: 'anthropic' } : {});
+        if (r && r.error) { status.textContent = '拉取失败：' + r.error; status.className = 'ai-set-status err'; return; }
+        const models = PC() ? PC().filterChatModels((r && r.models) || [], isAn ? 'anthropic' : 'openai') : ((r && r.models) || []);
+        if (!models.length) { status.textContent = '清单为空（Key 无权限或网关不支持 /models）——可直接在「自定义…」里手输模型名'; status.className = 'ai-set-status err'; return; }
+        const sel = q('#aiSet' + K + 'Model'); const prev = selVal('#aiSet' + K + 'Model');
+        const keep = models.indexOf(prev) >= 0 ? prev : models[0];
+        sel.innerHTML = models.map(m => '<option value="' + esc(m) + '"' + (m === keep ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '<option value="__custom__">自定义…</option>';
+        const inp = q('#aiSet' + K + 'ModelCustom'); if (inp) inp.style.display = 'none';
+        fetched[kind] = true;
+        status.textContent = '已拉到 ' + models.length + ' 个对话模型 ✓' + (keep === prev ? '' : '（原选择不在清单里，已选 ' + keep + '）'); status.className = 'ai-set-status ok';
+      } catch (e) { status.textContent = '拉取失败：' + String((e && e.message) || e); status.className = 'ai-set-status err'; }
+    };
+    q('#aiSetAnModelFetch').onclick = () => doApiFetch('an');
+    q('#aiSetOaModelFetch').onclick = () => doApiFetch('oa');
     if (isLm) setTimeout(doLmFetch, 60);   // 已是 LM Studio → 打开设置即自动刷新列表
     q('#aiSetSave').onclick = () => { saveCfg(readForm()); toastSafe('已保存 AI 设置', 'ok'); modal.remove(); };
     /* 网络体检(2026-08-31):测试连接(1 token 裸 ping)通过≠问答链路通——企业代理常
@@ -928,10 +1050,11 @@
     q('#aiNetCheck').onclick = async () => {
       const c = readForm();
       const status = q('#aiSetStatus');
+      if (c.provider === 'claudecode') { status.textContent = 'Claude Code CLI 走本机命令不经网络，用「测试连接」即可。'; status.className = 'ai-set-status'; return; }
       const endp = c.provider === 'deepseek' ? { key: c.dsKey, baseUrl: DS_BASE, model: c.dsModel }
         : c.provider === 'minimax' ? { key: c.key, baseUrl: c.baseUrl, model: c.model }
-        : c.provider === 'anthropic' ? { key: c.anKey, baseUrl: AN_BASE, model: c.anModel, apiFormat: 'anthropic' }
-        : c.provider === 'openai' ? { key: c.oaKey, baseUrl: OA_BASE, model: c.oaModel }
+        : c.provider === 'anthropic' ? { key: c.anKey, baseUrl: anUrl(c), model: c.anModel, apiFormat: 'anthropic', effort: normEff('anthropic', c.anEffort) }
+        : c.provider === 'openai' ? { key: c.oaKey, baseUrl: oaUrl(c), model: c.oaModel, reasoningEffort: normEff('openai', c.oaEffort), paramRetry: true }
         : null;
       if (!endp) { status.textContent = '网络体检仅适用于在线 API'; status.className = 'ai-set-status err'; return; }
       if (!endp.key) { status.textContent = '请先填 API Key'; status.className = 'ai-set-status err'; return; }
@@ -943,7 +1066,7 @@
         const t0 = Date.now();
         try {
           if (/pro|reasoner|thinking|r1|m3/i.test(endp.model || '') && (!payload.maxTokens || payload.maxTokens < 2048)) payload = Object.assign({}, payload, { maxTokens: 4096 });
-          const r = await api().aiChat(Object.assign({ key: endp.key, baseUrl: endp.baseUrl, model: endp.model, apiFormat: endp.apiFormat, timeoutMs: 90000 }, payload));
+          const r = await api().aiChat(Object.assign({ key: endp.key, baseUrl: endp.baseUrl, model: endp.model, apiFormat: endp.apiFormat, effort: endp.effort, reasoningEffort: endp.reasoningEffort, paramRetry: endp.paramRetry, timeoutMs: 90000 }, payload));
           const dt = ((Date.now() - t0) / 1000).toFixed(1) + 's';
           if (r && r.error) { lines.push('✗ ' + name + ' [' + dt + '] ' + String(r.error).slice(0, 160)); return false; }
           const got = r && (r.content || (r.toolCalls && ('调用工具:' + r.toolCalls.map(tc => tc.function.name).join(','))));
@@ -985,6 +1108,16 @@
         } catch (e) { status.textContent = '失败：' + String((e && e.message) || e); status.className = 'ai-set-status err'; }
         return;
       }
+      if (c.provider === 'claudecode') {
+        status.textContent = '测试中…（调一次本机 claude -p，约 5～20 秒）'; status.className = 'ai-set-status';
+        try {
+          const spec = PC() ? PC().claudeCodeSpec(c) : { cmd: c.ccCmd || 'claude', args: ['-p', '--output-format', 'text', '--tools', '', '--no-session-persistence'], inputMode: 'stdin', cleanEnv: true, cwdKind: 'userData' };
+          const resp = await api().aiChatCli(Object.assign(spec, { prompt: '只回复两个字:在线', timeoutMs: 180000 }));
+          if (resp && resp.error) { status.textContent = '失败：' + resp.error + (/not logged in|login/i.test(resp.error) ? '　→ 先在终端运行 claude 完成登录' : /启动失败|ENOENT/i.test(resp.error) ? '　→ 没找到 claude 命令：装 Claude Code 或把 CLI 命令写成全路径' : ''); status.className = 'ai-set-status err'; }
+          else { status.textContent = '连接成功 ✓ Claude Code ' + (c.ccModel || 'sonnet') + (c.ccEffort ? '·' + c.ccEffort : '') + ' 回复：' + String(resp.content || '').slice(0, 60) + (resp.resolved ? '　（用的是 ' + resp.resolved + '，终端里的可能是另一份）' : ''); status.className = 'ai-set-status ok'; }
+        } catch (e) { status.textContent = '失败：' + String((e && e.message) || e); status.className = 'ai-set-status err'; }
+        return;
+      }
       if (c.provider === 'corplink') {
         if (!c.cliCmd) { status.textContent = '请先填 CLI 命令'; status.className = 'ai-set-status err'; return; }
         status.textContent = '测试中…（跑一次 CLI）'; status.className = 'ai-set-status';
@@ -1002,8 +1135,8 @@
         status.textContent = '测试中…'; status.className = 'ai-set-status';
         try {
           const pl = isAn
-            ? { key: k, baseUrl: AN_BASE, model: c.anModel, apiFormat: 'anthropic', messages: [{ role: 'user', content: 'ping' }], maxTokens: 8 }
-            : { key: k, baseUrl: OA_BASE, model: c.oaModel, messages: [{ role: 'user', content: 'ping' }], maxTokens: 8 };
+            ? { key: k, baseUrl: anUrl(c), model: c.anModel, apiFormat: 'anthropic', effort: normEff('anthropic', c.anEffort), messages: [{ role: 'user', content: 'ping' }], maxTokens: 8 }
+            : { key: k, baseUrl: oaUrl(c), model: c.oaModel, reasoningEffort: normEff('openai', c.oaEffort), paramRetry: true, messages: [{ role: 'user', content: 'ping' }], maxTokens: 8 };
           const resp = await api().aiChat(pl);
           if (resp && resp.error) { status.textContent = '失败：' + resp.error; status.className = 'ai-set-status err'; }
           else { status.textContent = '连接成功 ✓ ' + (isAn ? c.anModel : c.oaModel); status.className = 'ai-set-status ok'; }
@@ -1064,11 +1197,19 @@
       /* 非模态（2026-09-07 复盘）：原来 .ai-root 铺满全屏 + 35% 遮罩把看板压暗、还拦截点击，
          等于「要问 AI 就先别看数据」——而 AI 的价值全建立在「对着这张图问」上。
          改成只占右侧一条、事件穿透，并给 .main 加右边距做推挤，看板自己缩窄而不是被盖住。 */
-      '.ai-root{position:fixed;top:0;right:0;bottom:0;width:min(440px,92vw);z-index:1300;pointer-events:none}' +
+      '.ai-root{position:fixed;top:0;right:0;bottom:0;width:min(var(--ai-w,440px),92vw);z-index:1300;pointer-events:none}' +
       '.ai-root.hidden{display:none}' +
       '.ai-mask{display:none}' +
       '.ai-panel{position:absolute;top:0;right:0;height:100%;width:100%;background:var(--c-bg-elev,#fff);border-left:1px solid var(--line);box-shadow:var(--shadow-l);display:flex;flex-direction:column;pointer-events:auto;animation:aiSlide .18s ease-out}' +
-      'body.ai-docked .main{margin-right:min(440px,92vw)}' +
+      'body.ai-docked .main{margin-right:min(var(--ai-w,440px),92vw)}' +
+      '.ai-resize{position:absolute;left:-4px;top:0;bottom:0;width:9px;cursor:col-resize;z-index:3;pointer-events:auto}' +
+      '.ai-resize::after{content:"";position:absolute;left:3px;top:50%;height:44px;margin-top:-22px;width:3px;border-radius:2px;background:var(--line);transition:background .15s,height .15s}' +
+      '.ai-resize:hover::after,body.ai-resizing .ai-resize::after{top:0;bottom:0;height:auto;margin-top:0}' +
+      '.ai-resize:hover::after,body.ai-resizing .ai-resize::after{background:var(--red)}' +
+      'body.ai-resizing{cursor:col-resize;user-select:none}body.ai-resizing .ai-panel{animation:none}' +
+      '.ai-file{align-self:flex-start;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;max-width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--c-bg-elev,#fff);font-size:12.5px}' +
+      '.ai-file .ai-fico{font-size:18px}.ai-file .ai-fname{flex:1 1 160px;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}' +
+      '.ai-file .ai-btn{padding:4px 9px;font-size:12px;white-space:nowrap}' +
       '@keyframes aiSlide{from{transform:translateX(100%)}to{transform:translateX(0)}}' +
       '.ai-flow{font:11px/1.7 Consolas,monospace;color:var(--ink2,#555);margin:2px 0 6px;max-height:180px;overflow-y:auto}' +
       '.ai-flow-row{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
@@ -1082,7 +1223,7 @@
       '.ai-hbtn:hover{background:#F0F1F3;color:var(--ink)}' +
       '.ai-msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#FAFBFC}' +
       '.ai-empty{color:var(--ink3);font-size:12.5px;text-align:center;padding:40px 12px;line-height:1.9}' +
-      '.ai-bubble{max-width:88%;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.6;word-break:break-word;white-space:normal}' +
+      '.ai-bubble{max-width:min(88%,1100px);padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.6;word-break:break-word;white-space:normal}' +
       '.ai-bubble.u{align-self:flex-end;background:var(--red);color:#fff;border-bottom-right-radius:3px}' +
       '.ai-bubble.a{align-self:flex-start;background:#fff;border:1px solid var(--line);color:var(--ink);border-bottom-left-radius:3px}' +
       '.ai-bubble.ai-think{color:var(--ink3);font-style:italic}' +
@@ -1097,17 +1238,17 @@
       '.ai-send{border:none;background:var(--red);color:#fff;border-radius:8px;padding:9px 16px;font-size:13px;cursor:pointer;white-space:nowrap}' +
       '.ai-send:hover{background:var(--red-d)}' +
       '.ai-modal{position:fixed;inset:0;background:rgba(20,23,28,.5);z-index:1400;display:flex;align-items:center;justify-content:center}' +
-      '.ai-modal-box{background:#fff;border-radius:14px;box-shadow:var(--shadow-l);width:min(460px,90vw);overflow:hidden}' +
+      '.ai-modal-box{background:#fff;border-radius:14px;box-shadow:var(--shadow-l);width:min(460px,90vw);overflow:hidden;max-height:92vh;display:flex;flex-direction:column}' +
       '.ai-modal-h{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px;display:flex;align-items:center}' +
       '.ai-modal-x{margin-left:auto;border:none;background:transparent;font-size:16px;color:var(--ink3);cursor:pointer}' +
-      '.ai-modal-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px}' +
+      '.ai-modal-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0}' +   /* 设置项变多后小屏可滚 */
       '.ai-fld{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--ink2)}' +
       '.ai-fld input,.ai-fld select{border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-family:inherit;font-size:13px;outline:none;color:var(--ink)}' +
       '.ai-fld input:focus,.ai-fld select:focus{border-color:var(--red)}' +
       '.ai-set-foot{display:flex;align-items:center;gap:10px;margin-top:4px}' +
       '.ai-set-note{flex:1;font-size:11px;color:var(--ink3)}' +
-      '.ai-btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 14px;font-size:12.5px;cursor:pointer;color:var(--ink)}' +
-      '.ai-btn:hover{border-color:#C9CFD6;background:#FAFBFC}' +
+      '.ai-btn{border:1px solid var(--line);background:var(--c-bg-elev,#fff);border-radius:7px;padding:7px 14px;font-size:12.5px;cursor:pointer;color:var(--ink)}' +
+      '.ai-btn:hover{border-color:var(--line-strong,#C9CFD6);background:var(--c-bg-sunken,#FAFBFC)}' +
       '.ai-btn.primary{background:var(--red);border-color:var(--red);color:#fff}' +
       '.ai-btn.primary:hover{background:var(--red-d)}' +
       '.ai-set-status{font-size:12px;min-height:16px;word-break:break-all}' +
@@ -1115,7 +1256,7 @@
       '.ai-path-row{display:flex;gap:6px;align-items:center}' +
       '.ai-path-row input{flex:1;min-width:0}' +
       '.ai-path-row .ai-btn{white-space:nowrap;flex-shrink:0}' +
-      '#aiGrpMinimax,#aiGrpLocal{display:flex;flex-direction:column;gap:12px}' +
+      '#aiGrpMinimax,#aiGrpLocal,#aiGrpAn,#aiGrpOa,#aiGrpCc,#aiGrpDs,#aiGrpCli,#aiGrpLm{display:flex;flex-direction:column;gap:12px}' +
       '.ai-cursor{display:inline-block;width:6px;color:var(--red);animation:aiBlink 1s steps(1) infinite}' +
       '@keyframes aiBlink{50%{opacity:0}}';
     const style = document.createElement('style');
@@ -1158,26 +1299,27 @@
       catalogDirect: async () => { try { return await api().stockflowCatalog(); } catch (e) { return null; } },
       catalogDirect: async () => { try { return await api().stockflowCatalog(); } catch (e) { return null; } },
       provRetry: true,
+      intentLLM: cfg.provider !== 'claudecode',   // Claude Code 每次调用 10~20 秒，15 秒的意图补全必超时白等——直接走正则（CorpLink 行为不变）
       onProgress: e => { try { if (trace && window.AITrace) window.AITrace.event(trace, e); } catch (e2) {} return userProgress(e); },
       visionEndpoint: () => pickVisionEndpoint(cfg),
-      chat: async p => { const t0 = Date.now(); const r = await chatRaw(p); try { if (trace && window.AITrace) window.AITrace.chatCall(trace, Date.now() - t0, r); } catch (e2) {} return r; },
+      chat: async p => { const t0 = Date.now(); const r = await chatRaw(p); try { if (trace && window.AITrace) window.AITrace.chatCall(trace, Date.now() - t0, r); } catch (e2) {} return noteOnce(r); },
       chatRaw: chatRaw,
     };
     async function chatRaw(p) {
         if (p.forceEndpoint) {
           const fe = p.forceEndpoint; let mt = p.maxTokens;
           if (/vision|pro|reasoner|thinking/i.test(String(fe.model || '')) && (!mt || mt < 3000)) mt = 3000;   // 视觉/推理模型 token 给足否则返空
-          const fpayload = { key: fe.key, baseUrl: fe.baseUrl, model: fe.model, apiFormat: fe.apiFormat, timeoutMs: 120000, messages: p.messages, maxTokens: mt, temperature: 0 };
+          const fpayload = { key: fe.key, baseUrl: fe.baseUrl, model: fe.model, apiFormat: fe.apiFormat, effort: fe.effort, reasoningEffort: fe.reasoningEffort, paramRetry: fe.paramRetry, timeoutMs: 120000, messages: p.messages, maxTokens: mt, temperature: 0 };
           if (p.system) fpayload.messages = [{ role: 'system', content: p.system }].concat(p.messages || []);
           return api().aiChat(fpayload);
         }
-        if (cfg.provider === 'corplink') return cliChat(cfg, p);
+        if (cfg.provider === 'corplink' || cfg.provider === 'claudecode') return cliChat(cfg, p);
         const mdlName = cfg.provider === 'deepseek' ? (cfg.dsModel || '') : cfg.provider === 'minimax' ? (cfg.model || '') : cfg.provider === 'anthropic' ? (cfg.anModel || '') : cfg.provider === 'openai' ? (cfg.oaModel || '') : '';
-        if (/pro|reasoner|thinking|r1|m3/i.test(mdlName) && (!p.maxTokens || p.maxTokens < 16000)) p = Object.assign({}, p, { maxTokens: 16000 });
+        if (needsBigBudget(cfg, mdlName) && (!p.maxTokens || p.maxTokens < 16000)) p = Object.assign({}, p, { maxTokens: 16000 });
         const endp = cfg.provider === 'deepseek' ? { key: cfg.dsKey, baseUrl: DS_BASE, model: cfg.dsModel || DS_MODELS[0], timeoutMs: 120000 }
           : cfg.provider === 'minimax' ? { key: cfg.key, baseUrl: cfg.baseUrl, model: cfg.model, timeoutMs: 120000 }
-          : cfg.provider === 'anthropic' ? { key: cfg.anKey, baseUrl: AN_BASE, model: cfg.anModel || AN_MODELS[0], apiFormat: 'anthropic', timeoutMs: 120000 }
-          : cfg.provider === 'openai' ? { key: cfg.oaKey, baseUrl: OA_BASE, model: cfg.oaModel || OA_MODELS[0], timeoutMs: 120000 }
+          : cfg.provider === 'anthropic' ? { key: cfg.anKey, baseUrl: anUrl(cfg), model: cfg.anModel || AN_MODELS[0], apiFormat: 'anthropic', effort: normEff('anthropic', cfg.anEffort), timeoutMs: 120000 }
+          : cfg.provider === 'openai' ? { key: cfg.oaKey, baseUrl: oaUrl(cfg), model: cfg.oaModel || OA_MODELS[0], reasoningEffort: normEff('openai', cfg.oaEffort), paramRetry: true, timeoutMs: 120000 }
           : { key: '', baseUrl: lmJoin(cfg.lmBase, '/chat/completions'), model: cfg.lmModel, timeoutMs: (OR && OR.BUDGET.timeoutMs) || 180000 };
         const payload = Object.assign({}, endp, { messages: p.messages, maxTokens: p.maxTokens, temperature: 0 });
         if (p.system) payload.messages = [{ role: 'system', content: p.system }].concat(p.messages || []);
@@ -1186,7 +1328,7 @@
       
     }
   }
-  window.AIPanel = { init, open, close, injectButtons, openSettings, makeOrchDeps, loadCfg, saveCfg, md, pickVisionEndpoint };
+  window.AIPanel = { init, open, close, injectButtons, openSettings, makeOrchDeps, loadCfg, saveCfg, md, pickVisionEndpoint, providerLabel, addFileCard, setDockWidth, getDockWidth };
 
   // 自启：DOM 就绪即初始化（app.js 的 init 在其后运行，nav 点击处理也在此挂）
   if (typeof document !== 'undefined') {

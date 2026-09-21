@@ -2,6 +2,10 @@
 
 > 每次 `npm run release` 自动追加一段；`--note "…"` 给人话说明，不给就按改动文件自动汇总。回滚：`node scripts/rollback.js <N>`。
 
+## v168 — 2026-09-21 10:12 · 030a058
+- AI 面板三件事：①右侧对话框左缘可拖宽（--ai-w 驱动面板与看板推挤边距，持久化，双击复位，上限扣掉侧栏）；②Agent 产出文件在对话里落卡片，「预览」小窗直接渲染 Excel 页签/PPT 逐页/CSV/文本/图片（主进程 aiReadOutput 只读且限 销售团队-AI输出 与工作区，realpath 防 junction）；③提供方新增本机 Claude Code CLI（claude -p 免 Key：禁内置工具/MCP/技能/钩子、append-system-prompt 压人格、解析 .cmd 垫片直起 exe、非零退出即错、杀进程树）；Claude/OpenAI 组加 拉取模型列表+自定义模型+难度系数（reasoning_effort / output_config.effort）+Base URL；OpenAI 新款拒参按报错剥参重发（仅 OpenAI 端点）；Anthropic 不转发 temperature、max_tokens≥1024、空 assistant 轮占位。5 视角评审 37→26 确认→24 修；新增 ai-provider-core 单测 32 项 + cdp-aidock E2E 7 项
+- 改动文件 14：app/ai-panel.js、app/i18n.js、app/index.html、app/settings-panel.js、app/views/agentchat-view.js、main.js、preload.js、scripts/ui-smoke/smoke-report.json、app/ai-output-preview.js、app/ai-provider-core.js、app/ai-provider-core.test.js、scripts/ui-smoke/cdp-aidock.js 等
+
 ## v167 — 2026-09-18 19:38 · efd8c09
 - 进销存数据分析加 季/年 粒度：粒度段 日/周/月/季/年，季桶 YYYY-Qn（自然季度）、年桶 YYYY，日期范围下拉按季（带起止日）/按年；DOS 季按 91 天、年按 365 天，库存仍取桶末快照；AI 取数 query 与 自定义图表/数据设计器 期次粒度同步支持；新增 stockflow-gran 单测 10 项 + cdp-stockflowgran E2E 5 项
 - 改动文件 12：app/ai-context.js、app/i18n.js、app/index.html、app/views/custom-view.js、app/views/designer-view.js、app/views/stockflow-view.js、engine-core.js、engine-stockflow.js、scripts/ui-smoke/smoke-report.json、app/stockflow-gran.test.js、scripts/ui-smoke/cdp-stockflowgran.js、scripts/ui-smoke/ui-stockflow-gran.png

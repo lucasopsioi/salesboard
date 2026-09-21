@@ -308,6 +308,7 @@
     '网络体检': 'Network check', '拉取模型列表': 'Fetch model list', '选择文件…': 'Choose file…',
     '清空会话': 'Clear conversation', '关闭': 'Close', '设置': 'Settings',
     '提供方': 'Provider', '模型': 'Model', '自定义模型名': 'Custom model name',
+    '预览': 'Preview', '所在文件夹': 'Show in folder', '拖动调整宽度 · 双击复位': 'Drag to resize · double-click resets', '难度系数（--effort）': 'Effort (--effort)', '默认（不传）': 'Default (none)', '最低（minimal）': 'Minimal', '低（low）': 'Low', '中（medium）': 'Medium', '高（high）': 'High', '极高（xhigh）': 'Extra high', '最大（max）': 'Max',
     '模型文件（.gguf，留空自动查找）': 'Model file (.gguf, blank = auto-detect)',
     '服务器地址（LM Studio → Developer → Start Server）': 'Server address (LM Studio → Developer → Start Server)',
     'CLI 命令（如 corplink，需在 PATH 或写全路径）': 'CLI command (on PATH or full path)',

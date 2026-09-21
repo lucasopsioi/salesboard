@@ -26,6 +26,8 @@
     }
   }
   function save() {
+    // 同一键还被 roadmap-ui.js 的旧「上市计划」用 {launch:[]} 写——保留对方字段（2026-09-21）
+    try { let o = null; try { o = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) { o = null; } if (o && typeof o === 'object' && Array.isArray(o.launch) && !Array.isArray(S.store.launch)) S.store.launch = o.launch; } catch (e) { }
     try { localStorage.setItem(LKEY, JSON.stringify(S.store)); return true; }
     catch (e) {
       alert('保存失败：' + (e && e.name === 'QuotaExceededError' ? '本地存储空间不足，请先导出JSON备份或删减节点。' : (e && e.message || e)));

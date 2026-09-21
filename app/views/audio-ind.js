@@ -83,7 +83,7 @@ function auIndShell() {
   const host = auIndRoot(); if (!host || host.dataset.built) return;
   host.dataset.built = '1';
   // 说明里的产业名要跟着切换走(骨架只建一次,所以文案交给 renderAuInd 每轮刷新)
-  host.innerHTML = '<div class="au-sec-t">M4 · 周度销售进展<span class="au-note au-ind-note"></span></div>'
+  host.innerHTML = '<div class="au-sec-t">' + (window.AuMods ? window.AuMods.chk('ind') : '') + 'M4 · 周度销售进展<span class="au-note au-ind-note"></span></div>'
     + '<div class="stockflow-row au-ind-row1">'
     + '  <div class="fld"><label>进销存指标</label><div class="seg au-ind-metric">' + [['sellIn', 'Sell In'], ['sellOut', 'Sell Out'], ['inv', '库存'], ['dos', 'DOS']].map(o => `<button data-m="${o[0]}">${o[1]}</button>`).join('') + '</div></div>'
     + '  <div class="fld"><label>时间粒度</label><div class="seg au-ind-gran">' + [['month', '月'], ['week', '周'], ['day', '日']].map(o => `<button data-g="${o[0]}">${o[1]}</button>`).join('') + '</div></div>'

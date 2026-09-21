@@ -64,8 +64,10 @@ async function auEnsureWeeklyData() {
   if (!auW.famRep) missing.push('系列销售表');
   if (!auW.repRep) missing.push('国家组销售表');
   if (!(auW.cbLast || []).length) missing.push('国家块');
-  if (D.showBounty && !auW._bountyExport) missing.push('悬赏奖');   // 默认隐藏时不再误报
-  return missing;
+  if (D.showBounty && D.showBounty[auW.industry] && !auW._bountyExport) missing.push('悬赏奖');   // showBounty 已按产业记忆：只有本产业勾了才算缺（原来判对象真值 → 平板恒误报）
+  // 用户故意不导出的模块不算缺（2026-09-21）
+  const gate = { '全年达成进度': 'fin', '系列销售表': 'family', '国家组销售表': 'rep', '国家块': 'country', '悬赏奖': 'bounty' };
+  return missing.filter(m => !gate[m] || auModOn(gate[m]));
 }
 if (typeof window !== 'undefined') window.auEnsureWeeklyData = auEnsureWeeklyData;
 
@@ -93,7 +95,9 @@ function auDefaultData() {
     },
     nar: { country: {}, np: {} },   // 各章节叙述文档（芯片嵌在文字里）
     showBounty: { audio: true, tablet: false },   // 悬赏奖按产业记忆:音频周报要带,平板不带(2026-08-21)
-    np: { windowN: 30, list: [] },
+    expMod: { audio: {}, tablet: {} },           // 每个模块「是否导出」按产业记忆(2026-09-21)：缺省=导出，只存 false
+    narCtx: {},                                   // 各段「本周背景/原因」(AI 写因果与预计只准引用这里+节假日+国家备注)
+    np: { windowN: 30, list: [], adjByName: {} },
     blocks: [],
   };
 }
@@ -110,9 +114,20 @@ function auLoad() {
   }
   auW.data.nar = Object.assign({ country: {}, np: {} }, (d && d.nar) || {});
   if (!auW.data.np || !Array.isArray(auW.data.np.list)) auW.data.np = auDefaultData().np;
+  if (!auW.data.np.adjByName || typeof auW.data.np.adjByName !== 'object') auW.data.np.adjByName = {};
+  if (!auW.data.expMod || typeof auW.data.expMod !== 'object') auW.data.expMod = { audio: {}, tablet: {} };
+  ['audio', 'tablet'].forEach(k => { if (!auW.data.expMod[k] || typeof auW.data.expMod[k] !== 'object') auW.data.expMod[k] = {}; });
+  if (!auW.data.narCtx || typeof auW.data.narCtx !== 'object') auW.data.narCtx = {};
   auW.data.title = Object.assign(auDefaultData().title, (d && d.title) || {});
   return auW.data;
 }
+/* ---------- 模块导出开关（2026-09-21 用户：Floor的表要能选导不导出，每个模块左边一个勾选框） ----------
+   缺省=导出（只存 false），按产业记忆；勾选只改存档不重渲染；导出模型 auBuildWeeklyV3Model 逐模块读。 */
+const AU_MODS = { 'issues': '本周重点关注', 'fin': '全年达成进度', 'cost': '成本变化(Floor FOB)', 'overall': '整体叙述', 'ind': 'M4 周度销售进展', 'family': '分系列销售表', 'rep': '分国家组销售表', 'country': 'M5 产品维度(国家块)', 'bounty': '悬赏奖', 'newprod': '新品进展/新品信息' };
+function auModOn(key) { const D = auLoad(); const m = (D.expMod && D.expMod[auW.industry]) || {}; return m[key] !== false; }
+function auModSet(key, on) { const D = auLoad(); if (!D.expMod) D.expMod = { audio: {}, tablet: {} }; if (!D.expMod[auW.industry]) D.expMod[auW.industry] = {}; if (on) delete D.expMod[auW.industry][key]; else D.expMod[auW.industry][key] = false; auSave(); }
+function auModChk(key) { return '<label class="au-modchk" title="勾选=这个模块进周报导出(邮件/PDF)；去勾=只在界面看，不导出。按产业分别记住"><input type="checkbox" data-mod="' + key + '"' + (auModOn(key) ? ' checked' : '') + '> 导出</label>'; }
+if (typeof window !== 'undefined') { window.auModOn = auModOn; window.auModSet = auModSet; window.auModChk = auModChk; window.AU_MODS = AU_MODS; window.AuMods = { on: auModOn, set: auModSet, chk: auModChk }; }   // 子模块(audio-ind/newprod)经 AuMods 取用，别直呼看板内部名
 let auSaveT = null;
 function auSave() { clearTimeout(auSaveT); auSaveT = setTimeout(() => { try { localStorage.setItem(AU_KEY, JSON.stringify(auW.data)); } catch (e) { toast('存档写入失败(容量?)', 'err'); } }, 300); }
 let auRestored = false;
@@ -250,6 +265,9 @@ function auInjectCSS() {
   .au-sec{margin-bottom:26px}
   .au-sec-t{font-size:14px;font-weight:700;color:var(--c-ink-1);margin:4px 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .au-sec-t .au-note{font-size:11px;font-weight:400;color:var(--c-ink-3)}
+  .au-modchk{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:400;color:var(--c-ink-2);border:1px solid var(--c-line);border-radius:6px;padding:1px 7px;cursor:pointer;background:var(--c-bg-elev)}
+  .au-modchk input{margin:0}
+  .au-modchk:has(input:not(:checked)){color:var(--c-ink-3);border-style:dashed}
   .au-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
   .au-toolbar label{font-size:11px;color:var(--c-ink-3)}
   .au-toolbar select,.au-toolbar input[type=date]{font-size:12px;padding:2px 6px;background:var(--c-bg-elev);color:var(--c-ink-1);border:1px solid var(--c-line);border-radius:6px}
@@ -324,6 +342,8 @@ function renderAudio() {
     $('#auExpEml').onclick = () => window.auExportWeeklyEml && window.auExportWeeklyEml().catch(e => toast('邮件导出失败:' + e.message, 'err'));
     const seg = $('#auIndSeg');
     if (seg) seg.querySelectorAll('button').forEach(b => b.onclick = () => auSwitchIndustry(b.dataset.ind));
+    // 模块「导出」勾选框：各模块整段重绘会销毁重建 checkbox，所以在根上委托一次
+    root.addEventListener('change', e => { const t = e.target; if (t && t.dataset && t.dataset.mod) auModSet(t.dataset.mod, !!t.checked); });
   }
   auSyncIndSeg();
   renderAuMail();
@@ -471,18 +491,43 @@ function auMountNar(host, narKey, kind, value) {
     { level: 'family', label: '按系列' },
     { level: 'rep', label: '按国家组' },
   ].concat((D.countries || []).map(function (c) { return { level: 'country', value: c, label: c + '（按产品）' }; }));
+  const level = kind === 'overall' ? 'total' : (kind === 'country' ? 'country' : kind);
+  const ctxKey = kind === 'country' ? ('country:' + value) : narKey;
+  const scopeLabel = kind === 'overall' ? (auIndustryLabel() + '产业整体') : kind === 'fam' ? '分系列' : kind === 'rep' ? '分国家组' : String(value || '');
   window.WeeklyNarrative.mount(host, {
     doc: doc,
-    palette: auNarPalette(kind === 'overall' ? 'total' : (kind === 'country' ? 'country' : kind), value),
+    palette: auNarPalette(level, value),
     scopeOpts: scopeOpts,
     getCtx: auChipCtx,
     onChange: function (d) {
       if (kind === 'country') D.nar.country[value] = d; else D.nar[narKey] = d;
       auSave();
     },
+    /* AI 生成（2026-09-21 重做）：事实来自 report() 全量（不再只靠料架芯片）；原因候选=节假日/促销+本周背景+国家看板备注 */
+    scopeLabel: scopeLabel,
+    getFacts: function () {
+      const ctx = auChipCtx(); const sc = level === 'country' ? (ctx.scopes.country || {})[value] : ctx.scopes[level];
+      const AI = window.WeeklyAI; if (!AI || !AI.factsFromReport) return [];
+      return AI.factsFromReport(sc, { scopeLabel: scopeLabel, week: ctx.week, rowLabel: level === 'family' ? '系列' : level === 'rep' ? '国家组' : '产品' });
+    },
+    getContext: function () {
+      const rw = auReportWeekInfo(); const H = window.LatamHolidays; const AI = window.WeeklyAI;
+      let range = null; try { range = H && H.isoWeekRange(rw.year, rw.week); } catch (e) { range = null; }
+      let notes = '';
+      try { if (kind === 'country' && window.CountryNotes) { const CN = window.CountryNotes; notes = CN.summarize(CN.loadAll(localStorage), { v: value }, { cap: 1500 }) || ''; } } catch (e) { notes = ''; }
+      const countries = kind === 'country' ? [value] : (D.countries || []);
+      let hol = [];
+      if (H && range) countries.forEach(function (c) { try { H.factLines(c, range.from, range.to).forEach(function (l) { hol.push((kind === 'country' ? '' : (c + '：')) + l); }); } catch (e) { } });
+      const cx = AI && AI.contextFacts ? AI.contextFacts({ userNote: (D.narCtx || {})[ctxKey] || '', countryNotes: notes }) : { holidays: [], userNote: '', countryNotes: notes };
+      cx.holidays = hol; cx.weekRange = range;
+      return cx;
+    },
+    ctxNote: (D.narCtx || {})[ctxKey] || '',
+    onCtxChange: function (t) { if (!D.narCtx) D.narCtx = {}; D.narCtx[ctxKey] = String(t || ''); auSave(); },
+    missing: function () { return (typeof auEnsureWeeklyData === 'function') ? auEnsureWeeklyData() : Promise.resolve([]); },
   });
 }
-function renderAuOverallNar() { const h = $('#auSecOverallNar'); if (h) { h.innerHTML = ''; auMountNar(h, 'overall', 'overall'); } }
+function renderAuOverallNar() { const h = $('#auSecOverallNar'); if (h) { h.innerHTML = '<div class="au-sec-t" style="font-size:12px">' + auModChk('overall') + '整体叙述</div>'; const n = document.createElement('div'); h.appendChild(n); auMountNar(n, 'overall', 'overall'); } }
 
 /* 系列/国家组汇总表（口径同国家块，只换分组维）+ 各自叙述 */
 async function renderAuDim(dim) {
@@ -491,7 +536,7 @@ async function renderAuDim(dim) {
   const key = dim === 'family' ? 'fam' : 'rep';
   auW[key + 'Rep'] = null;                                    // 先清后填(与 renderAuFin 同理)
   const lab = dim === 'family' ? '系列' : '国家组';
-  host.innerHTML = '<div data-nar></div>'
+  host.innerHTML = '<div class="au-sec-t" style="font-size:12px">' + auModChk(dim === 'family' ? 'family' : 'rep') + '分' + lab + '销售表</div><div data-nar></div>'
     + '<div class="au-toolbar" data-bar style="margin:4px 0 2px;position:relative">'
     + '  <label>周范围</label><span data-wk id="auDimWk_' + dim + '" style="display:inline-flex;gap:4px;align-items:center"></span>'
     + '  <span class="chip au-pick" data-pick style="cursor:pointer;background:var(--c-brand-soft);color:var(--c-brand)" title="勾选要展示的' + lab + ',去勾=隐藏;选择按产业保存,重启不丢">' + lab + ' <b>—</b> ▾</span>'
@@ -543,7 +588,7 @@ function auDimTableHtml(firstLabel, r, dim, hkey) {
 
 /* 芯片上下文：各模块缓存 → WeeklyChips ctx */
 function auChipCtx() {
-  const scope = function (r) { return r ? { total: r.total || {}, rows: r.rows || [] } : null; };
+  const scope = function (r) { return r ? { total: r.total || {}, rows: r.rows || [], weekLabels: r.weekLabels || [], asOf: r.asOf || null, invAsOf: r.invAsOf || null, flowDate: r.flowDate || null, curYear: r.curYear || null, prevYear: r.prevYear || null } : null; };
   const country = {};
   (auW.cbLast || []).forEach(function (x) { country[x.v] = scope(x.r); });
   const pb = auW.finPb;
@@ -641,7 +686,7 @@ function renderAuIssues() {
     ? `　<b>${nOpen}</b> 项未闭环` + (nRisk ? `　<span style="color:var(--c-brand)"><b>${nRisk}</b> 项有风险</span>` : '')
       + (nOver ? `　<span style="color:var(--c-brand)"><b>${nOver}</b> 项已超期</span>` : '')
     : '';
-  host.innerHTML = '<div class="au-sec-t">本周重点关注<span class="au-note">直接在表格里录入/修改，自动保存进存档；有风险与已超期自动排到最上面，已闭环沉底' + badge + '</span></div>'
+  host.innerHTML = '<div class="au-sec-t">' + auModChk('issues') + '本周重点关注<span class="au-note">直接在表格里录入/修改，自动保存进存档；有风险与已超期自动排到最上面，已闭环沉底' + badge + '</span></div>'
     + '<div class="fa-wrap"><table class="au-edit"><thead><tr><th>类型</th><th>重点工作/通知</th><th>进展</th><th>状态</th><th>截止时间</th><th>涉及国家组/国家</th><th></th></tr></thead><tbody>'
     + (view.length ? view.map(rowHtml).join('') : '<tr><td colspan="7" class="au-empty">暂无遗留问题，点下方「＋加一行」</td></tr>')
     + '</tbody></table></div>'
@@ -754,7 +799,7 @@ async function renderAuFinImpl() {
   const host = $('#auSecFin'); if (!host) return;
   auW.finPb = null; auW.finBlk = null; auW.finRb = null;   // 先清后填:任何早退都不能把上一轮留给导出
   const lab = auIndustryLabel();
-  const head = (extra) => '<div class="au-sec-t" id="auFinHead">全年达成进度（产业经营）' + (extra || '') + '</div>';
+  const head = (extra) => '<div class="au-sec-t" id="auFinHead">' + auModChk('fin') + '全年达成进度（产业经营）' + (extra || '') + '</div>';
   if (!state.finMeta) { host.innerHTML = head() + '<div class="au-empty">未导入财务数据(经营分析底表)。到「数据源」挂载后这里自动出表。</div>'; return; }
   const lv1 = await auFinLv1();
   if (!lv1) { host.innerHTML = head() + '<div class="au-empty">财务数据里没找到「' + lab + '」产业(LV1)。</div>'; return; }
@@ -839,7 +884,7 @@ async function renderAuCost() {
   const host = $('#auSecCost');
   if (!host) return;
   if (auW.industry !== 'tablet') { host.innerHTML = ''; return; }
-  const head = t => '<div class="au-sec-t">成本变化（Floor FOB）' + (t || '') + '</div>';
+  const head = t => '<div class="au-sec-t">' + auModChk('cost') + '成本变化（Floor FOB）' + (t || '') + '</div>';
   if (typeof fobEnsureStore !== 'function') { host.innerHTML = head() + '<div class="au-empty">Floor FOB 模块未加载。</div>'; return; }
   let stF;
   try { stF = await fobEnsureStore(); } catch (e) { host.innerHTML = head() + '<div class="au-empty">Floor FOB 数据读取失败。</div>'; return; }
@@ -920,7 +965,7 @@ async function renderAuBountyImpl() {
   const D = auLoad(), B = D.bounty, AW = auAW();
   // 悬赏奖按产业:音频周报默认带(用户 2026-08-21 第二轮),平板默认不带
   if (!(D.showBounty && D.showBounty[auW.industry])) { host.innerHTML = ''; return; }
-  const head = extra => '<div class="au-sec-t">入门档覆盖激励 SI 进展' + (extra || '') + '</div>';
+  const head = extra => '<div class="au-sec-t">' + auModChk('bounty') + '入门档覆盖激励 SI 进展' + (extra || '') + '</div>';
   if (!state.dims.length) { host.innerHTML = head() + '<div class="au-empty">请先锚定进销存数据或载入示例。</div>'; return; }
   /* R3 五级筛选:产品线/Family/系列/产品/型号 逐级级联。
      （auBountyOpts 是 R3 之前的两字段版本,重构时删掉了却漏改这两处调用,
@@ -1225,7 +1270,7 @@ async function renderAuCountryImpl() {
   const host = $('#auSecCountry'); if (!host) return;
   auW.cbLast = [];                                         // 先清后填,理由同 renderAuFin
   const D = auLoad(), T = D.title;
-  const head = '<div class="au-sec-t">M5 · 产品维度<span class="au-note">标题可自己写(字号/加粗可调) · 按国家逐块看产品销量(口径同国家看板;跟随当前产业:' + auIndustryLabel() + ',范围跟随上方筛选) · Ctrl+滚轮缩放</span></div>';
+  const head = '<div class="au-sec-t">' + auModChk('country') + 'M5 · 产品维度<span class="au-note">标题可自己写(字号/加粗可调) · 按国家逐块看产品销量(口径同国家看板;跟随当前产业:' + auIndustryLabel() + ',范围跟随上方筛选) · Ctrl+滚轮缩放</span></div>';
   if (!state.dims.length) { host.innerHTML = head + '<div class="au-empty">请先锚定进销存数据或载入示例。</div>'; return; }
   await auDetectIndustryDim(auW.industry); await auEnsureCtryOpts();
   host.innerHTML = head

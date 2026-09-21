@@ -92,10 +92,16 @@ async function npCompute(np) {
   const W = window.WeeklyChips;
   const ctrys = await npCountries(np);
   const byCountry = {};
+  const RT = npRoadmapTargets(np);   // 路线图里填的首销目标/上市日期：手填值没有时用它（2026-09-21）
   for (const c of ctrys) {
     const cur = await npFetchDays(np.name, c);
     const pred = np.pred ? await npFetchDays(np.pred, c) : { days: [], online: [], offline: [] };
-    const adj = (np.adj || {})[c] || {};
+    const adj0 = (np.adj || {})[c] || {};
+    const rt = RT[c] || {};
+    const adj = Object.assign({}, adj0);
+    if ((adj.target == null || adj.target === '') && rt.target != null) { adj.target = rt.target; adj.targetFrom = '路线图'; }
+    if (!adj.on && rt.on) adj.on = rt.on;
+    if (!adj.off && rt.off) adj.off = rt.off;
     const auto = {
       first: W.detectFirstSale(cur.days),
       on: W.detectFirstSale(cur.online),
@@ -239,16 +245,34 @@ function npEditableTableHtml(np) {
 /* ---------- 新品信息（路线图搜罗：主数据 + 各国上市计划） ---------- */
 function npReadRoadmap() {
   const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
+  const ln = rd('sb.roadmap.launch.v1');
   return {
     products: rd('sb.roadmap.products.v1').products || [],
     samples: rd('sb.roadmap.samples.v1').samples || [],
-    launches: rd('sb.roadmap.launch.v1').launches || [],
+    launches: ln.launches || [],
+    launchPlan: Array.isArray(ln.launch) ? ln.launch : [],   // 旧「上市计划」表（同一键的另一形状）
   };
 }
 const npNorm = s => String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, '').replace(/[-_/()（）]/g, '');
-function npRoadmapInfo(np) {
+/* 路线图卡定位（2026-09-21）：用户手选的 np.rmId 优先；否则 NewprodCore.matchRoadmap 模糊匹配
+   （进销存「Alder Tab 2026」↔ 路线图「Alder Tab」）。返回 { p, how, ambiguous, cands } */
+function npResolveRoadmap(np) {
   const R = npReadRoadmap();
+  if (np && np.rmId) { const p = R.products.find(x => x.id === np.rmId); if (p) return { p, how: '手动指定', ambiguous: false, cands: [p], R }; }
+  const NC = window.NewprodCore;
+  if (NC) { const r = NC.matchRoadmap(np && np.name, R.products, window.FobConfigCore || null); r.R = R; return r; }
   const p = R.products.find(x => npNorm(x.name) === npNorm(np.name) || (x.stockflowLink && npNorm(x.stockflowLink) === npNorm(np.name)));
+  return { p: p || null, how: p ? '传播名相等' : '', ambiguous: false, cands: p ? [p] : [], R };
+}
+/* 路线图里的首销目标/上市日期（按国家）——手填值缺省时的回退 */
+function npRoadmapTargets(np) {
+  const NC = window.NewprodCore; const r = npResolveRoadmap(np);
+  if (!NC || !r.p) return {};
+  return NC.roadmapTargets(r.p, r.R.launches, r.R.launchPlan);
+}
+function npRoadmapInfo(np) {
+  const r = npResolveRoadmap(np); const R = r.R || npReadRoadmap();
+  const p = r.p;
   if (!p) return null;
   const dash = v => (v == null || v === '') ? '—' : String(v);
   const tables = [];
@@ -296,14 +320,14 @@ function npRoadmapInfo(np) {
     rows: planRows,
   });
 
-  return { tables, roadmapId: p.id };
+  return { tables, roadmapId: p.id, how: r.how };
 }
 
 /* ---------- 界面 ---------- */
 async function renderAuNewprod() {
   const host = $('#auSecNewprod'); if (!host) return;
   const NP = npState(), D = auLoad();
-  const head = '<div class="au-sec-t">新品进展 / 新品信息<span class="au-note">每国首销单独审视：自动识别真实首销日（剔除样机激活）→ 首销设计器里拖竖线微调 · 首销期 '
+  const head = '<div class="au-sec-t">' + (window.AuMods ? window.AuMods.chk('newprod') : '') + '新品进展 / 新品信息<span class="au-note">每国首销单独审视：自动识别真实首销日（剔除样机激活）→ 首销设计器里拖竖线微调 · 首销期 '
     + NP.windowN + ' 天 · 同比上代=同国对齐同天数</span></div>';
   if (!state.dims.length) { host.innerHTML = head + '<div class="au-empty">请先锚定进销存数据。</div>'; return; }
 
@@ -338,21 +362,36 @@ async function renderAuNewprod() {
     box.style.cssText = 'border:1px solid var(--c-line);border-radius:10px;padding:10px 14px;margin:8px 0;background:var(--c-bg-elev)';
     const selOpt = (list, cur, extra) => (extra ? ['<option value="">' + extra + '</option>'] : [])
       .concat(list.map(p => '<option ' + (p === cur ? 'selected' : '') + '>' + auEsc(p) + '</option>')).join('');
+    // 手填值按产品名归档：卡上没有就从归档回填（换产品/删卡重加/切产业都不丢，2026-09-21）
+    if (window.NewprodCore) np.adj = window.NewprodCore.pickAdj(NP.adjByName, np.name, np.adj);
+    const optsWithCur = (np.name && prodOpts.indexOf(np.name) < 0) ? [np.name].concat(prodOpts) : prodOpts;   // 当前产业候选里没有也要显示出来，别让下拉视觉错位
+    const rm = npResolveRoadmap(np);
+    const rmNote = rm.p ? ('已对上路线图卡「' + auEsc(rm.p.name || '') + '」（' + auEsc(rm.how || '') + '）')
+      : (rm.ambiguous ? '路线图里有多张卡都像（' + rm.cands.map(x => auEsc(x.name || '')).join('、') + '），请手选' : '未对上路线图卡');
+    const rmOpts = '<option value="">自动匹配</option>' + (rm.R ? rm.R.products : []).map(pp => '<option value="' + auEsc(pp.id) + '"' + (np.rmId === pp.id ? ' selected' : '') + '>' + auEsc(pp.name || pp.id) + '</option>').join('');
     box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">'
-      + '<label>新品</label><select data-np-name>' + selOpt(prodOpts, np.name) + '</select>'
+      + '<label>新品</label><select data-np-name>' + selOpt(optsWithCur, np.name) + '</select>'
       + '<label>上一代产品</label><select data-np-pred>' + selOpt(prodOpts.filter(p => p !== np.name), np.pred, '（不对比）') + '</select>'
       + '<button class="btn" data-np-design>🎯 首销设计器</button>'
       + '<button class="btn" data-np-refresh>↻ 重新取数</button>'
-      + '<button class="au-del" data-np-del title="删除此新品">✕</button>'
+      + '<button class="au-del" data-np-del title="删除此新品（首销目标等手填值仍按产品名记着，重新添加同名产品会回填）">✕</button>'
       + '</div>'
+      + '<div class="au-note" style="margin:-2px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span data-np-rmnote>' + rmNote + '</span>'
+      + '<label style="display:inline-flex;align-items:center;gap:4px">路线图卡 <select data-np-rm style="font-size:11px">' + rmOpts + '</select></label></div>'
       + '<div data-np-nar></div>'
       + '<div class="fa-wrap" data-np-table>取数中…</div>'
       + '<div class="fa-wrap" data-np-info style="margin-top:8px"></div>';
     listHost.appendChild(box);
 
-    box.querySelector('[data-np-name]').onchange = e => { np.name = e.target.value; np.adj = {}; auSave(); renderAuNewprod(); };
+    box.querySelector('[data-np-name]').onchange = e => {
+      const nn = e.target.value;
+      if (window.NewprodCore) { const r = window.NewprodCore.migrateAdj(NP.adjByName, np.name, nn, np.adj); NP.adjByName = r.byName; np.adj = r.adj; }
+      else np.adj = {};
+      np.name = nn; np.rmId = ''; auSave(); renderAuNewprod();
+    };
+    box.querySelector('[data-np-rm]').onchange = e => { np.rmId = e.target.value || ''; auSave(); renderAuNewprod(); };
     box.querySelector('[data-np-pred]').onchange = e => { np.pred = e.target.value; auSave(); renderAuNewprod(); };
-    box.querySelector('[data-np-del]').onclick = () => { NP.list = NP.list.filter(x => x !== np); auSave(); renderAuNewprod(); };
+    box.querySelector('[data-np-del]').onclick = () => { if (window.NewprodCore && np.name && np.adj && Object.keys(np.adj).length) NP.adjByName[window.NewprodCore.adjKey(np.name)] = np.adj; NP.list = NP.list.filter(x => x !== np); auSave(); renderAuNewprod(); };
     box.querySelector('[data-np-refresh]').onclick = () => renderAuNewprod();
     box.querySelector('[data-np-design]').onclick = () => npOpenDesigner(np);
 
@@ -393,6 +432,7 @@ async function renderAuNewprod() {
               np.adj = np.adj || {}; np.adj[c2] = np.adj[c2] || {};
               if (k2 === 'target' || k2 === 'actual') np.adj[c2][k2] = inp2.value === '' ? null : +inp2.value;
               else np.adj[c2][k2] = inp2.value || null;
+              if (window.NewprodCore && np.name) NP.adjByName[window.NewprodCore.adjKey(np.name)] = np.adj;   // 同步归档
               auSave();
               redo();
             });
@@ -434,9 +474,9 @@ async function renderAuNewprod() {
         const iHost = box.querySelector('[data-np-info]');
         if (iHost) iHost.innerHTML = info
           ? info.tables.map(t => npOneTableHtml(t)).join('')
-          : '<div class="au-note">路线图里没找到「' + auEsc(np.name) + '」——去路线图管理建卡并填 认证型号/SKU/样机/上市节奏 后这里自动带出</div>';
+          : '<div class="au-note">路线图里没找到「' + auEsc(np.name) + '」——去路线图管理建卡（传播名写「Alder Tab」这种不带年份的也能对上），或在上面「路线图卡」里手选</div>';
         if (typeof auChipsRefresh === 'function') auChipsRefresh();
-      }).catch(() => { });
+      }).catch(e => { const tHost = box.querySelector('[data-np-table]'); if (tHost) tHost.innerHTML = '<div class="au-empty">取数失败：' + auEsc((e && e.message) || e) + '</div>'; });
     } else {
       box.querySelector('[data-np-table]').innerHTML = '<div class="au-empty">先选择新品</div>';
     }
@@ -503,15 +543,17 @@ async function npOpenDesigner(np) {
 
     dlg.querySelectorAll('[data-close]').forEach(x => x.onclick = () => { dlg.innerHTML = ''; renderAuNewprod(); });
     dlg.querySelectorAll('#npCtrySeg button').forEach(b => b.onclick = () => { cur = b.dataset.c; render(); });
+    const NPs = npState();
     const saveAdj = patch => {
       np.adj = np.adj || {}; np.adj[cur] = Object.assign({}, np.adj[cur] || {}, patch);
+      if (window.NewprodCore && np.name) NPs.adjByName[window.NewprodCore.adjKey(np.name)] = np.adj;
       auSave();
       npCompute(np).then(render);
     };
     dlg.querySelector('#npOnDate').onchange = e => saveAdj({ on: e.target.value });
     dlg.querySelector('#npOffDate').onchange = e => saveAdj({ off: e.target.value });
     dlg.querySelector('#npTarget').onchange = e => saveAdj({ target: e.target.value === '' ? null : +e.target.value });
-    dlg.querySelector('#npAutoBtn').onclick = () => { if (np.adj) delete np.adj[cur]; auSave(); npCompute(np).then(render); };
+    dlg.querySelector('#npAutoBtn').onclick = () => { if (np.adj && np.adj[cur]) { const keep = { target: np.adj[cur].target, actual: np.adj[cur].actual }; np.adj[cur] = {}; if (keep.target != null) np.adj[cur].target = keep.target; if (keep.actual != null) np.adj[cur].actual = keep.actual; if (!Object.keys(np.adj[cur]).length) delete np.adj[cur]; } if (window.NewprodCore && np.name) NPs.adjByName[window.NewprodCore.adjKey(np.name)] = np.adj; auSave(); npCompute(np).then(render); };   // 「恢复自动」只清日期，不清目标/实际
 
     // 等 DOM 落定再画(fixed 弹窗刚插入时容器可能还没尺寸);出错把原因摆在图位上,不再静默
     requestAnimationFrame(() => {
@@ -573,6 +615,7 @@ function npDrawCurve(elId, days, firstDate, color, onPick, oldChart) {
 /* ---------- 导出模型（audio-export 的 v3 builder 消费） ---------- */
 function auNpExportModels(ctx) {
   const NP = npState(), D = auLoad();
+  if (window.AuMods && !window.AuMods.on('newprod')) return [];
   return NP.list.filter(np => np.name).map(np => {
     const doc = D.nar && D.nar.np && D.nar.np[np.id];
     const text = doc ? window.WeeklyChips.resolveDoc(doc, ctx) : '';

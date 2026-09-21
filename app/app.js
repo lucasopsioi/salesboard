@@ -65,6 +65,11 @@ async function anchorFolder(){
 /* 全局刷新：重读所有已锚定文件夹（增量），刷新进销存维度/筛选/图，并重填库存看板的
    发货/成本（__sosim）+ 重渲库存/销毛消费看板。即便主底表未锚定，只要发货/成本文件夹已设置，
    也要把 ship/cost 刷到库存/销毛看板，故主底表为空时不再直接 return，仅跳过进销存重绘。 */
+// 顶栏进度条复位（取消/失败后不能停在「合并去重… 100%」）
+function tpReset(){ const tp=$('#topProg'); if(tp) tp.classList.add('hidden'); }
+// 引擎已刷新（set*FolderAndRefresh / refreshOne 之后）：套用 meta、重建筛选、重绘进销存 —— 给别的看板用的统一入口，别各自去摸 stockflow-view 的全局
+async function applyRefreshedMeta(m){ applyMeta(m); await renderFilters(); draw(); pptMaybeRefresh(); }
+window.applyRefreshedMeta = applyRefreshedMeta;
 async function refresh(){
   const hasMain = !!(state.folder || state.invFolder || state.finFolder || state.idcFolder);
   showLoading('正在刷新（重读所有底表，含发货/成本表）…');
@@ -72,8 +77,8 @@ async function refresh(){
   try{
     if(hasMain){
       m=await api.refresh();
-      if(m&&m.canceled){ hideLoading(); toast('已取消解析，仍显示上一次的数据','warn'); return; }
-      if(m&&m.error){ hideLoading(); if(window.reportError) window.reportError('刷新数据', m.error, {label:'刷新'}); else toast('刷新失败：'+m.error,'err'); return; }
+      if(m&&m.canceled){ hideLoading(); tpReset(); toast('已取消解析，仍显示上一次的数据','warn'); return; }
+      if(m&&m.error){ hideLoading(); tpReset(); if(window.reportError) window.reportError('刷新数据', m.error, {label:'刷新'}); else toast('刷新失败：'+m.error,'err'); return; }
       applyMeta(m); await renderFilters(); draw(); pptMaybeRefresh();
     }
     // 库存看板底表：重读发货/成本文件夹（持久化源），重填 __sosim 并重渲消费看板（返回行数/SKU数用于提示）。
@@ -246,12 +251,13 @@ async function init(){
     const tp=$('#topProg'), fill=$('#topProgFill'), txt=$('#topProgTxt');
     const showTP=(pct,label,done)=>{ if(!tp)return; tp.classList.remove('hidden'); tp.classList.toggle('done',!!done);
       if(fill) fill.style.width=Math.max(0,Math.min(100,pct))+'%'; if(txt) txt.textContent=label; };
-    if(d.phase==='scan'){ showLoading('正在读取已锚定的文件夹…共 '+d.n+' 个文件'); showTP(0,'共 '+d.n+' 个文件，开始解析…',false); }
+    if(d.phase==='scan'){ showLoading('正在读取已锚定的文件夹…共 '+d.n+' 个文件'); showTP(0,'共 '+d.n+' 个文件，开始解析…',false); const cb=$('#loadingCancel'); if(cb) cb.classList.add('hidden'); }
     else if(d.phase==='file'){ const pct=d.n?Math.round((d.i/d.n)*100):0;
       showLoading('正在解析 '+d.i+'/'+d.n+'：'+d.name); showTP(pct,'解析 '+d.i+'/'+d.n+' ('+pct+'%)：'+d.name,false);
       const cb=$('#loadingCancel'); if(cb) cb.classList.toggle('hidden', !d.worker); }
-    else if(d.phase==='merge'){ showLoading('正在合并去重、建立索引…'); showTP(100,'合并去重、建立索引…',false); const cb=$('#loadingCancel'); if(cb) cb.classList.add('hidden'); }
+    else if(d.phase==='merge'){ showLoading('正在合并去重、建立索引…'); showTP(100,'合并去重、建立索引…',false); const cb=$('#loadingCancel'); if(cb) cb.classList.toggle('hidden', !d.worker); }   // 合并在子进程跑时也能取消
     else if(d.phase==='done'){
+      hideLoading();   // 2026-09-21：数据源看板「单独刷新」等路径不走全局 refresh()，遮罩只在这里收——否则「正在合并去重」永远挂着
       const t=new Date(d.ts||Date.now()).toLocaleTimeString('zh-CN',{hour12:false});
       if(d.fromSnapshot) showTP(100,'✅ 就绪(快照) · '+(d.records||0).toLocaleString()+' 条',true);
       else showTP(100,'✅ 已更新 · '+t+' · '+(d.records||0).toLocaleString()+' 条'+(d.parsedCount?(' · 重解'+d.parsedCount+'个文件'):''),true);

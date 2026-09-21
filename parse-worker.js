@@ -8,6 +8,9 @@
      · 取消 = 主进程直接 kill 本进程；已写完的缓存文件保留，没写完的（.json 由 writeFileSync 一次写出）不会半截
    两种宿主都能跑：Electron utilityProcess（process.parentPort）与 Node child_process.fork（process.send），
    后者供 scripts/worker-parse.test.js 在纯 Node 下做字节级比对。
+   2026-09-21 追加 {type:'refresh'}：整条 refresh（读缓存 + 合并去重 + 建仓 + 写快照）都在本进程跑，
+   主进程只 reloadFromSnapshot() 装回——用户反馈「合并去重特别久像卡住」：那一步原来在主进程同步跑，
+   数据大时窗口冻住几十秒。进度原样转发（{type:'progress', d}），完成发 {type:'refreshDone'}。
    ============================================================ */
 const { Engine } = require('./engine-core.js');
 
@@ -15,8 +18,20 @@ const port = process.parentPort || null;
 const send = (m) => { try { if (port) port.postMessage(m); else if (process.send) process.send(m); } catch (e) {} };
 const onMessage = (fn) => { if (port) port.on('message', (e) => fn(e && e.data)); else process.on('message', fn); };
 
+async function doRefresh(msg) {
+  let eng;
+  try { eng = new Engine(msg.userDir); }
+  catch (e) { send({ type: 'fatal', error: String(e && e.stack || e) }); return; }
+  try {
+    const meta = await eng.refresh(null, d => send({ type: 'progress', d }));
+    send({ type: 'refreshDone', records: meta.records || 0, parsedCount: meta.parsedCount || 0, timing: meta.timing || null });
+  } catch (e) { send({ type: 'fatal', error: String(e && e.stack || e) }); }
+}
+
 onMessage((msg) => {
-  if (!msg || msg.type !== 'parse') return;
+  if (!msg) return;
+  if (msg.type === 'refresh') { doRefresh(msg); return; }
+  if (msg.type !== 'parse') return;
   let eng;
   try { eng = new Engine(msg.userDir); }
   catch (e) { send({ type: 'fatal', error: String(e && e.stack || e) }); return; }

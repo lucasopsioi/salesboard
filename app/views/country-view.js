@@ -325,6 +325,9 @@ async function drawCountryBoard(){
   }));
   if(token!==cb.token) return;
   cb.last=reps;
+  // 时间轴拖到历史周：库存/全流程/国家仓按截止期取（2026-09-21），备注里说清取的是哪一期
+  const r0=(reps.find(x=>x.r&&x.r.invAsOf)||{}).r;
+  if(r0 && r0.invAsOf && r0.asOf && r0.invAsOf!==r0.asOf){ cb.noteBase+=' · 周范围截止 '+(r0.asOfEnd||'')+'：库存/DOS/全流程/国家仓取该期（库存快照 '+r0.invAsOf+(r0.flowDate?'，库龄 '+r0.flowDate:'')+'）'; cbApplyNote(); }
   sortCbBlocks();
   renderCbCards();
 }

@@ -21,7 +21,7 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const cacheMap = (dir) => { const cd = path.join(dir, 'cache'); const m = {}; fs.readdirSync(cd).filter(n => n.endsWith('.json')).sort().forEach(n => { m[n] = sha(fs.readFileSync(path.join(cd, n))); }); return m; };
 const snapHash = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'snapshot.json'), 'utf8')).hash;
 /* 只剔非数据字段：时间戳、路径、parsedCount（5 vs 0 正是「主进程没重解」的证据，B4 单独断言） */
-const strip = (m) => { const o = JSON.parse(JSON.stringify(m)); ['lastRefresh', 'folder', 'invFolder', 'finFolder', 'idcFolder', 'shipFolder', 'costFolder', 'canceled', 'parsedCount'].forEach(k => delete o[k]); if (o.quality) delete o.quality.generatedAt; return JSON.stringify(o); };
+const strip = (m) => { const o = JSON.parse(JSON.stringify(m)); ['lastRefresh', 'folder', 'invFolder', 'finFolder', 'idcFolder', 'shipFolder', 'costFolder', 'canceled', 'parsedCount', 'timing'].forEach(k => delete o[k]); if (o.quality) delete o.quality.generatedAt; if (o.quality) delete o.quality.generatedAt; return JSON.stringify(o); };
 const stripQ = (q) => { const o = JSON.parse(JSON.stringify(q)); delete o.generatedAt; return JSON.stringify(o); };
 function runWorker(dir, files, opts) {
   return new Promise((res) => {

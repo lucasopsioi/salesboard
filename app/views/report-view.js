@@ -235,8 +235,8 @@ async function drawReport(){
   rep.last=r;
   if(r.error){ rep.noteBase=null; $('#repNote').textContent='出错：'+r.error; return; }   // noteBase 置空：切开关不覆盖报错文案
   rep.noteBase = (r.hasPrev? `同比基于去年同期` : `⚠ 未发现去年数据，同比列为空——把去年的进销存表也放进文件夹`)
-    + ` · 库存=最新周快照，DOS=库存×28÷近4周SO · `
-    + (r.hasFlow? `国家仓+FDC=库龄表最新日期(${state.flowDate||''})的CDC+FDC库存，全流程库存=渠道库存(INV)+国家仓+FDC` : `全流程列需把库龄表放进库存文件夹`);
+    + ((r.invAsOf && r.asOf && r.invAsOf!==r.asOf) ? ` · 周范围截止 ${r.asOfEnd||''}：库存=${r.invAsOf} 快照，DOS=该库存×28÷截止前4周SO · ` : ` · 库存=最新周快照，DOS=库存×28÷近4周SO · `)
+    + (r.hasFlow? `国家仓+FDC=库龄表 ${r.flowDate||state.flowDate||''} 期的CDC+FDC库存，全流程库存=渠道库存(INV)+国家仓+FDC` : `全流程列需把库龄表放进库存文件夹`);
   repApplyNote();
   renderReportTable();
 }
@@ -305,9 +305,9 @@ function repPptSpec(){
      ① 没挂库龄表；② 按渠道拆分（库龄表本身没有渠道维度，引擎按设计不出这三列）。
      其余所有维度（产品线/系列/产品/型号/大区/国家组/国家）都有全流程三列。 */
   const note=(r.hasFlow
-      ? ('全流程库存=渠道库存+国家仓/FDC（库龄表 '+(state.flowDate||'')+'）')
+      ? ('全流程库存=渠道库存+国家仓/FDC（库龄表 '+(r.flowDate||state.flowDate||'')+'）')
       : (rep.dim==='channel' ? '按渠道拆分时不出全流程三列：库龄表没有渠道维度' : '未挂库龄表，全流程三列为空'))
-    + ' · 库存=最新周快照 · DOS=库存×28÷近4周SO';
+    + ((r.invAsOf && r.asOf && r.invAsOf!==r.asOf) ? (' · 周范围截止 '+(r.asOfEnd||'')+'：库存='+r.invAsOf+' 快照 · DOS=该库存×28÷截止前4周SO') : ' · 库存=最新周快照 · DOS=库存×28÷近4周SO');
   return {
     title:'进销存汇总表 · 按'+(DIM_LABEL[rep.dim]||rep.dim),
     titleColor:'C62828',

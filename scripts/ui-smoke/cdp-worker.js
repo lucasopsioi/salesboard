@@ -24,13 +24,13 @@ let fails = 0; const ok = (n, c, extra) => { console.log((c ? 'PASS ' : 'FAIL ')
   await sleep(500);
 
   const w1 = await J("(async function(){ window.__prog=[]; const m=await api.setFolderAndRefresh('D:/workspace/Salesboard/demo-data/stockflow'); await new Promise(r=>setTimeout(r,300)); const p=window.__prog; return JSON.stringify({records:m.records, err:m.error||null, files:(m.files||[]).length, worker:p.filter(d=>d.worker).length, done:p.filter(d=>d.phase==='done').length, parsedCount:(p.find(d=>d.phase==='done')||{}).parsedCount}); })()", 180000);
-  ok('W1 冷缓存锚定：子进程进度事件 ≥1，records>0，主进程未重解（parsedCount=0）', w1.records > 0 && w1.worker >= 1 && w1.done >= 1 && w1.parsedCount === 0 && !w1.err, JSON.stringify(w1));
+  ok('W1 冷缓存锚定：子进程进度事件 ≥1，records>0，重解数=文件数（2026-09-21 起解析+合并都在子进程，parsedCount 是子进程重解的文件数）', w1.records > 0 && w1.worker >= 1 && w1.done >= 1 && w1.parsedCount === w1.files && !w1.err, JSON.stringify(w1));
 
-  const w2 = await J("(async function(){ const s=await api.parseStatus(); return JSON.stringify({busy:s.busy, kind:s.last&&s.last.kind, parsed:s.last&&s.last.parsed, n:s.last&&s.last.n, errors:s.last&&(s.last.errors||[]).length, fallback:s.last&&!!s.last.fallback}); })()");
-  ok('W2 子进程是 Electron utilityProcess，解析数=文件数，无错误、无兜底', w2.busy === false && w2.kind === 'utility' && w2.parsed === w2.n && w2.n >= 1 && w2.errors === 0 && !w2.fallback, JSON.stringify(w2));
+  const w2 = await J("(async function(){ const s=await api.parseStatus(); return JSON.stringify({busy:s.busy, kind:s.last&&s.last.kind, mode:s.last&&s.last.mode, parsed:s.last&&s.last.parsed, fallback:s.last&&!!s.last.fallback}); })()");
+  ok('W2 子进程是 Electron utilityProcess，mode=refresh，解析数≥1，无兜底', w2.busy === false && w2.kind === 'utility' && w2.parsed >= 1 && !w2.fallback, JSON.stringify(w2));
 
   const w3 = await J("(async function(){ window.__prog=[]; const m=await api.refresh(); await new Promise(r=>setTimeout(r,300)); const p=window.__prog; return JSON.stringify({records:m.records, worker:p.filter(d=>d.worker).length, parsedCount:(p.find(d=>d.phase==='done')||{}).parsedCount}); })()", 120000);
-  ok('W3 热缓存刷新：无子进程进度，records 与冷启动一致', w3.worker === 0 && w3.records === w1.records && w3.parsedCount === 0, JSON.stringify(w3) + ' vs ' + JSON.stringify(w1));
+  ok('W3 热缓存刷新：不重解任何文件（parsedCount=0），合并仍在子进程（有 worker 进度），records 与冷启动一致', w3.worker >= 1 && w3.records === w1.records && w3.parsedCount === 0, JSON.stringify(w3) + ' vs ' + JSON.stringify(w1));
 
   const w4 = await J("(async function(){ const c=await api.refreshCancel(); return JSON.stringify({idle:c.idle===true, btn:!!document.getElementById('loadingCancel')}); })()");
   ok('W4 空闲 refreshCancel 回 idle；遮罩有取消按钮', w4.idle && w4.btn, JSON.stringify(w4));

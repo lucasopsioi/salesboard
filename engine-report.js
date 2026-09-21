@@ -39,12 +39,21 @@ C.Engine.prototype.report = function(p){
     if(p.fromW && p.toW){ let lo=Math.max(1,Math.min(p.fromW,p.toW)), hi=Math.min(maxWk,Math.max(p.fromW,p.toW)); for(let w=lo;w<=hi;w++) lastN.push(w); }
     if(!lastN.length){ for(let w=maxWk-N+1;w<=maxWk;w++) if(w>=1) lastN.push(w); }
     const lastNset=new Set(lastN);
+    /* 时间轴截止（2026-09-21 用户：库龄表按期导出、多个 Excel 放一个文件夹，拖到历史周时库存/全流程/国家仓也要看当期）：
+       给了 toW 且早于最新周 → 截止 = 该 ISO 周的周日；否则 = 数据最新日（默认路径与之前逐字节一致）。
+       渠道库存快照日 = 数据里 ≤ 截止日的最新一天（全局锚定，与 maxYmd 同理）；库龄取运行日 ≤ 截止日的最新一期（flowAt）。 */
+    let asOfEnd=maxYmd, invYmd=maxYmd;
+    if(lastN.length && lastN[lastN.length-1]<maxWk){
+      asOfEnd=C.isoWeekEndYmd(isoCurY, lastN[lastN.length-1]);
+      let m=0; for(let i=0;i<s.n;i++){ const y=s.ymd[i]; if(y<=asOfEnd && y>m) m=y; }
+      invYmd=m||maxYmd;
+    }
     /* DOS 的 4 整周窗口按**真实日期**回看,不按 ISO 周号取。
        原来是 {maxWk-3..maxWk} 且只认当年(iy===isoCurY):年中两者等价(都是那 4 整周),
        但一到年初就塌——W1 时窗口只剩 1 周 SO,分母却恒定 ÷28 天,DOS 直接虚高 4 倍
        (W2 ×2、W3 ×1.33、W4 起才正常)。音频路径本来就用 audioWindow 按真实日期取,
        天然跨年、没这毛病;现在平板路径也统一走它。 */
-    const tabWin=C.audioWindow(maxYmd);
+    const tabWin=C.audioWindow(invYmd);   // 历史周窗口时以截止快照日收尾
     /* —— 音频延迟录入(方案A·最小原子粒度):音频 SO 手动延迟报量,DOS 不能用当前周窗口。
        原子单元 = 数据最小键(全维度组合:国家×渠道×型号,含上级维度)。**每个单元各自取**
        自己 SO>0 的最后有数日 → 以其 ISO 周为终点的 4 整周(28天)窗口;
@@ -84,8 +93,8 @@ C.Engine.prototype.report = function(p){
         if(w){ if(y>=w.s&&y<=w.e) r.last4+=so;              // 音频:该国 W_last 结尾的 4 整周
                if(y===w.invYmd) r.invDos+=s.inv[i]||0; } }   // 音频:DOS 分子用 W_last 周库存
       else { if(y>=tabWin.start&&y<=tabWin.end) r.last4+=so;  // 平板:以 maxYmd 那周收尾的 4 整周(跨年正确)
-             if(y===maxYmd) r.invDos+=s.inv[i]||0; }         // 平板:DOS 分子=最新期(与显示一致)
-      if(y===maxYmd) r.inv+=s.inv[i]||0;                     // 显示库存:所有行仍取最新期(显示/计算分离)
+             if(y===invYmd) r.invDos+=s.inv[i]||0; }         // 平板:DOS 分子=截止期(默认=最新期,与显示一致)
+      if(y===invYmd) r.inv+=s.inv[i]||0;                     // 显示库存:所有行取截止期快照(默认=最新期;显示/计算分离)
     }
     const wlast=lastN[lastN.length-1], wprev=lastN[lastN.length-2];
     const mk=(r)=>{ const daily=r.last4>0?r.last4/28:0; const dos=daily>0?Math.round((r.invDos||0)/daily):(r.hasAu?null:0);
@@ -114,13 +123,14 @@ C.Engine.prototype.report = function(p){
     // 全流程库存列: 库龄表第一Sheet = CDC+FDC库存(国家仓+FDC, 取最新运行日快照);
     //   全流程库存 = 渠道库存(INV最新一期) + CDC+FDC库存; 全流程DOS = 全流程库存×28÷近4周SO
     let hasFlow=false;
+    const FA=(this.hasFlow && typeof this.flowAt==='function') ? this.flowAt(asOfEnd) : { rows:this.flow||[], run:this.flowDate||0 };   // 当期库龄
     if(this.hasFlow && gd!=='channel'){
       hasFlow=true;
       const flowSum={}; let totFlow=0;
       const fkeys=Object.keys(p.filters||{}).filter(k=>k!=='channel'&&k!==gd&&asArr(p.filters[k]).length);
       const fsets={}; fkeys.forEach(k=>fsets[k]=new Set(asArr(p.filters[k])));
       const gAllow=asArr(p.filters&&p.filters[gd]); const gAllowSet=gAllow.length?new Set(gAllow):null;
-      for(const fr of this.flow){
+      for(const fr of FA.rows){
         let ok=true;
         for(const k of fkeys){ if(!fsets[k].has(String(fr[k]==null?'':fr[k]))){ ok=false; break; } }
         if(!ok) continue;
@@ -133,5 +143,6 @@ C.Engine.prototype.report = function(p){
       total.dcfdc=totFlow; total.flowInv=(total.inv||0)+totFlow; total.flowDos=total.last4>0?Math.round(total.flowInv/(total.last4/28)):(total.hasAu?null:0);
     }
     return {weekLabels:lastN.map(w=>'W'+w), rows, total, curYear:actY, prevYear:prevY, hasPrev, hasFlow,
-      groupLabel:gd, asOf: s.maxYmd ? ymdToStr(s.maxYmd) : null, flowDate: (hasFlow && this.flowDate) ? ymdToStr(this.flowDate) : null };
+      groupLabel:gd, asOf: s.maxYmd ? ymdToStr(s.maxYmd) : null, flowDate: (hasFlow && FA.run) ? ymdToStr(FA.run) : null,
+      invAsOf: ymdToStr(invYmd), asOfEnd: ymdToStr(asOfEnd) };   // invAsOf=库存快照日；asOfEnd=时间轴截止（默认都=数据最新日）
 };

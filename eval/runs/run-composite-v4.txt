@@ -1,0 +1,277 @@
+题数 54｜可转国产品：Willow 4(6 国未进)、Cedar 1 Plus(6 国未进)、Hazel(6 国未进)、Maple 1(6 国未进)、Cedar 2(6 国未进)｜全覆盖产品：Willow 3、Maple 2、Cedar 1、Willow 2、Aspen 2
+
+【1】T1对比+转国｜Willow 4 对比 Willow 3 表现怎么样？如果把 Willow 4 拿到厄瓜多尔去卖，有没有机会？预估能卖多少台？
+   ✅ 正确  18s  | 真值：Willow 4 27696 vs Willow 3 45727；Ecuador 预估 870–1351/中位1287
+   答：**总体判断**：Willow 3 与 Willow 4 相比，Willow 3 仍是走量主力（累计 SO 领先），Willow 4 是单台效益更高、走势更稳的新品放量期产品；把 Willow 4 拿到厄瓜多尔销售有机会，预估年初至今累计量级 870–1351 台（中位 1287 台），进入后头 12 周参考约 576 台。 **关键数字（每个都标口径与截至时间）** - **累计 SO**：Willow 3 为 45,727 台，Willow 4 为 27,696 台（口径：年初至今 2026-01-01 至 2026-08-17，全球全渠道；截至 2026-08-17
+   工具：📐precmp {"type":"precmp","names":["Willow 3","Willow 4"]} ｜ 📐preest {"type":"preest","product":"Willow 4","countries":["Ecuador"],"analogs":[],"top":{"国家":"Ecuador","中位":1287,"区间低":870,"区间高":1351}}
+
+【2】T1对比+转国｜Cedar 1 Plus 和 Cedar 1 比，谁卖得更好？Cedar 1 Plus 要是推到巴拿马，大概能卖多少？
+   ✅ 正确  19s  | 真值：Cedar 1 Plus 25589 vs Cedar 1 34714；Panama 预估 599–903/中位750
+   答：**结论：Cedar 1 Plus 与 Cedar 1 相比，Cedar 1 卖得更好（累计 SO 34,714 台 vs 25,589 台，多 9,125 台）；若把 Cedar 1 Plus 推向巴拿马，预计年初至今累计口径约 599–903 台（中位 750 台），进入后头 12 周参考约 300 台。** --- ## 一、对比表（口径：年初至今累计 2026-01-01 至 2026-08-17，全球全渠道，数据截至 2026-08-17） | 产品 | 累计SO | 同比 | 近3个月环比趋势 | 收入 | 销毛率 | 净均价 | 渠道DOS | 上市阶段 | |---|---|---|---|---|---|--
+   工具：📐prerank {"type":"prerank","dim":"product","by":"累计SO","order":"降序","top":"Willow 3","value":45727,"unit":"台","n":10,"filters":{}} ｜ 📐preest {"type":"preest","product":"Cedar 1 Plus","countries":["Panama"],"analogs":[],"top":{"国家":"Panama","中位":750,"区间低":599,"区间高":903}}
+
+【3】T1对比+转国｜综合销量和库存看，Hazel 跟 Willow 2 谁更强？Hazel 进入 Dominican Rep. 市场能不能卖出量，估个数。
+   ✅ 正确  20s  | 真值：Hazel 6776 vs Willow 2 23105；Dominican Rep. 预估 145–218/中位215
+   答：**一句话结论：综合销量与库存，Willow 2 明显更强、应继续主推走量；Hazel 体量小但单台更赚钱，属成长型新品——Hazel 进入 Dominican Rep. 能卖，但量级不大，年初至今累计口径预估 145–218 台（中位 215 台）。** ## 一、Hazel vs Willow 2 对比表 口径：累计SO/同比/库存＝进销存 2026 年初至今，截至 2026-08-17；收入/销毛率/净均价＝财务 2026 年 1–6 月实际、产品级(lv4)、USD；库存为时点快照。 | 产品 | 累计SO | 同比 | 近3个月环比趋势 | 收入 | 销毛率 | 净均价 | 渠道D
+   工具：📐precmp {"type":"precmp","names":["Hazel","Willow 2"]} ｜ 📐preest {"type":"preest","product":"Hazel","countries":["Dominican Rep."],"analogs":[],"top":{"国家":"Dominican Rep.","中位":215,"区间低":145,"区间高":218}}
+
+【4】T1对比+转国｜帮我比一下 Maple 2 和 Maple 1，然后判断 Maple 1 拿去危地马拉卖有没有机会，能卖多少。
+   ✅ 正确  19s  | 真值：Maple 1 2761 vs Maple 2 37064；Guatemala 预估 54–84/中位67
+   答：**总体判断：Maple 2（product，Dorado series）全面领先 Maple 1（product，Anchovy series）——累计 SO 差 13.4 倍、收入差 13.9 倍；Maple 1 在危地马拉（Guatemala）目前未在售，属于「有进入机会但量级很小」，可预期年初至今累计口径约 54–84 台（中位 67 台），但本品自身处于严重下滑通道，实际动能可能低于估计。** **一、两款产品对比（口径：年初至今累计，全球，product 维度；截至 2026-08-17；财务为 2026 年 1–6 月实际）** - 累计 SO：Maple 2 **37,064 台** 
+   工具：📐precmp {"type":"precmp","names":["Maple 1","Maple 2"]} ｜ 📐preest {"type":"preest","product":"Maple 1","countries":["Guatemala"],"analogs":[],"top":{"国家":"Guatemala","中位":67,"区间低":54,"区间高":84}}
+
+【5】T1对比+转国｜Cedar 2 对比 Cedar 1 表现怎么样？如果把 Cedar 2 拿到哥斯达黎加去卖，有没有机会？预估能卖多少台？
+   ✅ 正确  20s  | 真值：Cedar 2 1998 vs Cedar 1 34714；Costa Rica 预估 31–46/中位39
+   答：**总体判断：Cedar 2 与 Cedar 1 在 2026 年（截至 2026-08-17）是两个阶段的产品——Cedar 1 是成熟主力、体量大但周销走弱，Cedar 2 是刚上市放量的新品、体量小但周销走强；把 Cedar 2 投放到哥斯达黎加有机会，但量级很小，预估年初至今口径 31–46 台（中位 39 台），进入后头 12 周参考约 84 台。** **一、Cedar 2 vs Cedar 1（口径：累计=2026 年初至今，进销存截至 2026-08-17；库存为时点快照不跨期求和；财务为 2026 年 1–6 月实际、产品级 lv4）** - 累计 Sell-out：
+   工具：📐precmp {"type":"precmp","names":["Cedar 1","Cedar 2"]} ｜ 📐preest {"type":"preest","product":"Cedar 2","countries":["Costa Rica"],"analogs":[],"top":{"国家":"Costa Rica","中位":39,"区间低":31,"区间高":46}}
+
+【6】T1对比+转国｜Willow 4 和 Willow 2 比，谁卖得更好？Willow 4 要是推到乌拉圭，大概能卖多少？
+   ✅ 正确  19s  | 真值：Willow 4 27696 vs Willow 2 23105；Uruguay 预估 380–582/中位565
+   答：**一句话结论：Willow 4 比 Willow 2 卖得更好，主推 Willow 4；若推到乌拉圭，预计约 380–582 台（中位 565 台，年初至今累计口径），进入后头 12 周参考约 252 台。** ## 一、对比表（行=产品） | 产品 | 累计SO | 同比 | 近3个月环比趋势 | 收入 | 销毛率 | 净均价 | 渠道DOS | 上市阶段 | |---|---|---|---|---|---|---|---|---| | Willow 4 | 27,696 台（2026年1/1–08-17累计） | +89,241.9%（去年同期仅31台，新品低基数） | 数据未包
+   工具：📐prerank {"type":"prerank","dim":"product","by":"累计SO","order":"降序","top":"Willow 3","value":45727,"unit":"台","n":10,"filters":{}} ｜ 📐precmp {"type":"precmp","names":["Willow 2","Willow 4"]} ｜ 📐preest {"type":"preest","product":"Willow 4","countries":["Uruguay"],"analogs":[],"top":{"国家":"Uruguay","中位":565,"区间低":380,"区间高":582}}
+
+【7】T1对比+转国｜综合销量和库存看，Cedar 1 Plus 跟 Maple 2 谁更强？Cedar 1 Plus 进入 Ecuador 市场能不能卖出量，估个数。
+   ✅ 正确  23s  | 真值：Cedar 1 Plus 25589 vs Maple 2 37064；Ecuador 预估 807–1239/中位1003
+   答：**一句话结论：综合销量与库存，Cedar 1 Plus 更强、更值得主推——它增速与单台收益全面领先；Maple 2 只在绝对体量和库存周转上占优。Cedar 1 Plus 进入厄瓜多尔（Ecuador）能卖出量，但属「中等偏小」量级，预估年初至今累计口径约 807–1,239 台（中位 1,003 台），头 12 周参考约 408 台。** --- ## 一、对比表（行=产品） | 产品 | 累计SO | SO同比 | 近3个月环比趋势 | 收入 | 销毛率 | 净均价 | 渠道DOS | 上市阶段 | |---|---|---|---|---|---|---|---|---| | Cedar 1 Plus | 25,
+   工具：📐precmp {"type":"precmp","names":["Cedar 1 Plus","Maple 2"]} ｜ 📐preest {"type":"preest","product":"Cedar 1 Plus","countries":["Ecuador"],"analogs":[],"top":{"国家":"Ecuador","中位":1003,"区间低":807,"区间高":1239}}
+
+【8】T1对比+转国｜帮我比一下 Aspen 2 和 Hazel，然后判断 Hazel 拿去巴拿马卖有没有机会，能卖多少。
+   ✅ 正确  20s  | 真值：Hazel 6776 vs Aspen 2 12800；Panama 预估 160–246/中位237
+   答：**总体判断：Aspen 2（Manta 系列）在 2026 年至今的规模、收入、毛利、单台创收上全面领先 Hazel（Kelp 系列）；Hazel 是 2026 年新上市、无去年基数的高增长单品，渠道健康但存在压货与周销走弱信号，拿到巴拿马卖有机会，但建议小批量试销、以首销月动销验证，而不是按中位一次性铺货。** **一、两款产品对比（口径：累计 SO/SI/库存为年初至今至 2026-08-17、渠道全加不去重；收入/销毛/净均价为 2026 年 1–6 月实际、产品级 lv4；库存为时点快照）** - **销量**：Aspen 2 累计 SO 12,800 台，Hazel 
+   工具：📐precmp {"type":"precmp","names":["Hazel","Aspen 2"]} ｜ 📐preest {"type":"preest","product":"Hazel","countries":["Panama"],"analogs":[],"top":{"国家":"Panama","中位":237,"区间低":160,"区间高":246}}
+
+【9】T2类比｜参考 Maple 2 的历史销量，Cedar 1 Plus 在多米尼加能不能卖出量？预估能卖多少台？
+   ✅ 正确  17s  | 真值：类比 Maple 2→847；区间 551–847/中位556
+   答：**Cedar 1 Plus 在多米尼加（Dominican Rep.）目前尚未在售，但参考 Maple 2 在该国的历史表现，具备形成销量的机会，估计量级区间 551–847 台（中位 556 台）；进入后头 12 周参考约 228 台。** --- **一、总体判断** Cedar 1 Plus 在多米尼加属于「未在售、有进入机会」：该国平板品类渠道 DOS 54 天（绿灯）、同比 +13.5%，是可承接新品放量的健康市场；参考对象 Maple 2 在该国累计 SO 1030 台、同比 +25.6%、渠道 DOS 49 天（绿灯），已被验证且仍在增长。 **二、关键数字（均标明口径与截至时间）** - **Sla
+   工具：📐preest {"type":"preest","product":"Cedar 1 Plus","countries":["Dominican Rep."],"analogs":["Maple 2"],"top":{"国家":"Dominican Rep.","中位":556,"区间低":551,"区间高":847}}
+
+【10】T2类比｜按 Willow 2 在危地马拉的销量类比，Hazel 进危地马拉大概能卖多少？
+   ✅ 正确  18s  | 真值：类比 Willow 2→203；区间 133–203/中位133
+   答：**结论：Hazel 尚未在危地马拉（Guatemala）上市，无本品实际销量；按类比 Willow 2 在危地马拉的表现，专家给出的量级参考是年初至今累计口径 133–203 台（中位 133 台），进入后头 12 周参考约 72 台——但这是专家类比推算值，不是系统实际数或 fc 预测，且 Willow 2 本身在危地马拉正处于同比下滑通道，类比基数偏弱。** **关键数字（均标明口径与截至时间）** - **类比基数**：Willow 2 危地马拉累计 Sell-out **581 台**（口径：2026-01-01 至 2026-08-17，country=Guatemala，produc
+   工具：📐preest {"type":"preest","product":"Hazel","countries":["Guatemala"],"analogs":["Willow 2"],"top":{"国家":"Guatemala","中位":133,"区间低":133,"区间高":203}} ｜进销存分析专家:query{"stackDim":"product","metric":"sellOut","gran":"month","from":"2025-01-01","to":"2026-08-17","filters":{"country":["Guatemala"],"product":["Willow 2"]}} ｜进销存分析专家:query{"stackDim":"product","metric":"sellIn","gran":"month","from":"2025-01-01","to":"2026-08-17","filters":{"country":["Guatemala"],"product":["Willow 2"]}}
+
+【11】T2类比｜以 Maple 2 为参照，Maple 1 如果铺到 Costa Rica，年初至今口径能卖到什么量级？
+   ✅ 正确  14s  | 真值：类比 Maple 2→65；区间 43–65/中位43
+   答：**总体判断：Maple 1 目前尚未在 Costa Rica 销售，若以同家族、同国家在售的 Maple 2 为参照，铺进去后 2026 年年初至今（YTD）口径的销量量级估计为 43–65 台，中位 43 台。** **关键数字（均标注口径与截至时间）** - **参照品 Maple 2（Costa Rica）**：YTD 累计 Sell-out **725 台**（口径：2026 年初至今累计 SO，product=Maple 2，全渠道相加，截至 2026-08-17）；SO 同比 **+19.6%**（口径：对 2025 年同期 1/1–08-17 同 MMDD，截至 2026-08-17）
+   工具：📐preest {"type":"preest","product":"Maple 1","countries":["Costa Rica"],"analogs":["Maple 2"],"top":{"国家":"Costa Rica","中位":43,"区间低":43,"区间高":65}}
+
+【12】T2类比｜拿 Cedar 1 的历史表现对标一下，Cedar 2 打入乌拉圭有没有机会？能卖多少？
+   ✅ 正确  19s  | 真值：类比 Cedar 1→41；区间 27–41/中位27
+   答：**总体判断：Cedar 2 进入乌拉圭有机会，但量级不大——属于「小步试水」而非爆量；对标品 Cedar 1 在乌拉圭已跑出稳定盘子，说明这个国家的平板价位段能承接，但 Cedar 2 自身仍处早期放量阶段。** --- **一、对标锚：Cedar 1 在乌拉圭的历史表现（product=Cedar 1，country=Uruguay，截至 2026-08-17）** - 累计 Sell-out **599 台**（口径：2026 年初至今 1/1–8/17） - 累计 Sell-in **559 台**（口径：2026 年初至今） - SO 同比 **-0.3%**（口径：2026 年初至今 vs 20
+   工具：📐preest {"type":"preest","product":"Cedar 2","countries":["Uruguay"],"analogs":["Cedar 1"],"top":{"国家":"Uruguay","中位":27,"区间低":27,"区间高":41}} ｜ 定价专家:meta{} ｜ 定价专家:pricingLibRecords{} ｜ 定价专家:dataCatalog{}
+
+【13】T2类比｜参考 Willow 2 的历史销量，Willow 4 在厄瓜多尔能不能卖出量？预估能卖多少台？
+   ✅ 正确  24s  | 真值：类比 Willow 2→1351；区间 870–1351/中位873
+   答：**结论：Willow 4 在厄瓜多尔（Ecuador）目前未在售，判定为「有进入机会」；按同口径「年初至今累计」量级参考，估计区间 870–1351 台，中位 1287 台；若按周销节奏看，进入后头 12 周参考约 576 台。** 这是量级参考，不是承诺，也不是预测。 --- ## 一、目标国市场环境（Ecuador，年初至今） | 指标 | 数值 | 口径 | |---|---|---| | 国家总 SO | 6113 台 | 年初至今累计 | | 音频（产品线）SO | 3240 台 | 年初至今累计，同比 +28.3% | | 产品线渠道 DOS | 52 天 | 绿灯 | | 系列（Narwh
+   工具：📐preest {"type":"preest","product":"Willow 4","countries":["Ecuador"],"analogs":["Willow 2"],"top":{"国家":"Ecuador","中位":873,"区间低":870,"区间高":1351}}
+
+【14】T2类比｜按 Cedar 1 在巴拿马的销量类比，Cedar 1 Plus 进巴拿马大概能卖多少？
+   ✅ 正确  16s  | 真值：类比 Cedar 1→897；区间 599–897/中位603
+   答：**结论：Cedar 1 Plus 进入巴拿马（Panama）市场后，参考量级约 599–903 台（口径：年初至今累计量级参考，三法最小~最大，截至 2026-08-17），中位 750 台；若看进入后头 12 周，参考约 300 台。** 该品目前在巴拿马未在售（实际累计 SO = 0 台，口径：未在售，截至 2026-08-17），属「有进入机会」的量级判断，不是承诺。 **关键数字（每个都带口径）** - **类比 Cedar 1 的估计：897 台**（口径：类比品 Cedar 1 在巴拿马累计 SO 1025 台 × 换算比 0.875，截至 2026-08-17）。这是与用户问法最直接对应的一条。 - **类比 S
+   工具：📐preest {"type":"preest","product":"Cedar 1 Plus","countries":["Panama"],"analogs":[],"top":{"国家":"Panama","中位":750,"区间低":599,"区间高":903}} ｜进销存分析专家:options{"field":"product","filters":{"country":["Panama"]},"contains":"Cedar 1"} ｜进销存分析专家:options{"field":"country","contains":"Panama"} ｜进销存分析专家:query{"stackDim":"product","metric":"sellIn","gran":"month","from":"2026-01-01","to":"2026-08-17","filters":{"country":["Panama"],"product":["Cedar 1"]}} ｜进销存分析专家:query{"stackDim":"product","metric":"sellOut","gran":"month","from":"2026-01-01","to":"2026-08-17","filters":{"country":["Panama"],"product":["Cedar 1"]}}
+
+【15】T2类比｜以 Willow 3 为参照，Hazel 如果铺到 Dominican Rep.，年初至今口径能卖到什么量级？
+   ✅ 正确  14s  | 真值：类比 Willow 3→218；区间 145–218/中位146
+   答：**总体判断：Hazel（产品，属 Kelp 系列 / Hazel 家族 / 音频线）目前尚未进入 Dominican Rep.，若铺到该国，2026 年年初至今（YTD）口径的量级估计为 145–218 台，中位 146 台；这是量级参考，不是承诺。** **关键数字（每个都带口径与截至时间）** - **YTD 估计区间：145–218 台**（口径：年初至今累计，份额法/规模法/类比法三法最小~最大；截至 2026-08-17） - **YTD 估计中位：146 台**（口径：年初至今累计，三法中位数；截至 2026-08-17） - 份额法：**145 台**（口径：本品已售国产品线份额 6.6% × 
+   工具：📐preest {"type":"preest","product":"Hazel","countries":["Dominican Rep."],"analogs":["Willow 3"],"top":{"国家":"Dominican Rep.","中位":146,"区间低":145,"区间高":218}}
+
+【16】T2类比｜拿 Cedar 1 的历史表现对标一下，Maple 1 打入危地马拉有没有机会？能卖多少？
+   ✅ 正确  20s  | 真值：类比 Cedar 1→80；区间 54–80/中位54
+   答：**总体判断：Maple 1 进入危地马拉（Guatemala）有机会，但属于「补位型」小量机会，不是增量型大机会——对标 Cedar 1 在危地马拉的历史表现，估计可销售量区间 54–80 台（中位 54 台，年初至今累计口径参考，非承诺），且本品自身全球动能明显走弱，短期几乎看不到放量。** **关键数字（每个都带口径与截至时间）** - **对标品 Cedar 1 在危地马拉**：2025 全年 SO 2578 台、SI 2361 台（口径：product=Cedar 1, country=Guatemala, 2025-01 至 2025-12 月度桶求和，截至 2026-08-17）；2026 年初至今 SO
+   工具：📐preest {"type":"preest","product":"Maple 1","countries":["Guatemala"],"analogs":["Cedar 1"],"top":{"国家":"Guatemala","中位":54,"区间低":54,"区间高":80}} ｜进销存分析专家:query{"stackDim":"product","metric":"sellIn","gran":"month","from":"2025-01-01","to":"2026-08-17","filters":{"country":["Guatemala"],"product":["Cedar 1"]}} ｜进销存分析专家:query{"stackDim":"product","metric":"sellOut","gran":"month","from":"2025-01-01","to":"2026-08-17","filters":{"country":["Guatemala"],"product":["Cedar 1"]}}
+
+【17】T3下一国｜Willow 4 下一个最应该进入哪个国家？大概能卖多少？
+   ✅ 正确  19s  | 真值：第一优先 Ecuador 870–1351/中位1287（结论点名 Ecuador）
+   答：**结论：Willow 4 下一个最应该进入的国家市场是 Ecuador（厄瓜多尔），预计年初至今累计口径可卖 870–1351 台、中位约 1287 台；进入后头 12 周参考约 576 台。** **关键数字（均截至 2026-08-17 / ISO W34）** - **首选国家**：Ecuador，口径为「未进入国家中预估量级排名第 1」。 - **Ecuador 预估销量**：区间 870–1351 台、中位 1287 台，口径为「年初至今累计口径，份额法/规模法/类比法三法最小~最大及中位数」；其中份额法 870 台、规模法 873 台、类比 Willow 3 1287 台、类比 Willow
+   工具：📐preest {"type":"preest","product":"Willow 4","countries":[],"analogs":[],"top":{"国家":"Ecuador","中位":1287,"区间低":870,"区间高":1351}}
+
+【18】T3下一国｜如果 Cedar 1 Plus 只能再开一个国家，选哪个？预估销量是多少？
+   ✅ 正确  16s  | 真值：第一优先 Ecuador 807–1239/中位1003（结论点名 Ecuador）
+   答：**结论：截至 2026-09-15，Cedar 1 Plus 若只能再新开一个国家市场，应选 Ecuador（厄瓜多尔），预估年初至今累计销量中位 1,003 台（区间 807–1,239 台）。** **关键数字（均标明口径与截至时间）** - **推荐国家**：Ecuador，口径为「全部未进入国家中估计中位/区间/周销参考均排第 1」（截至 2026-09-15；进销存侧同结论截至 2026-08-17 / W34）。 - **Ecuador 预估销量**：区间 807–1,239 台、中位 1,003 台，口径为「年初至今累计口径，份额法/规模法/类比法三法最小~最大及中位」（截至 2026-09-15）。分法明细：份额
+   工具：📐preest {"type":"preest","product":"Cedar 1 Plus","countries":[],"analogs":[],"top":{"国家":"Ecuador","中位":1003,"区间低":807,"区间高":1239}}
+
+【19】T3下一国｜Hazel 还没进的国家里，哪个机会最大？给我一个量级。
+   ✅ 正确  9s  | 真值：第一优先 Ecuador 213–331/中位315（结论点名 Ecuador）
+   答：**Hazel 尚未进入的国家中，机会最大的是 Ecuador（厄瓜多尔）——预计进入后年初至今累计量级约 213–331 台，中位 315 台；头 12 周参考约 156 台。** ## 一、结论与量级 Hazel（family=Hazel，product=Hazel，属 Kelp 系列 / 音频产品线）截至 2026-09-15 已在售 6 国（Mexico 1946、Brazil 1832、Colombia 912、Chile 776、Peru 703、Argentina 607，累计 SO 合计 6776 台）。在未进入国家中，按市场规模（国家总 SO / 产品线 SO）排序，**Ecuad
+   工具：📐preest {"type":"preest","product":"Hazel","countries":[],"analogs":[],"top":{"国家":"Ecuador","中位":315,"区间低":213,"区间高":331}}
+
+【20】T3下一国｜给 Maple 1 排一下还没覆盖的国家的优先级，第一优先的能卖多少？
+   ✅ 正确  15s  | 真值：第一优先 Ecuador 87–134/中位108（结论点名 Ecuador）
+   答：**结论：Maple 1（product，属 Anchovy series / Maple family / 平板 line）在 industry 看板中尚未覆盖 6 个国家，按预估中位排序第一优先级是 Ecuador，预估 87–134 台、中位 108 台（年初至今累计口径，截至 2026-08-17）；但本品自身处于下滑通道，建议按区间下沿而非中位/上限做首单。** **关键数字（均截至 2026-08-17）** - **未覆盖国家数 6 个**（口径：industry 看板/opportunity 未进入国家）；**在售国家数 6 个**（口径：年初至今有 SO 的国家，Mexico/Brazil/Colom
+   工具：📐preest {"type":"preest","product":"Maple 1","countries":[],"analogs":[],"top":{"国家":"Ecuador","中位":108,"区间低":87,"区间高":134}}
+
+【21】T4空间｜Willow 3 在巴西还有没有增长空间？还能多卖多少？
+   ✅ 正确  16s  | 真值：已在售 实际 10358，估计 10258–10975/中位10416(已在售 实际10358 空间58)，空间 58
+   答：**结论：Willow 3 在巴西 2026 年（年初至今，截至 2026-08-17）仍有增长空间，但空间已经很小——按代码估计只剩约 58 台余量；相比 2025 年同期，Sell-out 同比 +114.5%，是明显放量的一年。** **关键数字（每个都带口径）** - **实际卖了多少**：Willow 3 巴西累计 Sell-out **10,358 台**（口径：2026-01-01 至数据截至日 2026-08-17，country=Brazil，product=Willow 3，年初至今累计）。 - **同比**：Sell-out 同比 **+114.5%**（口径：对 2025-01-
+   工具：📐preest {"type":"preest","product":"Willow 3","countries":["Brazil"],"analogs":[],"top":{"国家":"Brazil","中位":10416,"区间低":10258,"区间高":10975}}
+
+【22】T4空间｜Maple 2 在秘鲁卖得够不够多？对比它在其它国家的份额，有没有空间？
+   ✅ 正确  16s  | 真值：已在售 实际 3131，估计 3066–3304/中位3160(已在售 实际3131 空间29)，空间 29
+   答：**结论：Maple 2 在秘鲁卖得不算少——2026 年年初至今累计 SO 3131 台，在它已进入的 12 个国家里排第 5、略高于国家均量，实际值已落在预估区间内、只剩约 29 台空间；但"对比其它国家的市场份额"这件事无法回答，因为内部进销存/财务数据不含市场大盘，任何市场份额都算不出来，需要 IDC 等外部底表且当前未接入。** **一、秘鲁销量（口径：product=Maple 2，country=Peru，2026-01-01 至 2026-08-17 年初至今累计，截至 2026-08-17）** - 累计 SO **3131 台**，同比 **+24.9%**（口径：同 MMDD 截取，去年 1/
+   工具：📐preest {"type":"preest","product":"Maple 2","countries":["Peru"],"analogs":[],"top":{"国家":"Peru","中位":3160,"区间低":3066,"区间高":3304}}
+
+【23】T4空间｜看 Cedar 1 在 Panama 的表现，是已经到顶了还是还能往上冲？给个量。
+   ✅ 正确  20s  | 真值：已在售 实际 1025，估计 722–1029/中位727(已在售 实际1025 空间-298)，空间 -298
+   答：**Cedar 1 在巴拿马（Panama）2026 年至今：累计 Sell-out 1025 台、同比 -0.7%，属于「已到顶后走平」的守成阶段，不是放量期；相对机会模型中位 727 台已无剩余空间（空间 -298 台），未来 12 周参考量仅 252 台，往上冲的动能有限。** **关键数字（每个都标口径与截至时间）** - **累计 Sell-out 1025 台**（口径：2026 年初至今累计，product=Cedar 1、country=Panama、渠道全加；截至 2026-08-17）——这是单品口径，不是家族合计。 - **累计 Sell-in 936 台**（口径：2026 年初至今累计，product=
+   工具：📐preest {"type":"preest","product":"Cedar 1","countries":["Panama"],"analogs":[],"top":{"国家":"Panama","中位":727,"区间低":722,"区间高":1029}}
+
+【24】T4空间｜Willow 2 要不要在哥斯达黎加加大投入？现在卖了多少，理论上还能卖多少？
+   ✅ 正确  18s  | 真值：已在售 实际 458，估计 319–457/中位387(已在售 实际458 空间-71)，空间 -71
+   答：**结论：Willow 2 在哥斯达黎加不建议加大投入——该品已在售，实际累计销量已超过理论空间估计上限，增量空间为负，且单品同比下滑、与所在国大盘和产品线走势相反。** **关键数字（每个都标口径与截至时间）** - **已卖多少**：Willow 2 在哥斯达黎加累计 Sell-out **458 台**（口径：年初至今累计，product=Willow 2 & country=Costa Rica，渠道全加不去重；截至 2026-08-17）；累计 Sell-in **444 台**（同口径，截至 2026-08-17）。SO 同比 **-28%**（口径：年初至今 vs 去年同期同 MMDD 截
+   工具：📐preest {"type":"preest","product":"Willow 2","countries":["Costa Rica"],"analogs":[],"top":{"国家":"Costa Rica","中位":387,"区间低":319,"区间高":457}}
+
+【25】T4空间｜Aspen 2 在巴西还有没有增长空间？还能多卖多少？
+   ✅ 正确  16s  | 真值：已在售 实际 2918，估计 2871–3072/中位2907(已在售 实际2918 空间-11)，空间 -11
+   答：**Aspen 2 在巴西（Brazil）还有空间，但按年初至今累计口径空间已经很小——实际累计 SO 2918 台已略超估计中位 2907 台，空间为 -11 台；真正的增量要看未来，未来 12 周参考量约 1176 台。** **一、总体判断** Aspen 2（product）⊂ Manta（series）⊂ Aspen（family）⊂ 音频（line），在 Brazil（国家）属于「已在售、年初至今量级基本打满」的状态，不是空白增量市场；市场大盘本身在高速增长，但本品在其中的份额已接近饱和。 **二、关键数字（均截至 2026-08-17）** - 实际累计 SO：
+   工具：📐preest {"type":"preest","product":"Aspen 2","countries":["Brazil"],"analogs":[],"top":{"国家":"Brazil","中位":2907,"区间低":2871,"区间高":3072}}
+
+【26】T4空间｜Willow 3 在秘鲁卖得够不够多？对比它在其它国家的份额，有没有空间？
+   ✅ 正确  28s  | 真值：已在售 实际 3875，估计 3792–4085/中位3942(已在售 实际3875 空间67)，空间 67
+   答：**总体判断：Willow 3 在秘鲁卖得不算少——年初至今累计 3,875 台，在 12 个在售国家中排第 5、略高于国家均量 3,811 台，同比 +119.2% 属高速增长；但「对比其它国家的市场份额」这件事本系统做不到，因为内部进销存/财务数据不含市场大盘（meta 显示 idcFolder=null、shipFolder=null，IDC 未接入），任何市场份额都无法计算或确认，所以「秘鲁份额是否偏低、还有多少空间」不能用份额口径回答，只能用内部口径的估计区间给参考。** **一、秘鲁销量：够不够多** - Willow 3 秘鲁 Sell-out 累计 **3,875 台**（口径：年初至今累计，c
+   工具：📐preest {"type":"preest","product":"Willow 3","countries":["Peru"],"analogs":[],"top":{"国家":"Peru","中位":3942,"区间低":3792,"区间高":4085}}
+
+【27】T4空间｜看 Maple 2 在 Panama 的表现，是已经到顶了还是还能往上冲？给个量。
+   ✅ 正确  20s  | 真值：已在售 实际 1098，估计 770–1095/中位776(已在售 实际1098 空间-322)，空间 -322
+   答：**Maple 2 在巴拿马（Panama）2026 年至今（截至 2026-08-17）累计 Sell-out 1098 台、同比 +21.9%，已超过机会估计上限 1095 台，短期增量空间为 -322 台——即这一波铺货+首销红利已基本释放完，属于「高位平台期、接近当前阶段上限」，但产品未公告退市、仍在售，中长期仍有小幅向上空间，不是尾部萎缩。** **关键数字（均标注口径与截至时间）** - **累计 Sell-out：1098 台**（口径：年初至今 2026-01-01 至 2026-08-17，filters = product「Maple 2」× country「Panama」；截至 2026-08-
+   工具：📐preest {"type":"preest","product":"Maple 2","countries":["Panama"],"analogs":[],"top":{"国家":"Panama","中位":776,"区间低":770,"区间高":1095}} ｜进销存分析专家:options{"field":"product","contains":"Maple 2"} ｜进销存分析专家:options{"field":"country","contains":"Panama"} ｜进销存分析专家:query{"stackDim":"product","metric":"sellIn","gran":"month","from":"2025-01-01","to":"2026-08-31","filters":{"country":["Panama"],"product":["Maple 2"]}} ｜进销存分析专家:query{"stackDim":"product","metric":"sellOut","gran":"month","from":"2025-01-01","to":"2026-08-31","filters":{"country":["Panama"],"product":["Maple 2"]}}
+
+【28】T4空间｜Cedar 1 要不要在哥斯达黎加加大投入？现在卖了多少，理论上还能卖多少？
+   ✅ 正确  17s  | 真值：已在售 实际 678，估计 477–679/中位480(已在售 实际678 空间-198)，空间 -198
+   答：**总体判断：Cedar 1（product=Cedar 1，country=Costa Rica）目前卖得不算差但也不算亮眼，实际销量已基本跑满理论量级、同比微降，不建议盲目加大投入，重点应转为守住动销与补货节奏。** **关键数字（每个都标口径与截至时间）** - **现在卖了多少**：Cedar 1 哥斯达黎加累计 Sell-out **678 台**（口径：2026 年至今累计，2026-01-01~2026-08-17，product=Cedar 1，country=Costa Rica，渠道全加，截至 2026-08-17）；累计 Sell-in **618 台**（口径：同期年初至今累计，出货口径，截至 202
+   工具：📐preest {"type":"preest","product":"Cedar 1","countries":["Costa Rica"],"analogs":[],"top":{"国家":"Costa Rica","中位":480,"区间低":477,"区间高":679}}
+
+【29】T5DOS+预估｜如果把 Hazel 推到危地马拉，先看危地马拉的音频渠道 DOS 有没有风险，再预估能卖多少？
+   ✅ 正确  14s  | 真值：Guatemala 音频 DOS 52；预估 133–203/中位198
+   答：**总体判断：Hazel（product，属 Kelp series / Hazel family / 音频 line）推向危地马拉，渠道库存无风险——危地马拉音频渠道 DOS 52 天、绿灯；销量预估为年初至今累计口径 133–203 台（中位 198 台），进入后头 12 周参考约 96 台。**（数据均截至 2026-08-17） **一、危地马拉音频渠道 DOS：绿灯，无风险** - 音频渠道 DOS **52 天**（口径：库存×28÷近4周SO，report 口径，跨看板一致），**绿灯**（口径：report 口径红绿灯）。 - 危地马拉渠道 DOS（全品类）**53
+   工具：📐preest {"type":"preest","product":"Hazel","countries":["Guatemala"],"analogs":[],"top":{"国家":"Guatemala","中位":198,"区间低":133,"区间高":203}}
+
+【30】T5DOS+预估｜Maple 1 进 Costa Rica 之前，那边平板的渠道库存周转健康吗？进去能卖多少台？
+   ✅ 正确  18s  | 真值：Costa Rica 平板 DOS 53；预估 43–65/中位54
+   答：**结论：哥斯达黎加（Costa Rica）平板渠道库存周转健康，Maple 1 进入前不存在压货风险；但 Maple 1 本身在已售国家是红灯重灾区，进入哥斯达黎加预计量级仅 43–65 台（中位 54 台），属试水型进入。** --- **① 风险最大 / 最该清库存的产品** **Maple 1**——在售 6 国整体渠道 DOS **461 天**（口径：本品 6 个在售国整体渠道 DOS，红灯 >120），是本次唯一红灯产品，最该清库存。哥斯达黎加本地在售的两款平板（Cedar 1、Maple 2）渠道 DOS 分别为 58 天、50 天，均绿灯，不构成清库存对象。 **② 按 DOS 降
+   工具：📐preest {"type":"preest","product":"Maple 1","countries":["Costa Rica"],"analogs":[],"top":{"国家":"Costa Rica","中位":54,"区间低":43,"区间高":65}} ｜ 汇总/国家/产业专家:healthCheck{"dim":"product","filters":{"country":["Costa Rica"],"line":["平板"]}} ｜ 汇总/国家/产业专家:opportunity{"product":"Maple 1","country":"Costa Rica"}
+
+【31】T5DOS+预估｜乌拉圭的平板渠道 DOS 是多少？允不允许再放一个 Cedar 2 进去？能卖多少？
+   ✅ 正确  12s  | 真值：Uruguay 平板 DOS 53；预估 27–41/中位34
+   答：**结论：乌拉圭平板（Cedar family）渠道 DOS 为 53 天（绿灯、健康），有容量再放入一个 Cedar 2；但该产品目前在乌拉圭未在售，放入后的销量只能给量级参考——年初至今累计口径约 27–41 台（中位 34 台），进入后头 12 周参考约 72 台。** **关键数字（均截至 2026-08-17，ISO W34）** - **渠道 DOS：53 天**（口径：渠道库存 × 28 ÷ 近 4 周 SO，最新期快照、不跨期累加；report 返回，跨看板一致），灯号**绿灯**。 - 支撑数据：渠道库存 **618 台**（最新期快照）、近 4 周 SO **330 台**（近 4 周合计）、全流程 D
+   工具：📐preest {"type":"preest","product":"Cedar 2","countries":["Uruguay"],"analogs":[],"top":{"国家":"Uruguay","中位":34,"区间低":27,"区间高":41}}
+
+【32】T5DOS+预估｜如果把 Willow 4 推到厄瓜多尔，先看厄瓜多尔的音频渠道 DOS 有没有风险，再预估能卖多少？
+   ✅ 正确  15s  | 真值：Ecuador 音频 DOS 52；预估 870–1351/中位1287
+   答：**结论：Willow 4 若推向厄瓜多尔，厄瓜多尔音频渠道 DOS 为 52 天（report 口径，绿灯），不存在库存周转风险；该产品在厄瓜多尔尚无销售记录，预估年初至今累计量级 870–1351 台（中位 1287 台）。** **关键数字（均标注口径与截至时间）** - **渠道 DOS 52 天**（口径：渠道库存×28÷近4周SO，report 口径，绿灯；截至 2026-08-17）——这是本题要评估的「厄瓜多尔音频渠道」口径，属健康区间。 - **国家整体渠道 DOS 53 天、国家整体全流程 DOS 58 天**（口径：report 口径；全流程含 CDC/FDC；截至 202
+   工具：📐preest {"type":"preest","product":"Willow 4","countries":["Ecuador"],"analogs":[],"top":{"国家":"Ecuador","中位":1287,"区间低":870,"区间高":1351}}
+
+【33】T5DOS+预估｜Cedar 1 Plus 进 Panama 之前，那边平板的渠道库存周转健康吗？进去能卖多少台？
+   ✅ 正确  16s  | 真值：Panama 平板 DOS 53；预估 599–903/中位750
+   答：**结论：巴拿马平板渠道库存健康、无压货，Cedar 1 Plus 进入前不需要先清库存；但 Cedar 1 Plus 在巴拿马的上市时间、退市与 EOM 计划均未查到，销量只能给参考区间。** **一、库存风险/清库存判断（截至 2026-08-17，report 渠道 DOS 口径）** ① 风险最大/最该清的产品：**无**。巴拿马平板渠道当前在售的 Cedar 1（渠道 DOS 58 天）与 Maple 2（渠道 DOS 49 天）**全部为绿灯**（渠道 <90 天为绿），不存在需要点名清库存的机型。 ② 按渠道 DOS 降序（口径：渠道 DOS=库存×28÷近4周SO；全流程 DOS=渠道库存+CDC/FDC；
+   工具：📐preest {"type":"preest","product":"Cedar 1 Plus","countries":["Panama"],"analogs":[],"top":{"国家":"Panama","中位":750,"区间低":599,"区间高":903}} ｜ 汇总/国家/产业专家:options{"field":"country","contains":"Panama"} ｜ 汇总/国家/产业专家:options{"field":"line"} ｜ 汇总/国家/产业专家:healthCheck{"dim":"product","filters":{"country":["Panama"],"line":["平板"]}}
+
+【34】T5DOS+预估｜多米尼加的音频渠道 DOS 是多少？允不允许再放一个 Hazel 进去？能卖多少？
+   ✅ 正确  16s  | 真值：Dominican Rep. 音频 DOS 53；预估 145–218/中位215
+   答：**结论：多米尼加共和国音频渠道（line=音频）库存周转健康、有容量再放入 Hazel（product=Hazel，series=Kelp），Hazel 进入后头 12 周参考约 108 台，年初至今累计口径量级参考 145–218 台、中位 215 台。** **关键数字（均截至 2026-08-17，即数据快照日；今天是 2026-09-15，快照距今 29 天，底表可能未更新）** - **渠道 DOS：53 天**（口径：库存×28÷近4周SO，report 口径，最新期快照）——绿灯，健康。注意这是 report 口径，不是按月算的单月 DOS；单月 DOS 在月中截止时会被放大，不
+   工具：📐preest {"type":"preest","product":"Hazel","countries":["Dominican Rep."],"analogs":[],"top":{"国家":"Dominican Rep.","中位":215,"区间低":145,"区间高":218}}
+
+【35】T6收入+转国｜Willow 4 和 Willow 2 收入、销量综合看，该多推哪个？如果把 Willow 4 推到哥斯达黎加能卖多少？
+   ✅ 正确  17s  | 真值：Willow 4 SO 27696/收入 953964，Willow 2 SO 23105/收入 487847；预估 431–654/中位645
+   答：【系统核对】国家「Costa Rica」（单个国家取值）年初至今累计 SO 3017 台，累计 SI 3015 台，渠道库存 745 台，渠道 DOS 53 天（代码口径）。正文没有引用该国自己的合计数字，请以此为准。 **总体判断：Willow 4 应作为重点推广款，Willow 2 建议收缩；把 Willow 4 推到哥斯达黎加，年初至今累计口径的量级参考区间为 431–654 台（中位 645 台），进入后头 12 周参考约 288 台。** **一、两款产品对比（Willow 4 vs Willow 2）** - 累计 SO（销量）：Willow
+   工具：📐precmp {"type":"precmp","names":["Willow 2","Willow 4"]} ｜ 📐preest {"type":"preest","product":"Willow 4","countries":["Costa Rica"],"analogs":[],"top":{"国家":"Costa Rica","中位":645,"区间低":431,"区间高":654}} ｜ 🛡verify {"ok":false,"pinned":true,"expected":"Costa Rica"}
+
+【36】T6收入+转国｜从收入和销量两方面对比 Maple 2 与 Cedar 1 Plus，再告诉我 Cedar 1 Plus 拿到 Uruguay 有多大机会、能卖多少台。
+   ✅ 正确  18s  | 真值：Cedar 1 Plus SO 25589/收入 5370107，Maple 2 SO 37064/收入 3314831；预估 351–529/中位438
+   答：**总体判断：2026 年 Cedar 1 Plus 与 Maple 2 呈「Maple 2 靠存量规模领先销量、Cedar 1 Plus 靠增速与单台价值领先收入」的分化格局；Cedar 1 Plus 在 Uruguay 尚未在售，属有进入机会的未售市场，估计量级 351–529 台（中位 438 台）。** **一、收入与销量对比（Cedar 1 Plus vs Maple 2）** - 收入：Cedar 1 Plus 5,370,107 USD，Maple 2 3,314,831 USD，Cedar 1 Plus 领先 2,055,276 USD（1.6 倍）——口径：2026 年 1–6 月财务实际，产品级 lv4 
+   工具：📐precmp {"type":"precmp","names":["Cedar 1 Plus","Maple 2"]} ｜ 📐preest {"type":"preest","product":"Cedar 1 Plus","countries":["Uruguay"],"analogs":[],"top":{"国家":"Uruguay","中位":438,"区间低":351,"区间高":529}}
+
+【37】T6收入+转国｜Hazel 与 Aspen 2 谁更赚钱、谁卖得更多？Hazel 进入厄瓜多尔的预估量是多少？
+   ✅ 正确  19s  | 真值：Hazel SO 6776/收入 331642，Aspen 2 SO 12800/收入 854855；预估 213–331/中位315
+   答：**一句话结论：Hazel 与 Aspen 2 两款产品中，Aspen 2 更赚钱、也卖得更多，是主推款；Hazel 是今年新上市的高增量款，但单台收益更低、且有压货迹象，需盯动销。** --- ## 一、对比表（行=产品） | 产品 | 累计SO | 同比 | 近3个月环比趋势 | 收入 | 销毛率 | 净均价 | 渠道DOS | 上市阶段 | |---|---|---|---|---|---|---|---|---| | Hazel | 6,776 台（年初至今累计，截至2026-08-17） | 数据未包含（去年同期为0，不可比） | 数据未包含（仅有近周WoW −10.6%
+   工具：📐prerank {"type":"prerank","dim":"product","by":"累计SO","order":"降序","top":"Willow 3","value":45727,"unit":"台","n":10,"filters":{}} ｜ 📐precmp {"type":"precmp","names":["Hazel","Aspen 2"]} ｜ 📐preest {"type":"preest","product":"Hazel","countries":["Ecuador"],"analogs":[],"top":{"国家":"Ecuador","中位":315,"区间低":213,"区间高":331}}
+
+【38】T6收入+转国｜Maple 1 和 Cedar 1 收入、销量综合看，该多推哪个？如果把 Maple 1 推到巴拿马能卖多少？
+   ✅ 正确  18s  | 真值：Maple 1 SO 2761/收入 239255，Cedar 1 SO 34714/收入 3520941；预估 65–98/中位81
+   答：**一句话结论：Cedar 1 与 Maple 1 对比，应主推 Cedar 1（多卖 Cedar 1）；若把 Maple 1 推向巴拿马，预计年初至今累计口径约 65–98 台（中位 81 台）。** ## 一、对比表（行=产品） | 产品 | 累计SO | 同比 | 近3个月环比趋势 | 收入 | 销毛率 | 净均价 | 渠道DOS | 上市阶段 | |---|---|---|---|---|---|---|---|---| | Cedar 1 | 34,714 台（口径：2026年初至今累计，product=Cedar 1，截至 2026-08-17） | +0.5%（口径：2026年初至今 vs 
+   工具：📐precmp {"type":"precmp","names":["Cedar 1","Maple 1"]} ｜ 📐preest {"type":"preest","product":"Maple 1","countries":["Panama"],"analogs":[],"top":{"国家":"Panama","中位":81,"区间低":65,"区间高":98}}
+
+【39】T6收入+转国｜从收入和销量两方面对比 Cedar 1 Plus 与 Cedar 2，再告诉我 Cedar 2 拿到 Dominican Rep. 有多大机会、能卖多少台。
+   ✅ 正确  19s  | 真值：Cedar 2 SO 1998/收入 0，Cedar 1 Plus SO 25589/收入 5370107；预估 43–66/中位54
+   答：**结论先行：Cedar 1 Plus 在收入与销量上全面领先 Cedar 2；Cedar 2 在 Dominican Rep.（多米尼加共和国）尚未在售，属新品导入期，判定为「有进入机会」，年初至今累计口径估计 43–66 台（中位 54 台），上市后头 12 周参考约 108 台。** --- **一、销量对比（口径：进销存年初至今累计，截至 2026-08-17）** - Cedar 1 Plus 累计 SO 25,589 台，Cedar 2 累计 SO 1,998 台，Cedar 1 Plus 领先 23,591 台，为 12.8 倍（口径：进销存年初至今累计，截至 2026-08-17）。
+   工具：📐precmp {"type":"precmp","names":["Cedar 1 Plus","Cedar 2"]} ｜ 📐preest {"type":"preest","product":"Cedar 2","countries":["Dominican Rep."],"analogs":[],"top":{"国家":"Dominican Rep.","中位":54,"区间低":43,"区间高":66}}
+
+【40】T6收入+转国｜Willow 4 与 Aspen 2 谁更赚钱、谁卖得更多？Willow 4 进入危地马拉的预估量是多少？
+   ✅ 正确  19s  | 真值：Willow 4 SO 27696/收入 953964，Aspen 2 SO 12800/收入 854855；预估 542–829/中位807
+   答：**一句话结论：2026 年（进销存年初至今截至 2026-08-17、财务 1–6 月实际）Willow 4 比 Aspen 2 卖得更多、收入与销毛额也更高，是主推款；但单台赚钱效率（净均价）与销毛率由 Aspen 2 领先，属"以量取胜 vs 以单台价值取胜"的分工。** ## 一、对比表（行=产品） | 产品 | 累计SO | 同比 | 近3个月环比趋势 | 收入 | 销毛率 | 净均价 | 渠道DOS | 上市阶段 | |---|---|---|---|---|---|---|---|---| | Willow 4 | 27,696 台（进销存年初至
+   工具：📐prerank {"type":"prerank","dim":"product","by":"累计SO","order":"降序","top":"Willow 3","value":45727,"unit":"台","n":10,"filters":{}} ｜ 📐precmp {"type":"precmp","names":["Aspen 2","Willow 4"]} ｜ 📐preest {"type":"preest","product":"Willow 4","countries":["Guatemala"],"analogs":[],"top":{"国家":"Guatemala","中位":807,"区间低":542,"区间高":829}}
+
+【41】T7二选一｜厄瓜多尔和巴拿马，哪个国家更值得推 Cedar 1 Plus？各能卖多少？
+   🟡 有分析但不准  18s  | 真值：Ecuador 807–1239/中位1003 vs Panama 599–903/中位750，应选 Ecuador（结论先点 Panama）
+   答：**结论：2026 年推广 Cedar 1 Plus，厄瓜多尔（Ecuador）比巴拿马（Panama）更值得主推——厄瓜多尔估计中位 1003 台，高于巴拿马 750 台，中位多约 253 台（约 1.34 倍）。** --- ## 一、对比表（行＝国家，Cedar 1 Plus 在当地的量级与市场环境） > 说明：本题问的是「两个国家分别能卖多少台」，因此对比行按**国家**列示；Cedar 1 Plus 为同一产品，产品级财务指标（收入/销毛率/净均价）本轮**未取到**，逐项标「数据未包含」。 | 国家 | 是否在售 | 实际累计SO | 估计区间 | 估计中位 | 份额法 | 规模法 | 类比 Maple 2 |
+   工具：📐preest {"type":"preest","product":"Cedar 1 Plus","countries":["Ecuador","Panama"],"analogs":[],"top":{"国家":"Ecuador","中位":1003,"区间低":807,"区间高":1239}}
+
+【42】T7二选一｜Hazel 下一步进 Panama 还是 Guatemala？分别预估一下量。
+   ✅ 正确  16s  | 真值：Panama 160–246/中位237 vs Guatemala 133–203/中位198，应选 Panama（结论先点 Panama）
+   答：**结论：Hazel（product，归属 series=Kelp ⊂ family=Hazel ⊂ line=音频）下一步建议优先进入巴拿马（Panama）市场，再跟进危地马拉（Guatemala）——巴拿马 2026 年预估销量中位 237 台，高于危地马拉的 198 台，且市场盘子更大、渠道同样健康。** **关键数字（逐国列出，均标注口径与截至时间）** - **巴拿马 Panama｜Hazel 2026 年预估销量区间：160–246 台**（口径：年初至今累计口径，份额法/规模法/类比法三法最小~最大；未在售，实际累计 SO 0 台；截至 2026-08-17） - **巴拿马 Panama｜
+   工具：📐preest {"type":"preest","product":"Hazel","countries":["Panama","Guatemala"],"analogs":[],"top":{"国家":"Panama","中位":237,"区间低":160,"区间高":246}}
+
+【43】T7二选一｜如果 Maple 1 只能选多米尼加或危地马拉之一进入，选哪个？两个国家各自能卖多少？
+   ✅ 正确  13s  | 真值：Dominican Rep. 59–92/中位75 vs Guatemala 54–84/中位67，应选 Dominican Rep.（结论先点 Dominican Rep.）
+   答：**结论：Maple 1 若只能在多米尼加（Dominican Rep.）和危地马拉（Guatemala）中二选一，建议选多米尼加——预计 2026 年（年初至今累计口径）约 59–92 台、中位 75 台，高于危地马拉的 54–84 台、中位 67 台。** **关键数字（均截至 2026-08-17）** - **Maple 1 多米尼加 2026 预测销量**：区间 59–92 台、中位 75 台（口径：年初至今累计口径，份额法/规模法/类比法三法区间与中位）。 - **Maple 1 危地马拉 2026 预测销量**：区间 54–84 台、中位 67 台（口径：年初至今累计口径，三法区间与中位）。 -
+   工具：📐preest {"type":"preest","product":"Maple 1","countries":["Dominican Rep.","Guatemala"],"analogs":[],"top":{"国家":"Dominican Rep.","中位":75,"区间低":59,"区间高":92}}
+
+【44】T7二选一｜危地马拉和乌拉圭，哪个国家更值得推 Cedar 2？各能卖多少？
+   🟡 有分析但不准  19s  | 真值：Guatemala 39–60/中位49 vs Uruguay 27–41/中位34，应选 Guatemala（结论先点 Uruguay）
+   答：**一句话结论：2026 年推广 Cedar 2，危地马拉（Guatemala）比乌拉圭（Uruguay）更值得主推——预估中位 49 台 vs 34 台，市场盘子与增速也更大；但两国目前均未在售，所有销量数字都是「进入后」的量级参考，不是承诺。** --- ## 一、对比表（行 = 国家；本题是同一产品在两国的对比，故按国家逐行列出） | 国家 | 累计SO | 同比 | 近3个月环比趋势 | 收入 | 销毛率 | 净均价 | 渠道DOS | 上市阶段 | |---|---|---|---|---|---|---|---|---| | 危地马拉 Guatemala | 0 台（口径：Cedar 2 实际累计 
+   工具：📐preest {"type":"preest","product":"Cedar 2","countries":["Guatemala","Uruguay"],"analogs":[],"top":{"国家":"Guatemala","中位":49,"区间低":39,"区间高":60}}
+
+【45】T7二选一｜Willow 4 下一步进 Costa Rica 还是 Uruguay？分别预估一下量。
+   ✅ 正确  17s  | 真值：Costa Rica 431–654/中位645 vs Uruguay 380–582/中位565，应选 Costa Rica（结论先点 Costa Rica）
+   答：**结论：Willow 4 下一步建议优先进入 Costa Rica（哥斯达黎加），其 2026 年预估量级略高于 Uruguay（乌拉圭）；但两国都未在售、量级接近，属于「先哥斯达黎加、乌拉圭紧随」的排序，而非二选一。** --- **一、总体判断** Willow 4 在 Costa Rica 与 Uruguay 均**未在售**（实际累计 SO = 0 台，口径：年初至今累计，截至 2026-08-17），两国都属新增市场机会。按三法预估，Costa Rica 2026 年中位 645 台、Uruguay 565 台，Costa Rica 领先约 80 台；市场环境两国几乎同档（产品线渠道 
+   工具：📐preest {"type":"preest","product":"Willow 4","countries":["Costa Rica","Uruguay"],"analogs":[],"top":{"国家":"Costa Rica","中位":645,"区间低":431,"区间高":654}}
+
+【46】T7二选一｜如果 Cedar 1 Plus 只能选乌拉圭或巴拿马之一进入，选哪个？两个国家各自能卖多少？
+   ✅ 正确  18s  | 真值：Uruguay 351–529/中位438 vs Panama 599–903/中位750，应选 Panama（结论先点 Panama）
+   答：**结论：2026 年 Cedar 1 Plus 若只能在乌拉圭与巴拿马中二选一，应选巴拿马（Panama）——巴拿马预计 599–903 台（中位 750 台），高于乌拉圭的 351–529 台（中位 438 台）。** **关键数字（每个都带口径）** - **巴拿马预计销量**：599–903 台（口径：年初至今累计量级参考，份额法/规模法/类比法三法区间）；中位 750 台（口径：年初至今累计量级参考，三法中位数）。 - **乌拉圭预计销量**：351–529 台（口径：年初至今累计量级参考，三法区间）；中位 438 台（口径：年初至今累计量级参考，三法中位数）。 - **分方法看**：巴拿马份额法 599 台、规模法 60
+   工具：📐preest {"type":"preest","product":"Cedar 1 Plus","countries":["Uruguay","Panama"],"analogs":[],"top":{"国家":"Uruguay","中位":438,"区间低":351,"区间高":529}}
+
+【47】T8线级+预估｜Hazel 所在的音频在乌拉圭的渠道 DOS 和同比是多少？Hazel 进去能卖多少？
+   ✅ 正确  14s  | 真值：Uruguay 音频 DOS 53，同比 24.6%；预估 93–142/中位138
+   答：**总体判断：Hazel（product ⊂ Kelp 系列 ⊂ Hazel 家族 ⊂ 音频产品线）在乌拉圭尚未在售，其所在产业当前渠道 DOS 53 天（绿灯）、年初至今 SO 同比 +24.6%，市场有进入空间；但该产业的渠道 DOS 同比本轮没查到，Hazel 进入后的量级只能给区间参考，不是承诺。** **一、产业口径（音频 × 乌拉圭，数据截至 2026-08-17）** - 渠道 DOS：**53 天**（口径：最新期快照，近 4 周窗口按真实日期回看 28 天；绿灯 <90）。 - 渠道 DOS 同比：**没查到**——工具未返回去年同期（2025 年同期）的 DOS 快照值，不做
+   工具：📐preest {"type":"preest","product":"Hazel","countries":["Uruguay"],"analogs":[],"top":{"国家":"Uruguay","中位":138,"区间低":93,"区间高":142}}
+
+【48】T8线级+预估｜厄瓜多尔的平板今年同比怎么样、渠道周转多少天？在这个盘子里 Maple 1 能分到多少量？
+   ✅ 正确  13s  | 真值：Ecuador 平板 DOS 54，同比 13.2%；预估 87–134/中位108
+   答：**厄瓜多尔平板电脑（line=平板）2026 年年初至今销量同比为正增长、渠道周转处于绿灯区间；但 Maple 1（product=Maple 1，属 Anchovy series / Maple family）目前在厄瓜多尔尚未在售，实际分不到量，只能给"若进入"的估计区间。** **关键数字（均截至 2026-08-17，即数据最新日；今天是 2026-09-15，数据已滞后约 29 天）** - **厄瓜多尔平板整体销量**：累计 SO **2873 台**（口径：2026 年初至今 1/1–8/17，line=平板，渠道全加不去重）。 - **同比表现**：**+13.2%**（口径：对比 2025 
+   工具：📐preest {"type":"preest","product":"Maple 1","countries":["Ecuador"],"analogs":[],"top":{"国家":"Ecuador","中位":108,"区间低":87,"区间高":134}}
+
+【49】T8线级+预估｜Cedar 2 所在的平板在巴拿马的渠道 DOS 和同比是多少？Cedar 2 进去能卖多少？
+   ✅ 正确  16s  | 真值：Panama 平板 DOS 53，同比 9.8%；预估 47–70/中位59
+   答：**总体判断：Cedar 2 在巴拿马（Panama）目前尚未在售，因此它自己没有 DOS 和同比；它所属的平板品类（line=平板）在巴拿马渠道 DOS 为 53 天（绿灯），同比 2025 年同期下降 8 天（-13.1%）；若该产品进入巴拿马渠道，按年初至今累计口径量级参考约 47–70 台（中位 59 台），按周销参考推算进入后头 12 周约 120 台。** --- **一、Cedar 2 所在的平板品类（line=平板，country=Panama）渠道 DOS 与同比** - 渠道 DOS：**53 天**（口径：渠道库存×28÷近4周SO，report 口径，区间末值快照，不跨期相加；红绿灯为绿，
+   工具：📐preest {"type":"preest","product":"Cedar 2","countries":["Panama"],"analogs":[],"top":{"国家":"Panama","中位":59,"区间低":47,"区间高":70}}
+
+【50】T8线级+预估｜多米尼加的音频今年同比怎么样、渠道周转多少天？在这个盘子里 Willow 4 能分到多少量？
+   ✅ 正确  15s  | 真值：Dominican Rep. 音频 DOS 53，同比 27.9%；预估 591–892/中位880
+   答：**多米尼加（Dominican Rep.）音频产业 2026 年年初至今销量同比 2025 年同期 +27.9%、渠道周转 53 天（绿灯）；Willow 4 目前在该国尚未在售，实际累计 SO 为 0 台，因此没有实际销量份额可谈，若进入按估计口径年初至今量级约 591–892 台（中位 880 台）。** **一、产业表现（口径：country=Dominican Rep.，line=音频，2026 年初至今，截至 2026-08-17）** - 累计 SO **2201 台**（口径：2026 年初至今累计，line=音频）。 - SO 同比 **+27.9%**（口径：对 2
+   工具：📐preest {"type":"preest","product":"Willow 4","countries":["Dominican Rep."],"analogs":[],"top":{"国家":"Dominican Rep.","中位":880,"区间低":591,"区间高":892}}
+
+【51】T9周销｜Willow 4 如果进入多米尼加，按现在的周销节奏每周大概能卖多少台？年初至今口径总量呢？
+   ✅ 正确  13s  | 真值：周销参考 33；预估 591–892/中位880
+   答：**Willow 4（产品）× 多米尼加 Dominican Rep.（国家）目前未在售，以下全部是「若进入」的预估，不是已发生销量；按当前周销节奏预计每周约 33 台，2026 年初至今累计口径的量级参考为 591–892 台、中位 880 台。** **一、周销节奏** - 周销参考：**33 台/周**（口径：本品近 4 周周销均值，按「中位 ÷ 本品累计」等比换算到目标国量级；截至 2026-08-17） - 进入后头 12 周参考：**396 台**（口径：周销参考 33 × 12；截至 2026-08-17）——注意这是「头 12 周」口径，不是年初至今口径，两者不可混用。 **二、2026 年初至今累
+   工具：📐preest {"type":"preest","product":"Willow 4","countries":["Dominican Rep."],"analogs":[],"top":{"国家":"Dominican Rep.","中位":880,"区间低":591,"区间高":892}}
+
+【52】T9周销｜把 Cedar 1 Plus 放到 Guatemala，一周能走多少台？累计能到多少？
+   ✅ 正确  13s  | 真值：周销参考 21；预估 503–772/中位625
+   答：**Cedar 1 Plus（平板，series=Coral，family=Cedar）目前未在危地马拉（Guatemala）在售，属新进入机会评估：一周参考约 21 台，进入后头 12 周参考约 252 台；年初至今累计口径的进入空间估计为 503–772 台（中位 625 台）。** **关键数字（均截至 2026-08-17，ISO W34）** - **一周销量参考：21 台/周**（口径：本品近 4 周周销均值按「中位估计 ÷ 本品累计」等比换算到目标国量级）。 - **进入后头 12 周累计参考：252 台**（口径：周销参考 21 × 12 周）。这是「进入后头 12 周能卖多少」的直接参考值。 - **累计销量估计区
+   工具：📐preest {"type":"preest","product":"Cedar 1 Plus","countries":["Guatemala"],"analogs":[],"top":{"国家":"Guatemala","中位":625,"区间低":503,"区间高":772}}
+
+【53】T9周销｜Hazel 如果进入哥斯达黎加，按现在的周销节奏每周大概能卖多少台？年初至今口径总量呢？
+   ✅ 正确  7s  | 真值：周销参考 7；预估 105–160/中位158
+   答：**结论：Hazel 若进入哥斯达黎加（Costa Rica），按当前周销节奏估算约 7 台/周，进入后头 12 周参考约 84 台；年初至今（2026-01-01 至 2026-09-15）累计口径的估计区间为 105–160 台，中位 158 台。** --- ### 一、周销节奏估算 - **周销参考：7 台/周**（口径：本品近 4 周周销均值，按「中位 158 ÷ 本品累计 SO 6776」等比换算到哥斯达黎加量级；已剔除末端 2 周报量延迟的 0 值周） - **进入后头 12 周参考：84 台**（口径：周销参考 7 台 × 12 周） ### 二、年初至今累计估算（2026-01-01 至 2026-09-15
+   工具：📐preest {"type":"preest","product":"Hazel","countries":["Costa Rica"],"analogs":[],"top":{"国家":"Costa Rica","中位":158,"区间低":105,"区间高":160}}
+
+【54】T9周销｜把 Maple 1 放到 Uruguay，一周能走多少台？累计能到多少？
+   ✅ 正确  11s  | 真值：周销参考 0；预估 38–57/中位47
+   答：**总体判断：Maple 1（product，属 Anchovy series ⊂ Maple family ⊂ 平板线）目前未在 Uruguay 在售，若放入该市场，按年初至今累计口径估计约 38–57 台、中位 47 台；但按本品自身动能等比换算的周销参考为 0 台/周，头 12 周参考量 0 台，短期不宜按中位线性外推。** **关键数字（均截至 2026-08-17，ISO W34）** - **一周能卖多少**：周销参考 **0 台/周**（口径：本品近 4 周周销均值按「中位 ÷ 本品累计」等比换算）；进入后头 12 周参考量 **0 台**（口径：周销参考 × 12）。这是唯一直接回答「一周」的数，不是 
+   工具：📐preest {"type":"preest","product":"Maple 1","countries":["Uruguay"],"analogs":[],"top":{"国家":"Uruguay","中位":47,"区间低":38,"区间高":57}}
+
+==================== 汇总 ====================
+题数 54｜能分析出来 54/54（100%）｜结论正确 52/54（96%）
+分场景：T1对比+转国 8/8｜T2类比 8/8｜T3下一国 4/4｜T4空间 8/8｜T5DOS+预估 6/6｜T6收入+转国 6/6｜T7二选一 4/6｜T8线级+预估 4/4｜T9周销 4/4
+未通过：#41(不准) #44(不准)
+结果文件：eval/runs/run-composite-v4.txt

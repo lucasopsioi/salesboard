@@ -1,0 +1,15 @@
+{
+ "A": {
+  "at": "2026-09-16T02:13:01.111Z",
+  "mode": "demo",
+  "masked": false,
+  "root": "D:\\workspace\\Salesboard\\demo-data",
+  "records": 15084,
+  "to": "2026-08-17",
+  "checks": 107,
+  "fails": 0,
+  "findings": [],
+  "ms": 157
+ },
+ "B": null
+}

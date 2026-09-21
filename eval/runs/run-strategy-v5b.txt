@@ -1,0 +1,17 @@
+题数 56
+
+【3】S1未来排名｜接下来一个季度（13 周），哪个产品会是销量第一？预计多少台？
+   ✅ 正确  10s  2906字 | 真值：第 1 名 Willow 3 中性 20950
+   答：**Willow 3 将是 2026 年第四季度（2026-09-15 起未来 13 周，ISO 第 38–50 周）销量第一的产品，预计约 20,950 台（中性口径）。** ## 一、结论与排名（未来 13 周预测，单位：台） | 名次 | 产品 | 中性预测 | 保守 | 乐观 | 周走势 | |---|---|---|---|---|---| | 1 | **Willow 3** | **20,950** | 20,878 | 20,950 | 走弱 | | 2 | Maple 2 | 15,298 | 15,119 | 15,298 | 走弱 | | 3 | Willow 4 
+   工具：📐intent {"type":"intent","source":"regex","kind":"outlook","dim":"product","llm":false,"ms":2,"error":null} ｜ 📐prerank {"type":"prerank","dim":"product","by":"累计SO","order":"降序","top":"Willow 3","value":45727,"unit":"台","n":10,"filters":{}} ｜ 📐preoutlook {"type":"preoutlook","dim":"product","weeks":13,"top":{"name":"Willow 3","中性":20950},"dosTarget":null,"filters":{}}
+
+【50】S9综合策略｜给平板线做一个到年底的规划：谁冲量、谁清库存、库存缺口在哪？
+   ✅ 正确  19s  2624字 | 真值：候选 Maple 2/Cedar 1/Cedar 1 Plus/Cedar 2；剔除 Maple 1；最紧 Maple 2 5.9 周；点名冲 Maple 2/Cedar 1/Cedar 1 Plus 清 
+   答：**平板产品线（line=平板）到 2026 年底规划：Maple 1 是唯一红灯机型、风险最大、最该清库存（渠道 DOS 461 天，红灯档 >120）；冲量主力是 Maple 2、Cedar 1、Cedar 1 Plus 三款，但三款周销都在走弱；库存缺口不在总量而在结构——主力机型渠道 DOS 仅 42–54 天、可支撑 5.9–7.7 周，8 周内需补货，而 Maple 1 压着 461 天库存。** --- ## 一、风险最大 / 最该清库存的产品 **Maple 1**：渠道 DOS **461 天**（口径：近 4 周口径渠道 DOS，红灯阈值 >120），全流程 DOS **461 
+   工具：📐intent {"type":"intent","source":"regex","kind":"outlook","dim":"product","llm":false,"ms":0,"error":null} ｜ 📐prediag {"type":"prediag","dim":"product","keys":["库存风险_按渠道DOS降序","红灯","报量延迟提示"],"counts":["库存风险_按渠道DOS降序 5","红灯 1","报量延迟提示 0"],"filters":{"line":["平板"]}} ｜ 📐preoutlook {"type":"preoutlook","dim":"product","weeks":19,"top":{"name":"Maple 2","中性":22358},"dosTarget":null,"filters":{"line":["平板"]}} ｜ 路线图与上市专家:dataCatalog{} ｜ 路线图与上市专家:options{"field":"line","contains":"平板"} ｜ 路线图与上市专家:options{"field":"product","filters":{"line":["平板"]}} ｜ 路线图与上市专家:options{"field":"series","filters":{"line":["平板"]}} ｜ 路线图与上市专家:healthCheck{"dim":"product","filters":{"line":["平板"]}} ｜ 路线图与上市专家:outlook{"dim":"product","weeks":0,"filters":{"line":["平板"]}}
+
+==================== 汇总 ====================
+题数 2｜能分析出来 2/2（100%）｜结论正确 2/2（100%）｜平均 2765 字/题
+分场景：S1未来排名 1/1｜S9综合策略 1/1
+未通过：无
+结果文件：eval/runs/run-strategy-v5b.txt

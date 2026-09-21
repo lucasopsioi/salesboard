@@ -22,6 +22,4 @@ eval/.engine-cache-real/
 scripts/ui-smoke/*.out
 scripts/ui-smoke/*.err
 
-# 合成数据评测的逐轮结果（体积大、可再生，不进仓库）
-eval/runs/
 scripts/__pycache__/

@@ -1,0 +1,17 @@
+题数 54｜可转国产品：Willow 4(6 国未进)、Cedar 1 Plus(6 国未进)、Hazel(6 国未进)、Maple 1(6 国未进)、Cedar 2(6 国未进)｜全覆盖产品：Willow 3、Maple 2、Cedar 1、Willow 2、Aspen 2
+
+【41】T7二选一｜厄瓜多尔和巴拿马，哪个国家更值得推 Cedar 1 Plus？各能卖多少？
+   ✅ 正确  16s  | 真值：Ecuador 807–1239/中位1003 vs Panama 599–903/中位750，应选 Ecuador（结论先点 Ecuador）
+   答：**结论：2026 年推广 Cedar 1 Plus，厄瓜多尔比巴拿马更值得主推——厄瓜多尔预计 807–1239 台（中位 1003 台），巴拿马预计 599–903 台（中位 750 台），厄瓜多尔中位多约 253 台（+34%）。** --- ## 一、两国预计销量（Cedar 1 Plus，口径：2026 年初至今累计，截至 2026-08-17） | 估计方法 | 厄瓜多尔 | 巴拿马 | |---|---|---| | 份额法 | 810 台 | 599 台 | | 规模法 | 807 台 | 603 台 | | 类比 Maple 2 | 1239 台 | 903 台 | | 类比 Cedar 1 | 1195
+   工具：📐intent {"type":"intent","source":"regex","kind":"estimate","dim":"country","llm":false,"ms":2,"error":null} ｜ 📐preest {"type":"preest","product":"Cedar 1 Plus","countries":["Ecuador","Panama"],"analogs":[],"top":{"国家":"Ecuador","中位":1003,"区间低":807,"区间高":1239}} ｜ 经营分析专家:compareItems{"dim":"product","names":["Cedar 1 Plus","Cedar 1"]} ｜ 经营分析专家:financeProductBoard{"fromM":1,"toM":9}
+
+【44】T7二选一｜危地马拉和乌拉圭，哪个国家更值得推 Cedar 2？各能卖多少？
+   ✅ 正确  20s  | 真值：Guatemala 39–60/中位49 vs Uruguay 27–41/中位34，应选 Guatemala（结论先点 Guatemala）
+   答：**结论：2026 年推广 Cedar 2，危地马拉（Guatemala）比乌拉圭（Uruguay）更值得主推——预估量级更高（中位 49 台 vs 34 台），市场盘子更大、平板同比增速更快；但两国目前都未在售，所有数字都是「进入后年初至今量级」的参考估计，不是承诺。** --- ## 一、对比表（对象：Cedar 2；国家：危地马拉 vs 乌拉圭） | 产品 | 累计SO | 同比 | 近3个月环比趋势 | 收入 | 销毛率 | 净均价 | 渠道DOS | 上市阶段 | |---|---|---|---|---|---|---|---|---| | Cedar 2 @ 危地马拉 | 0 台（口径：
+   工具：📐intent {"type":"intent","source":"regex","kind":"estimate","dim":"country","llm":false,"ms":0,"error":null} ｜ 📐preest {"type":"preest","product":"Cedar 2","countries":["Guatemala","Uruguay"],"analogs":[],"top":{"国家":"Guatemala","中位":49,"区间低":39,"区间高":60}} ｜ 路线图与上市专家:dataCatalog{} ｜ 路线图与上市专家:options{"field":"product","contains":"Cedar 2"} ｜ 路线图与上市专家:options{"field":"country","filters":{"product":["Cedar 2"]}} ｜ 路线图与上市专家:options{"field":"product","contains":"Cedar 2"}
+
+==================== 汇总 ====================
+题数 2｜能分析出来 2/2（100%）｜结论正确 2/2（100%）
+分场景：T7二选一 2/2
+未通过：无
+结果文件：eval/runs/run-composite-v4b.txt

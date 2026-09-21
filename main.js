@@ -59,6 +59,8 @@ function createWindow() {
 
 function sendProgress(d) {
   if (win && !win.isDestroyed()) win.webContents.send('progress', d);
+  // 刷新分阶段耗时进日志（2026-09-21）：用户报「合并去重特别久」时，哪一步慢在 logs 里一眼可见
+  if (d && d.phase === 'done' && d.timing && logger) { try { logger.info('refresh done', { records: d.records || 0, parsedCount: d.parsedCount || 0, worker: !!d.worker, timing: d.timing }); } catch (e) {} }
   // 同步转发给启动 Splash（阶段文字 + file 阶段确定进度）
   try {
     if (d.phase === 'scan')       splashPhase('读取数据…共 ' + d.n + ' 个文件', null);
@@ -145,8 +147,8 @@ ipcMain.handle('fileSchema', (e, name) => {
 });
 
 ipcMain.handle('open', async () => {
-  // rebuild from cache + parse only changed files
-  try { return await PH.run(engine, sendProgress, () => engine.open(sendProgress)); }
+  // 快照命中 → 秒开；不命中 → 子进程解析+合并（2026-09-21 起主进程不再跑合并阶段）
+  try { const m0 = engine.openSnapshot(sendProgress); if (m0) return m0; return await PH.runRefresh(engine, sendProgress); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 
@@ -160,7 +162,7 @@ ipcMain.handle('pickFolder', async () => {
 });
 
 ipcMain.handle('refresh', async (_e) => {
-  try { return await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress)); }
+  try { return await PH.runRefresh(engine, sendProgress); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 
@@ -1189,7 +1191,7 @@ ipcMain.handle('loadTemplate', (_e, id) => {
 
 // allow renderer to set folder then refresh in one go
 ipcMain.handle('setFolderAndRefresh', async (_e, folder) => {
-  try { engine.setFolder(folder); return await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress)); }
+  try { engine.setFolder(folder); return await PH.runRefresh(engine, sendProgress); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 
@@ -1200,7 +1202,7 @@ ipcMain.handle('pickInvFolder', async () => {
   return r.filePaths[0];
 });
 ipcMain.handle('setInvFolderAndRefresh', async (_e, folder) => {
-  try { engine.setInvFolder(folder); return await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress)); }
+  try { engine.setInvFolder(folder); return await PH.runRefresh(engine, sendProgress); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 // finance (经营分析: 预测表+实际表) folder
@@ -1210,7 +1212,7 @@ ipcMain.handle('pickFinFolder', async () => {
   return r.filePaths[0];
 });
 ipcMain.handle('setFinFolderAndRefresh', async (_e, folder) => {
-  try { engine.setFinFolder(folder); return await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress)); }
+  try { engine.setFinFolder(folder); return await PH.runRefresh(engine, sendProgress); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 // IDC 市场底表 folder
@@ -1220,7 +1222,7 @@ ipcMain.handle('pickIdcFolder', async () => {
   return r.filePaths[0];
 });
 ipcMain.handle('setIdcFolderAndRefresh', async (_e, folder) => {
-  try { engine.setIdcFolder(folder); return await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress)); }
+  try { engine.setIdcFolder(folder); return await PH.runRefresh(engine, sendProgress); }
   catch (e) { return { error: String(e && e.message || e) }; }
 });
 // 库存看板源：发货表/成本表 文件夹（持久化、开机自动加载、不进 store；经 sosimSource 读最新文件）
@@ -1237,7 +1239,7 @@ ipcMain.handle('refreshOne', async (_e, kind) => {
   try {
     if (kind === 'ship' || kind === 'cost') return { scope: kind, rendererOnly: true };
     const n = engine.invalidateScope ? engine.invalidateScope(kind) : 0;
-    const m = await PH.run(engine, sendProgress, () => engine.refresh(null, sendProgress));
+    const m = await PH.runRefresh(engine, sendProgress);
     return Object.assign(m || {}, { scope: kind, invalidated: n });
   } catch (e) { return { error: String(e) }; }
 });

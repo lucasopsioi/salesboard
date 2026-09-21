@@ -79,7 +79,8 @@ async function renderSourceRows(){
     const si=_srcInfo[d.info];
     const pv=p?_esc(p):'<span style="color:var(--ink3)">未设置</span>';
     const upd=(si&&si.file)?(_esc(si.file)+' · '+fmt(si.mtime)):(p?'<span style="color:var(--ink3)">文件夹为空</span>':'—');
-    const cnt=(si&&si.file)?((si.rows==null?'—':si.rows.toLocaleString()+' 行')):'';
+    const runs=(d.kind==='inv' && Array.isArray(meta.flowRuns) && meta.flowRuns.length>1) ? ('<div style="font-size:10px;color:var(--ink3)">已读 '+meta.flowRuns.length+' 期：'+_esc(meta.flowRuns[0])+' ~ '+_esc(meta.flowRuns[meta.flowRuns.length-1])+'</div>') : '';
+    const cnt=((si&&si.file)?((si.rows==null?'—':si.rows.toLocaleString()+' 行')):'')+runs;
     const btn=p?'更换文件夹':'导入';
     const open=!!_srcOpen[i];
     return `<div class="meta-card" style="margin:8px 0" id="srcCard${i}">
@@ -123,6 +124,7 @@ async function _srcRefreshOne(d, i) {
     } else {
       const r = await api.refreshOne(d.kind);
       if (r && r.error) { toast('「' + d.name + '」刷新失败：' + r.error, 'err'); return; }
+      if (r && r.canceled) { if (typeof tpReset === 'function') tpReset(); toast('已取消，「' + d.name + '」仍是上一次的数据', 'warn'); return; }
       if (r && r.dims !== undefined && typeof applyMeta === 'function') { try { applyMeta(r); } catch (e) { } }
       delete _shipCostCache[d.info];
       // 只重绘当前所在看板，不做全站刷新
@@ -135,6 +137,7 @@ async function _srcRefreshOne(d, i) {
   } catch (e) {
     toast('「' + d.name + '」刷新失败：' + ((e && e.message) || e), 'err');
   } finally {
+    if (typeof hideLoading === 'function') hideLoading();   // 遮罩由进度事件打开，这里必须收（2026-09-21 用户：合并去重「卡住」）
     const b2 = $('#srcRf' + i); if (b2) { b2.disabled = false; b2.textContent = old || '↻ 刷新'; }
   }
 }
@@ -146,9 +149,11 @@ async function _srcPickFolder(d,i){
     showLoading('正在设置「'+d.name+'」文件夹并刷新…');
     const r=await api[d.set](p);
     if(r&&r.error){ hideLoading(); toast('设置失败：'+r.error,'err'); return; }
-    if(r && r.dims!==undefined && typeof applyMeta==='function'){ try{ applyMeta(r); }catch(e){} }
+    if(r && r.canceled){ hideLoading(); if(typeof tpReset==='function') tpReset(); toast('已取消；文件夹已记住，下次刷新继续','warn'); renderSourceRows(); return; }
+    if(r && r.dims!==undefined){ try{ if(typeof window.applyRefreshedMeta==='function') await window.applyRefreshedMeta(r); else if(typeof applyMeta==='function') applyMeta(r); }catch(e){} }
     hideLoading();
-    if(typeof refresh==='function'){ try{ await refresh(); }catch(e){} }
+    // set*FolderAndRefresh 已经把引擎刷过一遍，这里只刷发货/成本消费端，不再整站 refresh() 重跑一次合并（评审 2026-09-21）
+    if(typeof refreshSosimConsumers==='function'){ try{ await refreshSosimConsumers(); }catch(e){} }
     delete _shipCostCache[d.info];   // 清解析缓存,展开会重解析
     toast('「'+d.name+'」已更新','ok');
     renderSourceRows();

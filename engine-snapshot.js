@@ -74,6 +74,8 @@ function save(dir, state) {
     version: SNAPSHOT_VERSION, sig: state.sig || [], files: state.files || [], dims: state.dims || [],
     store: encStore(state.store, bufs),
     flow: state.flow || null, hasFlow: !!state.hasFlow, flowDate: state.flowDate || 0,
+    flowRuns: state.flowRuns || [], flowByRun: state.flowByRun || null,   // 库龄多期（2026-09-21）
+    quality: state.quality || null, srcInfo: state.srcInfo || null,        // 质量报告 + 数据源面板源信息（以前只在刷新时才有，走快照就丢）
     fin: encFin(state.fin, bufs), finMeta: state.finMeta || null, hasFin: !!state.hasFin,
     idc: encIdc(state.idc, bufs), idcMeta: state.idcMeta || null, hasIdc: !!state.hasIdc,
     bufLens: bufs.map(b => b.length),
@@ -100,6 +102,8 @@ function load(dir, curSig) {
       files: meta.files, dims: meta.dims,
       store: decStore(meta.store, bin, off),
       flow: meta.flow, hasFlow: meta.hasFlow, flowDate: meta.flowDate,
+      flowRuns: meta.flowRuns || [], flowByRun: meta.flowByRun || null,
+      quality: meta.quality || null, srcInfo: meta.srcInfo || null,
       fin: decFin(meta.fin, bin, off), finMeta: meta.finMeta, hasFin: meta.hasFin,
       idc: decIdc(meta.idc, bin, off), idcMeta: meta.idcMeta, hasIdc: meta.hasIdc,
     };

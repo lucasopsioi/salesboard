@@ -2,6 +2,10 @@
 
 > 每次 `npm run release` 自动追加一段；`--note "…"` 给人话说明，不给就按改动文件自动汇总。回滚：`node scripts/rollback.js <N>`。
 
+## v169 — 2026-09-21 15:53 · 59afc08
+- 刷新卡顿根治 + 库龄表多期次：①整条 refresh（读缓存+合并去重+建仓+写快照）挪进解析子进程，主进程只装快照（毫秒级），合并阶段也可取消；②数据源面板源信息在刷新末尾算好进快照，不再每次刷新后主进程重读 6 个 xlsx（真实数据 7~15 秒）；③单源刷新/更换文件夹后遮罩必收、取消不再报「已刷新」、不再连跑两次合并；④库龄表按运行日保留全部期次（同运行日以最新文件为准），汇总表/国家看板拖周范围时库存/DOS/全流程/国家仓取该期快照并在口径说明写明；⑤刷新分阶段计时进日志。新增 worker-refresh 与 flow-history 单测、cdp-refreshone/cdp-flowhist E2E
+- 改动文件 18：app/ai-context.js、app/app.js、app/views/country-view.js、app/views/report-view.js、app/views/source-view.js、engine-core.js、engine-report.js、engine-snapshot.js、main.js、parse-host.js、parse-worker.js、scripts/ui-smoke/cdp-worker.js 等
+
 ## v168 — 2026-09-21 10:12 · 030a058
 - AI 面板三件事：①右侧对话框左缘可拖宽（--ai-w 驱动面板与看板推挤边距，持久化，双击复位，上限扣掉侧栏）；②Agent 产出文件在对话里落卡片，「预览」小窗直接渲染 Excel 页签/PPT 逐页/CSV/文本/图片（主进程 aiReadOutput 只读且限 销售团队-AI输出 与工作区，realpath 防 junction）；③提供方新增本机 Claude Code CLI（claude -p 免 Key：禁内置工具/MCP/技能/钩子、append-system-prompt 压人格、解析 .cmd 垫片直起 exe、非零退出即错、杀进程树）；Claude/OpenAI 组加 拉取模型列表+自定义模型+难度系数（reasoning_effort / output_config.effort）+Base URL；OpenAI 新款拒参按报错剥参重发（仅 OpenAI 端点）；Anthropic 不转发 temperature、max_tokens≥1024、空 assistant 轮占位。5 视角评审 37→26 确认→24 修；新增 ai-provider-core 单测 32 项 + cdp-aidock E2E 7 项
 - 改动文件 14：app/ai-panel.js、app/i18n.js、app/index.html、app/settings-panel.js、app/views/agentchat-view.js、main.js、preload.js、scripts/ui-smoke/smoke-report.json、app/ai-output-preview.js、app/ai-provider-core.js、app/ai-provider-core.test.js、scripts/ui-smoke/cdp-aidock.js 等

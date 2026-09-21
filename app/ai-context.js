@@ -67,7 +67,7 @@ const TOOL_SCHEMAS = {
     }, required: ['field'],
   },
   report: {
-    description: '汇总表：按维度分组给 累计SO/同期/同比、累计SI、周SO/WoW、库存、DOS、全流程库存与DOS。问「卖了多少/同比/库存/周转天数」首选。累计恒为年初至今，无期间参数；指定期间用 query。',
+    description: '汇总表：按维度分组给 累计SO/同期/同比、累计SI、周SO/WoW、库存、DOS、全流程库存与DOS。问「卖了多少/同比/库存/周转天数」首选。累计恒为年初至今，无期间参数；指定期间用 query。给 fromW/toW（当年 ISO 周号）看历史周窗口时，库存/DOS/全流程/国家仓按窗口末周取当期快照（库龄表多期时取运行日≤该周日的最新一期，返回 flowDate/invAsOf 说明取了哪一期）。',
     properties: {
       groupDim: { type: 'string', enum: DIM_ENUM },
       filters: FILTERS_SCHEMA,

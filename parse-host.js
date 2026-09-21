@@ -68,10 +68,54 @@ async function run(engine, progress, fn) {
   return fn();
 }
 
+/* 整条 refresh 挪进子进程（2026-09-21）：子进程解析未缓存文件 + 合并去重 + 建仓 + 写快照，
+   主进程只 engine.reloadFromSnapshot() 把快照装回（定型数组直接读，毫秒级）——主进程从此不再被合并阶段锁住。
+   取消（任意阶段）= kill 子进程 → 返回 engine.meta()+{canceled:true}，主进程旧数据原样保留（装快照在 refreshDone 之后才发生）。
+   子进程起不来 / 异常退出 / 快照签名对不上 → 记日志后退回主进程老路径 engine.refresh（行为与改造前一致）。 */
+function runRefresh(engine, progress) {
+  return new Promise((resolve) => {
+    let w;
+    try { w = fork(); } catch (e) { return fallback('fork: ' + e); }
+    const me = { w, canceled: false }; active = me;
+    const t0 = Date.now(); let settled = false; let doneEv = null;
+    const settle = (v) => { if (settled) return; settled = true; if (active === me) active = null; resolve(v); };
+    async function fallback(why) {
+      if (settled) return;
+      if (logger) logger.warn('refresh worker fallback → 主进程老路径', { why: String(why).slice(0, 300) });
+      last = { at: Date.now(), mode: 'refresh', fallback: true, why: String(why).slice(0, 120), ms: Date.now() - t0 };
+      try { settle(await engine.refresh(null, progress)); } catch (e) { settle({ error: String((e && e.message) || e) }); }
+    }
+    w.on('message', (m) => {
+      if (!m || settled) return;
+      if (m.type === 'progress') {
+        const d = m.d || {};
+        if (d.phase === 'done') { doneEv = d; return; }            // done 要等主进程装完快照再发，否则渲染层会拿到旧数据重绘
+        if (progress) progress(Object.assign({}, d, { worker: true }));
+      } else if (m.type === 'refreshDone') {
+        w.kill();
+        let meta = null;
+        try { meta = engine.reloadFromSnapshot(); } catch (e) { meta = null; }
+        if (!meta) return fallback('snapshot 未命中（文件在刷新中被改动？）');
+        last = { at: Date.now(), mode: 'refresh', kind: w.kind, parsed: m.parsedCount || 0, records: m.records || 0, ms: Date.now() - t0, timing: m.timing || null, fallback: false };
+        if (logger) logger.info('refresh worker', last);
+        if (progress && doneEv) progress(Object.assign({}, doneEv, { worker: true }));
+        settle(Object.assign(meta, { parsedCount: m.parsedCount || 0, timing: m.timing || null }));
+      } else if (m.type === 'fatal') { w.kill(); fallback('worker fatal: ' + String(m.error).split('\n')[0]); }
+    });
+    w.on('exit', (code) => {
+      if (settled) return;
+      if (me.canceled) { if (logger) logger.info('refresh canceled by user'); settle(Object.assign(engine.meta(), { canceled: true })); }
+      else fallback('worker exit ' + code);
+    });
+    try { w.post({ type: 'refresh', userDir: engine.dir }); }
+    catch (e) { w.kill(); fallback('post: ' + e); }
+  });
+}
+
 function cancel() {
   if (!active) return { ok: false, idle: true };
   active.canceled = true; active.w.kill();
   return { ok: true };
 }
 
-module.exports = { run, cancel, preParse, init: (o) => { logger = (o && o.logger) || null; }, status: () => ({ busy: !!active, last }) };
+module.exports = { run, runRefresh, cancel, preParse, init: (o) => { logger = (o && o.logger) || null; }, status: () => ({ busy: !!active, last }) };

@@ -83,6 +83,13 @@ function isoWeekOf(y){
   const wk=Math.ceil((((dt-ys)/86400000)+1)/7);
   return dt.getUTCFullYear()+'-W'+String(wk).padStart(2,'0');
 }
+// ISO 周（isoYear, week）→ 该周周日的 yyyymmdd（时间轴截止用）：ISO 第 1 周含 1 月 4 日
+function isoWeekEndYmd(isoYear, week){
+  const jan4=new Date(Date.UTC(isoYear,0,4)); const dow=(jan4.getUTCDay()+6)%7;   // 周一=0
+  const mon1=new Date(Date.UTC(isoYear,0,4-dow));
+  const d=new Date(Date.UTC(mon1.getUTCFullYear(),mon1.getUTCMonth(),mon1.getUTCDate()+(week-1)*7+6));
+  return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate();
+}
 function isoYW(y){ // yyyymmdd -> [isoYear, weekNum]
   const Y=Math.floor(y/10000), M=Math.floor((y%10000)/100), D=y%100;
   const dt=new Date(Date.UTC(Y,M-1,D)); const day=dt.getUTCDay()||7; dt.setUTCDate(dt.getUTCDate()+4-day);
@@ -729,7 +736,6 @@ class Engine {
     const newest=files.reduce((a,b)=>b.mtime>a.mtime?b:a);
     const sig=newest.path+'|'+newest.mtime+'|'+newest.size;
     const hit=this._srcInfoMemo.get(folder);
-    if(hit && hit.sig===sig) return hit.info;
     // 行数:优先复用主 refresh 的解析结果 / ship·cost 的 aoa 记忆化,绝不为算行数而全量解析。
     const rowsOf=()=>{
       const fi=(this.files||[]).find(f=>f.path===newest.path);
@@ -740,6 +746,7 @@ class Engine {
       }
       return null;   // 未知→渲染端显 '—'
     };
+    if(hit && hit.sig===sig){ if(hit.info && hit.info.rows==null){ const r=rowsOf(); if(r!=null) hit.info.rows=r; } return hit.info; }   // 命中不重读 xlsx；早先没算出行数的，现在有解析结果就补上
     let info;
     try{
       // 限行读:只需表头 + 前 3 行预览。sheetRows:8 足够(表头+预览),避免整表加载。
@@ -816,6 +823,8 @@ class Engine {
     this.files=snap.files||[]; this.dims=snap.dims||[];
     this.store=snap.store||null;
     this.flow=snap.flow||null; this.hasFlow=!!snap.hasFlow; this.flowDate=snap.flowDate||0;
+    this.flowRuns=snap.flowRuns||[]; this.flowByRun=snap.flowByRun||null;
+    if(Array.isArray(snap.srcInfo)){ try{ this._srcInfoMemo=new Map(snap.srcInfo); }catch(e2){} }   // 数据源面板源信息随快照带回，主进程不再重读 xlsx
     this.fin=snap.fin||null; this.finMeta=snap.finMeta||null; this.hasFin=!!snap.hasFin;
     this.idc=snap.idc||null; this.idcMeta=snap.idcMeta||null; this.hasIdc=!!snap.hasIdc;
     this.quality=snap.quality||null;
@@ -826,9 +835,11 @@ class Engine {
     if(folder) this.setFolder(folder);
     const list = this._scanAll();
     if(progress && list.length) progress({phase:'scan', n:list.length});
-    if(!list.length){ this.store=null; this.files=[]; this.flow=null; this.hasFlow=false; this.fin=null; this.hasFin=false; this.idc=null; this.hasIdc=false; return this.meta(); }
+    if(!list.length){ this.store=null; this.files=[]; this.flow=null; this.hasFlow=false; this.flowRuns=[]; this.flowByRun=null; this.fin=null; this.hasFin=false; this.idc=null; this.hasIdc=false; return this.meta(); }
     let allDims=new Set(); let parsedCount=0;
-    const fileRows=[]; const flowFiles=[]; let finRows=[]; const idcFiles=[]; const qFiles=[];
+    const fileRows=[]; const flowFiles=[]; const finRows=[]; const idcFiles=[]; const qFiles=[];
+    // 分阶段计时（2026-09-21 用户反馈合并去重特别久）：随 done 进度带出、主进程记日志，哪一步慢一眼可见
+    const T={}; let tk=Date.now(); const lap=(k)=>{ const now=Date.now(); T[k]=(T[k]||0)+(now-tk); tk=now; };
     for(let i=0;i<list.length;i++){
       const fi=list[i];
       await new Promise(res=>setImmediate(res));   // 让消息泵/IPC flush 转一圈（修启动「无响应」）
@@ -838,31 +849,61 @@ class Engine {
       qFiles.push({fileInfo:fi, ingest:r.ingest||null});
       if(r.kind==='stockflow'){ r.dims.forEach(d=>allDims.add(d)); fileRows.push({mtime:fi.mtime, rows:r.rows}); fi.rows=r.rows.length; fi.kind='stockflow'; }
       else if(r.kind==='flow'){ flowFiles.push({mtime:fi.mtime, rows:r.rows}); fi.rows=r.rows.length; fi.kind='flow'; }
-      else if(r.kind==='actual'||r.kind==='forecast'||r.kind==='finance'||r.kind==='budget'){ finRows=finRows.concat(r.rows); fi.rows=r.rows.length; fi.kind=r.kind; }
+      else if(r.kind==='actual'||r.kind==='forecast'||r.kind==='finance'||r.kind==='budget'){ for(const x of r.rows) finRows.push(x); fi.rows=r.rows.length; fi.kind=r.kind; }   // 逐文件 concat 是 O(n²) 拷贝
       else if(r.kind==='idc'){ idcFiles.push({mtime:fi.mtime, rows:r.rows}); fi.rows=r.rows.length; fi.kind='idc'; }
       else { fi.rows=0; fi.kind='none'; }
     }
     this.files=list;
     this.dims=DIM_KEYS.filter(k=>allDims.has(k));
+    lap('read');
     if(progress) progress({phase:'merge'});
-    this._buildStore(fileRows);
-    this._buildFlow(flowFiles);
-    this._buildFin(finRows);
-    this._buildIdc(idcFiles);
-    this.quality=this._buildQuality(qFiles);   // 数据质量报告（fi.kind/rows 已在上面写好）
+    this._buildStore(fileRows); lap('merge');
+    this._buildFlow(flowFiles); lap('flow');
+    this._buildFin(finRows); lap('fin');
+    this._buildIdc(idcFiles); lap('idc');
+    this.quality=this._buildQuality(qFiles); lap('quality');   // 数据质量报告（fi.kind/rows 已在上面写好）
     // prune orphan caches
     this._pruneCache(list);
-    // 数据已换:清空源信息/AOA 记忆化,下次 sourcesInfo/sosimSource 按新 files.rows 重建(键也会自然失效,双保险)。
-    this._srcInfoMemo.clear(); this._srcAoaMemo.clear();
+    /* 源信息（数据源面板/顶栏 chip 用）在这里算好进快照（2026-09-21）：以前刷新后清记忆，渲染层紧接着调 sourcesInfo
+       又把 6 个文件夹的最新 xlsx 在主进程整本重读一遍（真实数据日志 ipc slow sourcesInfo 7~15 秒）。
+       记忆键含 path/mtime/size，文件没变本就不该清；现在在 refresh（通常跑在子进程）末尾顺手算好，主进程装快照时直接带走。 */
+    let srcInfo=null; try{ this.sourcesInfo(); srcInfo=[...this._srcInfoMemo.entries()]; }catch(e){ srcInfo=null; }
+    lap('srcinfo');
     this.config.lastRefresh=Date.now();
     this.config.fileSigs=list.map(f=>({name:f.name,mtime:f.mtime,size:f.size}));
     this._saveConfig();
     try{ SNAP.save(this.dir, { sig:this.config.fileSigs, files:this.files, dims:this.dims,
-      store:this.store, flow:this.flow, hasFlow:this.hasFlow, flowDate:this.flowDate,
+      store:this.store, flow:this.flow, hasFlow:this.hasFlow, flowDate:this.flowDate, flowRuns:this.flowRuns||[], flowByRun:this.flowByRun||null, srcInfo,
       fin:this.fin, finMeta:this.finMeta, hasFin:this.hasFin,
       idc:this.idc, idcMeta:this.idcMeta, hasIdc:this.hasIdc, quality:this.quality }); }catch(e){}
-    if(progress) progress({phase:'done', fromSnapshot:false, records:this.store?this.store.n:0, parsedCount, ts:Date.now()});
-    return Object.assign(this.meta(),{parsedCount});
+    lap('snapshot');
+    if(progress) progress({phase:'done', fromSnapshot:false, records:this.store?this.store.n:0, parsedCount, ts:Date.now(), timing:T});
+    return Object.assign(this.meta(),{parsedCount, timing:T});
+  }
+
+  /* 只试快照、不解析（2026-09-21）：启动时先走这条，命中就秒开；不命中由主进程改走子进程 refresh，不再在主进程解析+合并。 */
+  openSnapshot(progress){
+    if(!this.config.folder && !this.config.invFolder && !this.config.finFolder && !this.config.idcFolder) return this.meta();
+    const list=this._scanAll();
+    if(!list.length) return null;
+    const sig=list.map(f=>({name:f.name,mtime:f.mtime,size:f.size}));
+    const snap=SNAP.load(this.dir, sig);
+    if(!snap) return null;
+    this._applySnapshot(snap);
+    if(progress) progress({phase:'done', fromSnapshot:true, records:this.store?this.store.n:0, parsedCount:0, ts:Date.now()});
+    return this.meta();
+  }
+  /* 子进程跑完 refresh 后主进程装回快照（2026-09-21）。子进程写的是同一份 config.json（lastRefresh/fileSigs），先重读再按当前文件签名装快照；
+     签名对不上（文件在刷新中被改动）返回 null，调用方退回老路径。装回后清源信息/AOA 记忆化，与 refresh() 末尾一致。 */
+  reloadFromSnapshot(){
+    this.config=this._loadConfig();
+    const list=this._scanAll();
+    if(!list.length) return null;
+    const sig=list.map(f=>({name:f.name,mtime:f.mtime,size:f.size}));
+    const snap=SNAP.load(this.dir, sig);
+    if(!snap) return null;
+    this._applySnapshot(snap);
+    return this.meta();
   }
 
   // open: rebuild store from caches (fast); parse only changed files
@@ -949,27 +990,44 @@ class Engine {
       minYmd:mn===Infinity?0:mn, maxYmd:mx===-Infinity?0:mx };
   }
 
-  // 全流程库存: 合并库龄表(最新运行日, 同日求和), 按产品型号 join 进销存层级
+  /* 全流程库存（2026-09-21 改多期）：库龄表按运行日分期**全部保留**——用户每期导出一个 Excel 丢进同一文件夹，
+     拖时间轴到历史周时国家仓/全流程库存要看当期。规则：
+       · 同一运行日以 mtime 最新的文件为准（历史合并表与新导出的单期表日期重叠时不双算），同文件同日同键求和；
+       · flow/flowDate 仍是「≤今天的最新一期（全是未来日期则取最早一期）」，默认口径与之前一字不变；
+       · flowRuns 升序全部期次，flowByRun[runYmd] = 该期按型号 join 进销存层级后的行。 */
   _buildFlow(flowFiles){
-    this.flow=null; this.hasFlow=false; this.flowDate=0;
+    this.flow=null; this.hasFlow=false; this.flowDate=0; this.flowRuns=[]; this.flowByRun=null;
     if(!flowFiles || !flowFiles.length || !this.store) return;
-    // 运行日期=期数；取"离今天最近的一期"：优先 ≤今天 的最新一期；若全是未来日期则取最早的未来一期
     const now=new Date(); const todayYmd=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
-    const runs=new Set(); flowFiles.forEach(f=>f.rows.forEach(r=>{ if(r[6]) runs.add(r[6]); }));
-    if(!runs.size) return;
-    const arr=[...runs]; const past=arr.filter(y=>y<=todayYmd);
-    const maxRun = past.length ? Math.max(...past) : Math.min(...arr);
-    const agg=new Map();
-    flowFiles.forEach(f=>f.rows.forEach(r=>{ if(r[6]!==maxRun) return; // [model,rep,country,fam,ser,qty,runYmd]
-      const key=r[0]+'§'+r[1]+'§'+r[2]; const cur=agg.get(key);
-      if(!cur) agg.set(key,{model:r[0],rep:r[1],country:r[2],fam:r[3],ser:r[4],qty:r[5]});
-      else cur.qty+=r[5];
-    }));
-    const m2d=this.store.modelToDims, r2reg=this.store.repToRegion; const enr=[];
-    agg.forEach(v=>{ const d=m2d[v.model];
+    const byRun=new Map();                       // runYmd → Map(key → rec)，按文件 mtime 升序覆盖
+    flowFiles.slice().sort((a,b)=>a.mtime-b.mtime).forEach(f=>{
+      const mine=new Map();                      // 本文件内：runYmd → Map(key→rec)
+      f.rows.forEach(r=>{ const run=r[6]; if(!run) return;   // [model,rep,country,fam,ser,qty,runYmd]
+        let agg=mine.get(run); if(!agg){ agg=new Map(); mine.set(run,agg); }
+        const key=r[0]+'§'+r[1]+'§'+r[2]; const cur=agg.get(key);
+        if(!cur) agg.set(key,{model:r[0],rep:r[1],country:r[2],fam:r[3],ser:r[4],qty:r[5]}); else cur.qty+=r[5]; });
+      mine.forEach((agg,run)=>byRun.set(run,agg));   // 新文件覆盖同一运行日
+    });
+    if(!byRun.size) return;
+    const runs=[...byRun.keys()].sort((a,b)=>a-b);
+    const past=runs.filter(y=>y<=todayYmd);
+    const cur = past.length ? past[past.length-1] : runs[0];
+    const m2d=this.store.modelToDims, r2reg=this.store.repToRegion;
+    const enrich=(agg)=>{ const enr=[]; agg.forEach(v=>{ const d=m2d[v.model];
       enr.push({ family:d?d[0]:v.fam, line:d?d[1]:'', series:d?d[2]:v.ser, product:d?d[3]:'', model:v.model,
-        cluster:v.rep, region:r2reg[v.rep]||'', country:v.country, qty:v.qty }); });
-    this.flow=enr; this.hasFlow=enr.length>0; this.flowDate=maxRun;
+        cluster:v.rep, region:r2reg[v.rep]||'', country:v.country, qty:v.qty }); }); return enr; };
+    const flowByRun={}; runs.forEach(run=>{ flowByRun[run]=enrich(byRun.get(run)); });
+    this.flowByRun=flowByRun; this.flowRuns=runs;
+    this.flow=flowByRun[cur]; this.hasFlow=this.flow.length>0; this.flowDate=cur;
+  }
+  /* 时间轴取当期：截止日 → 运行日 ≤ 截止日的最新一期；没有更早的期次取最早一期；空或不早于最新期 → 最新期。返回 {rows, run}。 */
+  flowAt(asOfYmd){
+    const runs=this.flowRuns||[];
+    if(!this.flowByRun || !runs.length) return { rows:this.flow||[], run:this.flowDate||0 };
+    if(!asOfYmd || asOfYmd>=this.flowDate) return { rows:this.flow||[], run:this.flowDate };
+    let pick=null; for(const r of runs){ if(r<=asOfYmd) pick=r; else break; }
+    if(pick==null) pick=runs[0];
+    return { rows:this.flowByRun[pick]||[], run:pick };
   }
 
   /* 数据质量报告：文件级记账 + 全局锚点（报量延迟按「最新周 SO=0 但前 4 周有量」的原子单元占比） */
@@ -1108,6 +1166,7 @@ class Engine {
       records: s?s.n:0,
       hasFlow: !!this.hasFlow,
       flowDate: this.flowDate? ymdToStr(this.flowDate):null,
+      flowRuns: (this.flowRuns||[]).map(ymdToStr),   // 库龄表全部期次（升序），多期时前端可提示
       hasFin: !!this.hasFin,
       finMeta: this.finMeta||null,
       hasIdc: !!this.hasIdc,
@@ -1326,7 +1385,7 @@ module.exports = {
   // shared file-scoped helpers/consts the per-module query methods need once extracted
   // (engine-{stockflow,report,finance,industry,custom}.js will import these). Exported generously; extras are harmless.
   isSubtotal, normBrand, toNum, buildFilters, seriesAllowedSet, hasFilterVal, isAllChannel,
-  ymdInt, isoWeekOf, isoYW, isoThu, bucketOf, ymdToStr, parseDateCell, asArr,
+  ymdInt, isoWeekOf, isoYW, isoThu, isoWeekEndYmd, bucketOf, ymdToStr, parseDateCell, asArr,
   norm, premiumScore, audioDimInfo, audioWindow,
   MAX_SERIES, FLOW, DIM_KEYS, STOCKFLOW_MAP, IDC_DIM_KEYS, GEO_ORDER, PROD_ORDER,
 };

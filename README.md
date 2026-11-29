@@ -79,7 +79,7 @@ node scripts/make-demo-data.js   # generate the synthetic dataset (fixed seed)
 npm start
 ```
 
-Prefer a packaged build? Grab the portable **Salesboard.exe** from [Releases](https://github.com/lucasopsioi/salesboard/releases/latest) — no install, no dependencies. It opens on a bundled synthetic dataset, so every board is populated from the first second; point it at your own exports later from the Data sources board.
+No packaged build is published at the moment. The three commands above run the app on the synthetic dataset, so every board is populated from the first second; point it at your own exports later from the Data sources board.
 
 Point the three data sources at `demo-data/stockflow`, `demo-data/finance`, `demo-data/flow` in the Sources board. To use the AI analyst, add an OpenAI-compatible API endpoint in ⚙ settings, or drop a GGUF model next to the app for fully-local inference.
 
@@ -88,4 +88,4 @@ Point the three data sources at `demo-data/stockflow`, `demo-data/finance`, `dem
 
 ## Version history
 
-Every shipped build is a tag on `main` (v55 onwards, original build dates preserved), and the portable exe on the Releases page is built from the newest one. [CHANGELOG.md](CHANGELOG.md) lists them with one line each.
+Every shipped build is a tag on `main` (v55 onwards, original build dates preserved). [CHANGELOG.md](CHANGELOG.md) lists them with one line each.

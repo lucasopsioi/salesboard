@@ -1,6 +1,6 @@
 # Changelog
 
-One entry per shipped build. Dates are the original build dates; each version is a tag on `main`, and the portable exe on the Releases page is built from the newest one. Subjects are the original commit subjects (Chinese, lightly edited).
+One entry per shipped build. Dates are the original build dates; each version is a tag on `main`. Subjects are the original commit subjects (Chinese, lightly edited).
 
 | Version | Date | Change |
 |---|---|---|
